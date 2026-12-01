@@ -18,3 +18,5 @@ A test suite that starts real hc cores must check the user manager's unit count,
 ## Confirmation (2026-11-08 07:40Z)
 
 The operator stopped the leaked units at ~07:30Z (32,575 to 18). The next `akrogon verify` on chart-door-on-hc and on watcher-on-hc, both red 5 to 7 times before on the same heads apart from the reverted timeout commit, went green and both leaves moved to `check.review`. The two suites left 1,016 new `hc-shutdown-*` units, about 500 per full test run.
+
+Report: https://github.com/Tamdoma/akrogon/issues/170

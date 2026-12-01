@@ -11,3 +11,5 @@ Live checks for herdr-setup ran a throwaway herdr-app window on a Hyprland headl
 ## Learning
 
 Adding or removing a Hyprland output while the operator's herdr-app window runs can freeze that window. A removal that caused no errors once did not make the next one safe.
+
+Report: https://github.com/Tamdoma/akrogon/issues/168

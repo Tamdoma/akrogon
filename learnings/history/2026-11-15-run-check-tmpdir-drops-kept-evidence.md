@@ -15,3 +15,5 @@ Date: 2026-11-15. Case: framework leaf rewrite-copy-review (issue #617), slot A 
 ## Learning
 
 A script that keeps failure evidence under `os.tmpdir()` loses it when run through `akrogon run-check`, because run-check owns and deletes that temp root. Before a bounded paid run, put kept evidence outside run-check's temp folder (pass the script's evidence-root flag or set TMPDIR inside the command), or copy it into the leaf before run-check exits. Which runs need evidence kept is a judgment, so this files nothing. A run-check change that preserves or refuses kept paths would retire it.
+
+Report: https://github.com/Tamdoma/akrogon/issues/173

@@ -14,3 +14,5 @@ The rewrite capture plants a sentence picked by a rule from pelvic-floor, a page
 ## Learning
 
 A free preflight on old recorded output cannot prove a driver rule over text the model writes in the paid run. When a paid capture's driver selects from model output, give the rule a fallback that cannot come up empty on a normal page, or have the driver author the input itself, and make the criterion tolerate the variation the rule allows. Each tightening of such a rule costs a paid slot. Related to the 2026-11-14 paid-recording dry-run lesson, with a different cause (model output, not an unrun free step). Judgment lesson, files nothing.
+
+2026-12-01: rewritten against skills/check-issue/SKILL.md at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: the old line's first remedy (a fallback rule on model text) contradicts standing-design:11 "A capture driver or gate advances on product state ... never on model wording", which check-issue.review:51 applies; only its second remedy stands

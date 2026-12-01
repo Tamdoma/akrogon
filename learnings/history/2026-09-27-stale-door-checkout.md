@@ -8,3 +8,5 @@ Chart `task-cost` read `skills/chart-issues/SKILL.md` and `assets/questions.md` 
 
 ## Learning
 `akrogon pull` succeeding says nothing about the checkout. Compare `main` with `origin/main` before citing file lines in a round. A fork already taken in a closed chart is a lock, not a new question.
+
+Report: https://github.com/Tamdoma/akrogon/issues/177

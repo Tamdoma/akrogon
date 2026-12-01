@@ -8,3 +8,5 @@ The second pkill ended all four runs of the door's concurrency sweep at 14:04:08
 
 ## Learning
 Cgroup boxing does not stop a same-UID pattern kill from reaching other leaves, and killing a runner does not take its browsers down. Seats need a run handle scoped to their own cgroup; until then the skills forbid pattern kills (chart permit-bypass, fork cross-leaf-kill).
+
+Report: https://github.com/Tamdoma/akrogon/issues/180

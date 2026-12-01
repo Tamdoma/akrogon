@@ -1,0 +1,7 @@
+slug: bun-test-path-refusal
+phase: plan.synthesis
+created: '2026-12-01'
+repo: akrogon
+blocked-by: []
+sources:
+  - Tamdoma/tamdoma-framework#723

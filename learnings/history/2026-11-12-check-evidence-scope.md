@@ -18,3 +18,5 @@ The plan separately named `bun run hooks:verify`, but retained execution covered
 Read the expanded command and retained test-file output before stating what a green verify covers. Distinguish required checks, criterion proofs and a separately planned suite. Whether missing evidence is material to an acceptance outcome requires judgment. Do not turn an unneeded additional suite into a new blocking contract or claim that it ran.
 
 This is a reporting/review judgment, not a fixed command or schema defect, so no seed report is filed.
+
+2026-12-01: rewritten against skills/check-issue/SKILL.md at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: check-issue.review:55 checks that planned commands ran and :61 covers materiality, but neither says to read the expanded command before claiming coverage

@@ -7,3 +7,5 @@ Learning: when a leaf renames or removes a contract file, sweep prose for the ol
 ## Case 2026-11-27 (away-pictures check.review, slot B)
 
 `387d6d6f` deleted `tests/budget.test.ts` but left the `tests/AREA.md` line "`tests/budget.test.ts` proves the session-budget reservation ..." in place. The away-pictures review's AREA.md path listing found it missing on base `f6fb1864` and on head `59f72ff1`. The line was outside the leaf's diff, so it stayed a Nit. Learning: the same sweep applies to a deleted test file. Grep the area files for its path when a file is removed.
+
+2026-12-01: rewritten against skills/check-issue/SKILL.md at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras: check-issue.review:41 covers only AREA.md files inside the diff and :43 only the changed behavior's page, not old terms in excluded files

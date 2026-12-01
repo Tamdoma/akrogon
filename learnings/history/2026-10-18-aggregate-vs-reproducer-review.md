@@ -11,3 +11,5 @@ The installed implement-issue SKILL.md check.fix section says to select the narr
 ## Learning
 
 When judging repair evidence, read the execution skill's rule for selecting the reproducer. Keep the recorded aggregate and selected reproducer distinct, and require the selected reproducer's red/green outcome plus revision context. Do not turn a valid narrower proof into a full-run requirement by inference. This is a review judgment, not a fixed source-pattern check.
+
+Transferred 2026-12-01 to skills/check-issue/SKILL.md § check.repair "After repairs, B reruns each done-criterion proof" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras

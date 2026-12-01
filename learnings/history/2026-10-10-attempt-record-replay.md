@@ -11,3 +11,5 @@ Worker test runs: `phase hold merged` produced two identical `{"attempt":"a1","o
 ## Learning
 
 A one-shot write driven by a persistent state record replays whenever the record survives its trigger: post-phase wake passes, retries after a mid-call failure, and recovery reconciles all re-enter. Exactly-once on a replayable record needs a persisted `recorded` flag written in the same pass, plus a gate on the phase that owns the end. Check every append site for the path that leaves the record alive, not just the path that writes.
+
+Report: https://github.com/Tamdoma/akrogon/issues/179

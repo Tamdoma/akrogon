@@ -11,3 +11,5 @@ At reviewed head 5b4c69ba9835cf1bac7418d1df148441dd37e9f1, merge.md:5 says the n
 ## Learning
 
 When documenting a conditional automatic action, check related descriptions for claims that read as unconditional. An existing nearby exception can justify deferral. An actual operator confusion report or required coverage rule would make correcting the claim necessary.
+
+Transferred 2026-12-01 to skills/check-issue/SKILL.md § check.review "Start from the changed behavior" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras

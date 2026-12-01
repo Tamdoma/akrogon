@@ -13,3 +13,5 @@ herdr-setup leaf herdr-skill, implement pass, 2026-11-07, criterion 2 discovery 
 ## Learning
 
 A process started under run-check inherits a dead session bus. A harness whose login lives in the keyring (agy here) looks signed out, which costs a counted paid session. A long-lived core started under run-check passes the dead bus to every terminal it later runs. When a live run launches a harness or a core through run-check, set the real `DBUS_SESSION_BUS_ADDRESS` inside the command. The run-check sandboxing stays in place for everything else.
+
+Report: https://github.com/Tamdoma/akrogon/issues/174

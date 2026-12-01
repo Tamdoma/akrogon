@@ -19,3 +19,5 @@ Case: the new signposts section placed the session's questions before the map, w
 Evidence: `issues/open/signposts/signposts-step/review-B.md` F1 and check.repair, plus its `implementation/check-repair-b-f1-commit-1793751847574-375110.log`. The unchanged planned prose-anchor checker passed both before and after the correction.
 
 Learning: adding a step also changes the scope of adjacent ordering claims. Read the resulting procedure in order, including retained paragraphs. Word-presence checks cannot judge whether those claims agree. This is a judgment case, so it adds no mechanical check or seed.
+
+Transferred 2026-12-01 to skills/check-issue/SKILL.md § check.review "Start from the changed behavior" at release 6305f37da31b9527aed7220ba75420f5d424b98c, approved by Ivan Juras

@@ -22,3 +22,5 @@ spawned later by the same Bun process; PATH resolution behaves
 environment-dependently and can keep the startup PATH. A test that needs a
 command shim must spawn a driver child with the shimmed `PATH` passed
 explicitly in the spawn `env`, which is the path that is always honoured.
+
+Report: https://github.com/Tamdoma/akrogon/issues/182
