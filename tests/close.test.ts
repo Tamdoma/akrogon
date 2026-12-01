@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { fixture, cli, fakeGh, type Fixture, type GhFixture } from './helpers';
-import type { Result } from '../src/shell';
+import { command, type Result } from '../src/shell';
 
 function seed(f: Fixture, n: number): void {
   mkdirSync(resolve(f.root, 'issues/seeds'), { recursive: true });
@@ -118,6 +118,57 @@ test('close retry finds the posted comment and closes without duplicating it, wi
     ]);
     expect(JSON.parse(result.stderr)).toMatchObject({ warning: expect.any(String), source: 'acme/project#6' });
     expect(existsSync(resolve(f.root, 'issues/seeds'))).toBe(false);
+  } finally {
+    f.clean();
+  }
+});
+
+test('close keeps a padded multiline --by text whole', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const gh: GhFixture = fakeGh(f);
+    const by = '  Already fixed in abc123.\nSee acme/project#40.\n';
+    writeFileSync(gh.db + '.state', JSON.stringify({ state: 'OPEN', comments: [], attempts: 0 }));
+    writeFileSync(
+      gh.db,
+      JSON.stringify([
+        { stdout: '', stateful: true },
+        { stdout: '', stateful: true },
+      ]),
+    );
+    const result: Result = await cli(f, ['close', 'acme/project#4', '--by', by], f.root, gh.env);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toBe(`closed acme/project#4 with ${by}`.trimEnd());
+    expect(JSON.parse(readFileSync(gh.db + '.state', 'utf8')).comments).toEqual([by]);
+  } finally {
+    f.clean();
+  }
+});
+
+test('a close overlapping a pull leaves no seed for the closed report', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const gh: GhFixture = fakeGh(f);
+    await command(['git', 'remote', 'set-url', 'origin', 'https://github.com/acme/project.git'], f.root);
+    const listing = [
+      [{ number: 4, title: 'Report', body: 'body', html_url: 'https://github.com/acme/project/issues/4' }],
+    ];
+    writeFileSync(gh.db + '.state', JSON.stringify({ state: 'OPEN', comments: [], attempts: 0 }));
+    writeFileSync(
+      gh.db,
+      JSON.stringify([
+        { stdout: JSON.stringify(listing), delayMs: 1500 },
+        { stdout: '', stateful: true },
+        { stdout: '', stateful: true },
+      ]),
+    );
+    const pull: Promise<Result> = cli(f, ['pull'], f.root, gh.env);
+    while (!existsSync(gh.db + '.calls')) await Bun.sleep(20);
+    const close: Result = await cli(f, ['close', 'acme/project#4', '--by', 'fixed'], f.root, gh.env);
+    expect(close.code).toBe(0);
+    expect((await pull).code).toBe(0);
+    expect(JSON.parse(readFileSync(gh.db + '.state', 'utf8')).state).toBe('CLOSED');
+    expect(readdirSync(resolve(f.root, 'issues/seeds'))).toEqual([]);
   } finally {
     f.clean();
   }
