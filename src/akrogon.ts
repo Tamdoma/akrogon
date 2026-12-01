@@ -286,6 +286,13 @@ switch (verb) {
     break;
   }
   case 'status':
+    if (values.reports === true) {
+      if (positionals.length !== 0 || values.charts === true || values.json === true)
+        throw new Error('Use --reports alone: akrogon status --reports');
+      z.tuple([]).parse(positionals);
+      await (await import('./status')).reportsCommand();
+      break;
+    }
     if (values.charts === true && positionals.length !== 0) throw new Error('Use a slug or --charts, not both');
     if (values.json === true && (positionals.length !== 0 || values.charts === true))
       throw new Error('Use --json alone: akrogon status --json');

@@ -7,6 +7,7 @@ import {
   renameSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { resolve } from 'node:path';
@@ -647,6 +648,90 @@ test('--charts derives stage from last terminal marker line', async () => {
     expect(solo).toMatch(/chart\s+0\/0\s+0\s+held\s+\d+m$/);
   } finally {
     f.clean();
+  }
+});
+
+test('--reports prints each open report with the owner the leaf and chart files give it', async () => {
+  const f: Fixture = await fixture();
+  const g: Fixture = await fixture();
+  try {
+    register(f, { [f.repo]: f.root, other: g.root });
+    const seeds: string = resolve(f.root, 'issues/seeds');
+    mkdirSync(seeds, { recursive: true });
+    for (let n: number = 1; n <= 11; n++)
+      writeFileSync(
+        resolve(seeds, `${n}-report-${n}.md`),
+        `# Report ${n}\n\nSource: acme/p#${n}\nURL: https://github.com/acme/p/issues/${n}\n\nbody\n`,
+      );
+    const stored = (root: string, area: string, slug: string, repo: string, sources: string[]): void => {
+      mkdirSync(resolve(root, 'issues', area, 'owner', slug), { recursive: true });
+      yaml(resolve(root, 'issues', area, 'owner', slug, 'state.yaml'), {
+        slug,
+        phase: 'implement',
+        created: '2026-09-10',
+        repo,
+        'blocked-by': [],
+        sources,
+      });
+    };
+    stored(f.root, 'open', 'near-leaf', f.repo, ['acme/p#1', 'acme/p#8']);
+    stored(f.root, 'parked', 'resting', f.repo, ['acme/p#2']);
+    stored(g.root, 'open', 'far-leaf', 'other', ['acme/p#3']);
+    stored(f.root, 'closed', 'shut', f.repo, ['acme/p#6']);
+    const chart = (root: string, name: string, intake: string, marker: string = ''): void => {
+      mkdirSync(resolve(root, 'issues/chart', name), { recursive: true });
+      const path: string = resolve(root, 'issues/chart', name, 'CHART.md');
+      writeFileSync(path, `# Chart: ${name}\n\n## Fog\n- None.\n${marker}`);
+      const old: number = Date.now() / 1000 - 2 * 86400;
+      utimesSync(path, old, old);
+      writeFileSync(resolve(root, 'issues/chart', name, 'INTAKE.md'), intake);
+    };
+    const intake = (lines: string[], body: string = ''): string =>
+      `# Intake\n\n## Provenance\n\n${lines.map((line) => `${line}\n`).join('')}\n## Source: acme/p#0\n\n${body}\n`;
+    chart(
+      f.root,
+      'live',
+      intake([
+        '- GitHub: acme/p#4',
+        '- GitHub: acme/p#8',
+        '- GitHub: acme/p#9',
+        '- GitHub: acme/p#10 (from the operator)',
+      ]),
+    );
+    chart(g.root, 'far-chart', intake(['- GitHub: acme/p#5', '- GitHub: acme/p#9']));
+    chart(f.root, 'done', intake(['- GitHub: acme/p#6']), '\nHanded off 2026-09-11\n');
+    chart(f.root, 'quoted', intake(['- Operator: 2026-09-10'], '- GitHub: acme/p#11\n'));
+    const result: Result = await cli(f, ['status', '--reports']);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toBe(
+      [
+        f.repo,
+        `  acme/p#1  leaf ${f.repo}/near-leaf`,
+        `  acme/p#2  parked leaf ${f.repo}/resting`,
+        '  acme/p#3  leaf other/far-leaf',
+        `  acme/p#4  chart ${f.repo}/live 2d`,
+        '  acme/p#5  chart other/far-chart 2d',
+        `  acme/p#6  none: closed leaf ${f.repo}/shut, ended chart ${f.repo}/done`,
+        '  acme/p#7  none',
+        `  acme/p#8  leaf ${f.repo}/near-leaf`,
+        `  acme/p#9  chart ${f.repo}/live 2d, chart other/far-chart 2d`,
+        `  acme/p#10  chart ${f.repo}/live 2d`,
+        '  acme/p#11  none',
+      ].join('\n'),
+    );
+    const outside: Result = await cli(f, ['status', '--reports'], f.home);
+    expect(outside.code).toBe(0);
+    expect(outside.stdout).toStartWith(`${f.repo}\n  acme/p#1  leaf`);
+    expect(outside.stdout).toEndWith('other\n  no open reports');
+    for (const args of [
+      ['status', '--reports', '--charts'],
+      ['status', '--reports', '--json'],
+      ['status', 'x', '--reports'],
+    ])
+      expect((await cli(f, args)).code).not.toBe(0);
+  } finally {
+    f.clean();
+    g.clean();
   }
 });
 

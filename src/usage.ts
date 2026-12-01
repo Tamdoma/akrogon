@@ -35,7 +35,7 @@ export const VERB_OPTIONS: Record<string, Record<string, FlagSpec>> = {
   'stop-run': {},
   start: {},
   sync: {},
-  status: { charts: { type: 'boolean' }, json: { type: 'boolean' } },
+  status: { charts: { type: 'boolean' }, json: { type: 'boolean' }, reports: { type: 'boolean' } },
   leftovers: {},
   timing: { cohort: { type: 'boolean' }, flow: { type: 'boolean' }, since: { type: 'string' } },
   flaky: {},

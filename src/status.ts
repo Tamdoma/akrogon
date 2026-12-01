@@ -23,6 +23,7 @@ import {
   readInventory,
   repoInventory,
   RepoMismatchError,
+  sourcePattern,
   type DeliveryError,
   type Inventory,
   type Leaf,
@@ -31,6 +32,7 @@ import {
   type State,
 } from './state';
 import { readLog, type LogRecord } from './log';
+import { seedFiles } from './pull';
 import { readTimings, type TimingEvent } from './timing';
 import { mergeQueue, type QueueEntry } from './turn';
 import { issueFolders } from './park';
@@ -500,6 +502,80 @@ function chartRow(folder: string, name: string, now: number): string[] {
 function chartRows(root: string, now: number): string[][] {
   const store: string = resolve(root, 'issues/chart');
   return chartFolders(root).map((folder) => chartRow(folder, folder === store ? 'chart' : basename(folder), now));
+}
+
+type Holders = { leaves: string[]; charts: string[]; ended: string[] };
+
+function provenanceSources(intake: string): string[] {
+  return section(intake, 'Provenance').flatMap((line) => {
+    const source: string | undefined = /^- GitHub: (\S+)/.exec(line)?.[1];
+    return source !== undefined && sourcePattern.test(source) ? [source] : [];
+  });
+}
+
+// Owners come only from files that still act on a report: open or parked leaves and charts with no
+// end marker. Closed leaves and ended charts are named on a no-owner line, never counted as owners.
+function reportHolders(global: GlobalConfig, now: number): { holders: Map<string, Holders>; failures: LeafFailure[] } {
+  const holders: Map<string, Holders> = new Map();
+  const failures: LeafFailure[] = [];
+  const add = (source: string, kind: keyof Holders, label: string): void => {
+    const entry: Holders = holders.get(source) ?? { leaves: [], charts: [], ended: [] };
+    entry[kind].push(label);
+    holders.set(source, entry);
+  };
+  for (const [name, path] of Object.entries(global.repos).sort(([a], [b]) => a.localeCompare(b))) {
+    const repo: Repo = readRepo(name, path);
+    const inventory: Inventory = repoInventory(repo, ['open', 'parked', 'closed']);
+    failures.push(
+      ...inventory.unreadable,
+      ...inventory.unknown,
+      ...inventory.foreign.map((leaf) => ({
+        path: leaf.path,
+        error: new RepoMismatchError(leaf.path, leaf.stored, repo.name).message,
+      })),
+    );
+    const area = (leaf: Leaf, folder: string): boolean =>
+      leaf.path.startsWith(resolve(repo.root, 'issues', folder) + sep);
+    for (const leaf of inventory.leaves)
+      for (const source of leaf.state.sources ?? [])
+        if (area(leaf, 'closed')) add(source, 'ended', `closed leaf ${name}/${leaf.state.slug}`);
+        else add(source, 'leaves', `${area(leaf, 'parked') ? 'parked leaf' : 'leaf'} ${name}/${leaf.state.slug}`);
+    for (const folder of chartFolders(repo.root)) {
+      const intake: string = resolve(folder, 'INTAKE.md');
+      if (!existsSync(intake)) continue;
+      const chart: string = resolve(folder, 'CHART.md');
+      const label: string = `${name}/${basename(folder)}`;
+      const ended: boolean = lastStage(readFileSync(chart, 'utf8')) !== undefined;
+      for (const source of provenanceSources(readFileSync(intake, 'utf8')))
+        if (ended) add(source, 'ended', `ended chart ${label}`);
+        else add(source, 'charts', `chart ${label} ${since(now - statSync(chart).mtimeMs)}`);
+    }
+  }
+  return { holders, failures };
+}
+
+function ownerText(holders: Holders | undefined): string {
+  if (holders === undefined) return 'none';
+  if (holders.leaves.length > 0) return holders.leaves.join(', ');
+  if (holders.charts.length > 0) return holders.charts.join(', ');
+  return `none: ${holders.ended.join(', ')}`;
+}
+
+export async function reportsCommand(): Promise<void> {
+  const global: GlobalConfig = readGlobal();
+  const now: number = Date.now();
+  const current: Repo | null = await currentRepo(global, process.cwd());
+  const { holders, failures } = reportHolders(global, now);
+  for (const failure of failures) console.log(JSON.stringify({ unreadable: failure.path, error: failure.error }));
+  for (const [name, path] of Object.entries(global.repos)
+    .filter(([name]) => current === null || name === current.name)
+    .sort(([a], [b]) => a.localeCompare(b))) {
+    console.log(paint('1;4', name));
+    const seeds: { path: string; source: string }[] = seedFiles(readRepo(name, path).root);
+    if (seeds.length === 0) console.log('  no open reports');
+    for (const { source } of seeds) console.log(`  ${source}  ${ownerText(holders.get(source))}`);
+  }
+  if (failures.length > 0) process.exitCode = 1;
 }
 
 type JsonLeaf = {

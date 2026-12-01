@@ -1,8 +1,21 @@
 import { test, expect } from 'bun:test';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { z } from 'zod';
 import { fixture, cli, fakeGh, type Fixture, type GhFixture } from './helpers';
 import type { Result } from '../src/shell';
+
+function seed(f: Fixture, n: number): void {
+  mkdirSync(resolve(f.root, 'issues/seeds'), { recursive: true });
+  writeFileSync(
+    resolve(f.root, 'issues/seeds', `${n}-report.md`),
+    `# Report\n\nSource: acme/project#${n}\nURL: https://github.com/acme/project/issues/${n}\n\nbody\n`,
+  );
+}
+
+function seeds(f: Fixture): string[] {
+  return readdirSync(resolve(f.root, 'issues/seeds')).sort();
+}
 
 function calls(gh: GhFixture): { args: string[]; cwd: string }[] {
   return readFileSync(gh.db + '.calls', 'utf8')
@@ -11,11 +24,13 @@ function calls(gh: GhFixture): { args: string[]; cwd: string }[] {
     .map((line) => z.object({ args: z.array(z.string()), cwd: z.string() }).parse(JSON.parse(line)));
 }
 
-test('close posts the exact delivered comment and closes an open issue', async () => {
+test('close posts the --by text as the whole comment, closes the issue and removes its seed', async () => {
   const f: Fixture = await fixture();
   try {
     const gh: GhFixture = fakeGh(f);
     const by = 'leaf example (commit abc123)';
+    seed(f, 4);
+    seed(f, 40);
     writeFileSync(gh.db + '.state', JSON.stringify({ state: 'OPEN', comments: [], attempts: 0 }));
     writeFileSync(
       gh.db,
@@ -26,31 +41,35 @@ test('close posts the exact delivered comment and closes an open issue', async (
     );
     const result: Result = await cli(f, ['close', 'acme/project#4', '--by', by], f.root, gh.env);
     expect(result.code).toBe(0);
-    expect(result.stdout).toBe(`closed acme/project#4 with delivered by ${by}`);
+    expect(result.stdout).toBe(`closed acme/project#4 with ${by}`);
     expect(JSON.parse(readFileSync(gh.db + '.state', 'utf8'))).toEqual({
       state: 'CLOSED',
-      comments: [`delivered by ${by}`],
+      comments: [by],
       attempts: 1,
     });
+    expect(seeds(f)).toEqual(['40-report.md']);
     expect(JSON.parse(readFileSync(gh.db, 'utf8'))).toEqual([]);
     const seen = calls(gh);
     expect(seen).toHaveLength(2);
     expect(seen[0].args).toEqual(['issue', 'view', '-R', 'acme/project', '4', '--json', 'state']);
-    expect(seen[1].args).toEqual(['issue', 'close', '-R', 'acme/project', '4', '--comment', `delivered by ${by}`]);
+    expect(seen[1].args).toEqual(['issue', 'close', '-R', 'acme/project', '4', '--comment', by]);
     expect(seen.every((call) => call.cwd === f.root)).toBe(true);
   } finally {
     f.clean();
   }
 });
 
-test('close on an already closed issue succeeds without a close call', async () => {
+test('close on an already closed issue removes its seed without a close call', async () => {
   const f: Fixture = await fixture();
   try {
     const gh: GhFixture = fakeGh(f);
+    seed(f, 5);
+    seed(f, 7);
     writeFileSync(gh.db + '.state', JSON.stringify({ state: 'CLOSED', comments: [], attempts: 0 }));
     writeFileSync(gh.db, JSON.stringify([{ stdout: '', stateful: true }]));
     const result: Result = await cli(f, ['close', 'acme/project#5', '--by', 'leaf x'], f.root, gh.env);
     expect(result.code).toBe(0);
+    expect(seeds(f)).toEqual(['7-report.md']);
     expect(JSON.parse(readFileSync(gh.db, 'utf8'))).toEqual([]);
     const seen = calls(gh);
     expect(seen).toHaveLength(1);
@@ -65,7 +84,7 @@ test('close on an already closed issue succeeds without a close call', async () 
   }
 });
 
-test('close retry finds the posted comment and closes without duplicating it', async () => {
+test('close retry finds the posted comment and closes without duplicating it, with no seed folder', async () => {
   const f: Fixture = await fixture();
   try {
     const gh: GhFixture = fakeGh(f);
@@ -85,19 +104,20 @@ test('close retry finds the posted comment and closes without duplicating it', a
     expect(result.code).toBe(0);
     expect(JSON.parse(readFileSync(gh.db + '.state', 'utf8'))).toEqual({
       state: 'CLOSED',
-      comments: [`delivered by ${by}`],
+      comments: [by],
       attempts: 2,
     });
     expect(JSON.parse(readFileSync(gh.db, 'utf8'))).toEqual([]);
     const seen = calls(gh);
     expect(seen.map((call) => call.args)).toEqual([
       ['issue', 'view', '-R', 'acme/project', '6', '--json', 'state'],
-      ['issue', 'close', '-R', 'acme/project', '6', '--comment', `delivered by ${by}`],
+      ['issue', 'close', '-R', 'acme/project', '6', '--comment', by],
       ['issue', 'view', '-R', 'acme/project', '6', '--json', 'state'],
       ['api', '--hostname', 'github.com', 'repos/acme/project/issues/6/comments?per_page=100', '--paginate', '--slurp'],
       ['issue', 'close', '-R', 'acme/project', '6'],
     ]);
     expect(JSON.parse(result.stderr)).toMatchObject({ warning: expect.any(String), source: 'acme/project#6' });
+    expect(existsSync(resolve(f.root, 'issues/seeds'))).toBe(false);
   } finally {
     f.clean();
   }

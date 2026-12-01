@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { readGlobal, readRepo, remoteUrl, requireRepo, type GlobalConfig, type Repo } from './config';
@@ -105,6 +105,24 @@ export async function pullCommand(all: boolean): Promise<void> {
 
 class SourceError extends Error {}
 
+// Each mirrored seed paired with the source its header names, in issue-number order.
+export function seedFiles(root: string): { path: string; source: string }[] {
+  const seeds: string = resolve(root, 'issues/seeds');
+  if (!existsSync(seeds)) return [];
+  return readdirSync(seeds)
+    .filter((name) => /^\d+-.*\.md$/.test(name))
+    .sort((a, b) => Number.parseInt(a) - Number.parseInt(b))
+    .flatMap((name) => {
+      const path: string = resolve(seeds, name);
+      const source: string | undefined = /^Source: (\S+)$/m.exec(readFileSync(path, 'utf8'))?.[1];
+      return source === undefined ? [] : [{ path, source }];
+    });
+}
+
+function removeSeed(root: string, source: string): void {
+  for (const seed of seedFiles(root)) if (seed.source === source) unlinkSync(seed.path);
+}
+
 async function closeSource(repo: Repo, source: string, comment: string): Promise<void> {
   const match: RegExpExecArray | null = sourcePattern.exec(source);
   if (match === null) throw new SourceError(JSON.stringify({ error: 'Invalid GitHub source', source }));
@@ -136,7 +154,10 @@ async function closeSource(repo: Repo, source: string, comment: string): Promise
           );
         }
       })();
-      if (state === 'CLOSED') return;
+      if (state === 'CLOSED') {
+        removeSeed(repo.root, source);
+        return;
+      }
       const commentExists: boolean =
         attempt === 1 &&
         (await (async (): Promise<boolean> => {
@@ -165,6 +186,7 @@ async function closeSource(repo: Repo, source: string, comment: string): Promise
           }
         })());
       await command(commentExists ? close : [...close, '--comment', comment], repo.root);
+      removeSeed(repo.root, source);
       return;
     } catch (error) {
       if (!(error instanceof CommandError) || attempt === 1) throw error;
@@ -202,6 +224,6 @@ export async function closeSources(repo: Repo, sources: ReadonlySet<string>, lea
 
 export async function closeCommand(source: string, by: string): Promise<void> {
   const repo: Repo = await requireRepo(readGlobal(), process.cwd());
-  await closeSource(repo, source, `delivered by ${by}`);
-  console.log(`closed ${source} with delivered by ${by}`);
+  await closeSource(repo, source, by);
+  console.log(`closed ${source} with ${by}`);
 }
