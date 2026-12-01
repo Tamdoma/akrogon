@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: akrogon close (gh issue close with a comment) on a real report
+    command: env GH_HOST=github.com gh issue view 943 -R Tamdoma/tamdoma-framework --json state,stateReason,comments
+    identity: operator's gh login, read only
+    target: github.com Tamdoma/tamdoma-framework#943, closed earlier on 2026-12-01 by `akrogon close` from chart emdash-suite-truth
+    version: gh 2.106.0, akrogon 54387e43
+    date: '2026-12-01'
+    result: 'state CLOSED, stateReason COMPLETED, last comment "delivered by already fixed on main: ..." (the prefix the leaf removes)'
+    cleanup: none needed
+    limits: observes today's close path and comment; the new whole-text comment and seed removal are the leaf's own done-criteria against the stubbed gh
+    record: issues/chart/leftover-chart-reports/forks/report-owner.md

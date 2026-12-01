@@ -7,6 +7,7 @@ Make the akrogon test suite give the same result whoever launches it, when `bun 
 ## Provenance
 
 - GitHub: Tamdoma/akrogon#165
+- Operator: 2026-11-28 door reply
 
 ## Source: Tamdoma/akrogon#165
 
@@ -57,6 +58,10 @@ Files read: tests/isolation.ts, tests/tool-entry.test.ts, src/tool-cgroup.ts, sr
 Not inspected: other suites outside tests/ that spawn bash under a seat scope.
 
 Related reports: Tamdoma/akrogon#164 (closed, same mechanism for checked runs, fixed by 5d425ea8). Searched Tamdoma/akrogon, all states: `--author @me created:>=2026-11-25` (limit 20), `"tool-entry BASH_ENV"` (limit 10).
+
+## Source: operator 2026-11-28 door reply
+
+1a | 2a | 3a | 4a | consultant b slot (ask them): agy neon high and consultant c: pi swe-2-1-max. | autopilot mode | manual route.
 
 ## Agent findings
 

@@ -11,6 +11,12 @@ Original, door session opened 2026-11-28 by A (t126). Proposed answers come from
 
 ## Taken
 
+Operator, 2026-11-28, verbatim: "1a | 2a | 3a | 4a | consultant b slot (ask them): agy neon high and consultant c: pi swe-2-1-max. | autopilot mode | manual route."
+
+1. 1a, 2. 2a, 3. 3a, 4. 4a.
+
+Account: the session prefers less code and reuse of tests/isolation.ts and isToolEntryDir over new guards, fixes both #165 symptoms (direct runs and the realBash-rendered test wrapper) in one leaf, and gives up per-test guards and a wider sweep beyond the bug class.
+
 ## Needs
 
 none (no keys, accounts, live outside changes or paid runs foreseen)

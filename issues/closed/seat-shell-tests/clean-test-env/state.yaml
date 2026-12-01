@@ -1,0 +1,49 @@
+slug: clean-test-env
+phase: merged
+created: 2026-11-28
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#165"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akbd808a0510efc5c3f4ee2c1a8660ba
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t4ch
+  B:
+    session: infra
+    address: t4ck
+prompted:
+  B:
+    turn: 2
+    address: t4ck
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-28T08:14:00.765Z
+broadcast:
+  kind: issue
+  name: seat-shell-tests
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/seat-shell-tests
+  pushed: 54387e430cb8d2ad8d660e460509451348a9eec1
+  sources:
+    - "Tamdoma/akrogon#165"
+frozen:
+  tests/isolation.test.ts: e5b35b11b975a0778755fe82f82cc34f0624a861
+  tests/tool-entry-tracing.test.ts: ed57fc0fc7f0e6d6709bfe7d7bdb27bab69dc09c
+  tests/tool-entry.test.ts: 1d0ef59138bef2ab1ce51fd1c287cd307fc3d58a
+frozen_cited: []

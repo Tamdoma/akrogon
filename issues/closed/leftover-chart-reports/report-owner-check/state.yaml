@@ -1,0 +1,43 @@
+slug: report-owner-check
+phase: merged
+created: 2026-12-01T11:56:35.345Z
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1xr
+  B:
+    session: infra
+    address: t4nx
+prompted:
+  B:
+    turn: 3
+    address: t4nx
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-01T12:12:17.109Z
+broadcast:
+  kind: issue
+  name: leftover-chart-reports
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/leftover-chart-reports
+  pushed: 04ea7eda86151339397addffab536d10aa89e63f
+  sources: []
+direct: true
+frozen: {}
