@@ -76,7 +76,7 @@ Chart consultants are different from seats A and B. A consultant is an hc termin
 
 ## learn-issues
 
-- **Result:** each active lesson in `learnings/LESSONS.md` sorted as stopped, checkable, removal, transfer or stays. Stopped lines are removed, transfers are prepared for your approval, and checkable ones get a printed `/seed-issue` line you can choose to run. A removal is a check that refused valid work, and it gets a printed `/seed-issue` line naming that check for removal. All edits stay uncommitted for you to review.
+- **Result:** each active lesson in `learnings/LESSONS.md` sorted as stopped, checkable, removal, transfer or stays. Stopped lines are removed, transfers are prepared for your approval, and checkable ones are filed through `/seed-issue`, with the report URL added to the lesson's history file. A removal is a check that refused valid work, and it gets a printed `/seed-issue` line naming that check for removal. All edits stay uncommitted for you to review.
 - **When to use:** the lesson list has grown and you want to clear what no longer applies.
 - **Who starts it:** you. It is operator-invoked only.
 - **Source:** [`skills/learn-issues/SKILL.md`](../../skills/learn-issues/SKILL.md)
