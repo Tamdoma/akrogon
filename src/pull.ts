@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { readGlobal, readRepo, remoteUrl, requireRepo, type GlobalConfig, type Repo } from './config';
 import { command, retryCommand, CommandError } from './shell';
-import { sourcePattern, type Leaf } from './state';
+import { sourcePattern, withLock, type Leaf } from './state';
 
 const issueSchema = z.object({
   number: z.number().int().positive(),
@@ -50,7 +50,16 @@ export async function originSource(repo: Repo): Promise<string> {
   return `${match[1]}/${match[2]}`;
 }
 
+// Pull and close share one lock per checkout, so a pull's open listing never lands after a close removed its seed.
+async function seedLock(root: string): Promise<string> {
+  return resolve(root, await command(['git', 'rev-parse', '--git-common-dir'], root), 'akrogon-seeds.lock');
+}
+
 export async function pullRepo(repo: Repo): Promise<void> {
+  await withLock(await seedLock(repo.root), () => pullSeeds(repo));
+}
+
+async function pullSeeds(repo: Repo): Promise<void> {
   const source: string = await originSource(repo);
   const output: string = await retryCommand(
     [
@@ -124,6 +133,10 @@ function removeSeed(root: string, source: string): void {
 }
 
 async function closeSource(repo: Repo, source: string, comment: string): Promise<void> {
+  await withLock(await seedLock(repo.root), () => closeLocked(repo, source, comment));
+}
+
+async function closeLocked(repo: Repo, source: string, comment: string): Promise<void> {
   const match: RegExpExecArray | null = sourcePattern.exec(source);
   if (match === null) throw new SourceError(JSON.stringify({ error: 'Invalid GitHub source', source }));
   const [, repository, number]: string[] = match;

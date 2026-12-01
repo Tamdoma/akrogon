@@ -241,7 +241,7 @@ switch (verb) {
     break;
   case 'close': {
     const [source]: [string] = z.tuple([z.string().regex(sourcePattern)]).parse(positionals);
-    const by: string = z.string().trim().min(1).parse(values.by);
+    const by: string = z.string().regex(/\S/).parse(values.by);
     await (await import('./pull')).closeCommand(source, by);
     break;
   }
