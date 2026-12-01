@@ -1,0 +1,11 @@
+# Final-shape check, slot B
+
+No item contradicts a lock beyond the marked changes. Five gaps.
+
+- G1. Item 4 names only `Handed off`. On the direct route the chart ends with `Closed` after the leaf lands, or `Held` on abandon (`SKILL.md` `## Handoff`, last paragraph, and `## Direct route` steps 6 and 7). A direct chart can also leave reports behind. Say "append the end marker" so the printout runs after all three.
+- G2. Item 4 writes the printout lines into CHART.md after the marker. `lastStage` in `src/status.ts` matches any line starting with `Handed off`, `Closed` or `Held` and takes the last one. The item 3 text removed a state called "closed", but a line that starts with one of those words would still become the chart's stage. State that the record lines are `- ` list items, the rule `assets/shapes.md` (markers paragraph) already sets for `## Autopilot`.
+- G3. Items 4 and 6 say "the last ended chart", which has no single answer. The markers carry a date only, so two charts ended the same day tie, and this chart must be the one named for item 4 to work. Simplest: print every ended chart that lists the report. That needs no ordering rule and one less comparison.
+- G4. Item 8 removes "closed" from the import skip in `SKILL.md` `## Open`, but the same rule has a second copy that item 8 does not list: `assets/shapes.md`, the paragraph after the INTAKE shape, "Compare exact identities against parsed `sources` in all open/closed leaf states". If it stays, the skill says both. Since the door now skips from the printout, that whole comparison sentence can go and not just two words of it.
+- G5. Item 7: `closeSource` runs at land for every leaf source (`closeSources`, called from `completeOwner` in `src/phase.ts`). A source often has no seed in the current repo: the leaf's report can belong to another registered repo, or the seed was already removed by an earlier pull. A missing seed must be a normal case, not an error, or the land closure tests in `tests/phase.test.ts` ("closure failure retries outstanding sources on next") start failing on fixtures that hold no seeds. Add that case to done-criterion 2.
+
+Checked and fine: chart provenance holds only the chart's own repo today (135 of 135 in akrogon, 883 of 883 in framework, counted from `- GitHub:` lines), so reading seeds from the current repo covers every charted report.

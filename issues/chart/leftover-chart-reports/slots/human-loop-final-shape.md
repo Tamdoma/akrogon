@@ -1,0 +1,24 @@
+# Proposed final shape after the operator's 2026-12-01 reply (human-loop)
+
+Source returns: slots/human-loop-A.md, -B.md, -C.md. Corrections marked [CHANGE]; tags name agreeing slots.
+
+1. [CHANGE] Judgment closes (decided not to fix, already fixed, duplicate) are the door's in every mode, with the reason as the close comment: in the handoff review under No autopilot (an approval that already exists), by A in its own handoff review under autopilot, each close and reason listed in CHART.md `## Autopilot` and the pass-end line. Replaces "recorded only under autopilot" (A,B,C).
+2. [CHANGE] The needs-sheet row kind "closes that need an operator decision" and its parenthesis go (SKILL.md ## Open needs sheet) (A,B,C).
+3. [CHANGE] No "fixed, still open" or "reopened" state, no open-time close, no `state_reason` in pull, no seed header line. Land already closes sources before an owner reaches issues/closed/ and retries on failure (src/phase.ts completeOwner, tests "closure failure retries outstanding sources on next"), so an open report carried only by closed leaves was reopened or predates that code; it prints as no owner naming the closed leaf, and the next door's agent judges it (A,B; C kept the reopened check only to guard the auto-close, which is gone).
+4. [CHANGE] No `--chart <slug>`. Order at handoff: leaf writes, judgment closes, append `Handed off`, then plain `akrogon status --reports`; every report the chart leaves behind prints as no owner naming this chart, and those lines go into CHART.md as the record; an answer about whether work is handed off quotes them. If the door stops between marker and printout, the next open prints the same lines (B,C; changes taken 2a and 6a).
+5. [CHANGE] Drop "copies its record into the new intake"; the next door reads the last chart's Pending steps and wait lines before importing a no-owner report (C, A agrees).
+6. Owner states: leaf (open or parked, any registered repo), chart (no end marker, any registered repo, with age), none (naming the last ended chart or closed leaf, or nothing when never charted). Precedence leaf > chart > none; two open charts print both (A,B,C).
+7. Kept: `akrogon close --by` text is the whole comment, land keeps `delivered by <slug>`; `closeSource` removes the current repo's seed for that report after a close or when GitHub already reports it closed, matching the seed's `Source:` line (C), so the printout right after handoff closes is true (A,B,C).
+8. Deletions in this leaf: SKILL.md ## Open "or any chart intake" and "closed" in the import skip; the whole close-offer paragraph (offer, "during the pass" closes, full-match exemption) with the withheld exception kept only in shapes.md's completion-owner paragraph; shapes.md "including handed-off charts", "A handed-off chart remains part of duplicate detection", "close offer" in `## Autopilot` recorded only, the intake-outcome conflict narrowed to an open or parked leaf or another open chart; autopilot.md "open-time close offers for skipped identities"; pull.ts closeCommand's "delivered by " prefix (A,B,C).
+9. Design note: `--reports` reads leaf inventories, chart markers and INTAKE.md `## Provenance` only, not the full status scan (C); open for the plan.
+10. Done-criteria become: (1) owner states and provenance parsing, own test; (2) close text and seed removal, own test with stubbed gh, one deliberate break; (3) skill text per 1-5 and 8, shown by the diff and read by the reviewer; (4) checks pass.
+11. Kept human steps, out of this leaf: which no-owner reports get charted when (import condition, autopilot imports nothing new; the printout shows the wait), operator-only needs (#650 N4, #896 N1 as a need, not a close), resuming an open chart nobody works on (printed with age).
+
+## Adopted from the focused check (slots/human-loop-final-check-B.md, -C.md)
+
+- Item 4: "append the end marker" (`Handed off`, `Closed` or `Held`), so direct charts run the printout too (B G1, C 2).
+- Item 4: the record lines are `- ` list items in a CHART.md `## Left open` section above the marker, so `lastStage` never reads one as a marker; shapes.md `## Chart records` names the section, and `## Autopilot` gains a `- closed:` line kind for item 1 (B G2, C 2).
+- Items 4 and 6: a no-owner line names every ended chart and every closed leaf that list the report, no ordering rule (B G3; C 1 asked for date order, B's form needs none).
+- Item 8: shapes.md's comparison sentence after the INTAKE shape ("Compare exact identities ...") goes whole; the door skips from the printout (B G4). The completion-owner paragraph's `--by` wording says the text is the whole comment (C 4).
+- Item 7 / criterion 2: a close whose report has no seed in the current repo is a normal case, not an error (B G5).
+- Locks changed: item 1 changes signpost 3a and report-owner 3a; item 3 changes report-owner 2a; item 4 changes report-owner 2a and 6a (C 3). Operator confirmation pending.
