@@ -34,7 +34,7 @@
   <text class="mono" x="55" y="204">report export to client-portal.</text>
   <text class="mono" x="55" y="240">Consultants: slot B claude,</text>
   <text class="mono" x="55" y="258">claude-fable-5-2, high effort;</text>
-  <text class="mono" x="55" y="276">slot C agy, neon, xhigh effort.</text>
+  <text class="mono" x="55" y="276">slot C agy, gemini-4-neon, xhigh effort.</text>
   <text class="soft" x="55" y="304">consultants are optional</text>
 
   <path class="link arrow" d="M339 240 H358"/>

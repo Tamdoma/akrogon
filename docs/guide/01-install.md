@@ -155,13 +155,13 @@ You can run Akrogon with a single CLI or mix different CLIs across `a`, `b`, and
 ```yaml
 harnesses:
   codex: "codex --no-daemon -m {model} -c model_reasoning_effort={effort} -a never -s danger-full-access"
-  agy: "agy --model {model} --effort {effort} --mode auto"
+  agy: "agy --model {model}-{effort} --mode auto"
   pi: "pi --model {model} --thinking {effort} -a --exclude-tools request_user_input"
 ```
 
 ![The harnesses: list in ~/.akrogon/config.yaml holds claude, codex, agy and pi. Each slot names one harness, for example slot A, the builder, uses claude, slot B, the reviewer, uses codex, and consultant uses pi. Every harness a slot names needs a line under harnesses:.](../pictures/agent-clis.svg)
 
-Keep `claude:` under `harnesses:` if any slot still uses `claude`. Every harness referenced by `slots` (in `~/.akrogon/config.yaml`, a repository's `issues/config.yaml`, or an issue's front matter) must have a matching entry here. For `pi`, Akrogon automatically appends a fresh `--session-id` at launch; for `agy`, Akrogon handles the startup trust prompt once the terminal opens.
+Keep `claude:` under `harnesses:` if any slot still uses `claude`. Every harness referenced by `slots` (in `~/.akrogon/config.yaml`, a repository's `issues/config.yaml`, or an issue's front matter) must have a matching entry here. For `pi`, Akrogon automatically appends a fresh `--session-id` at launch; for `agy`, Akrogon handles the startup trust prompt once the terminal opens. An `agy` model's effort is part of its name (`agy models` lists `gemini-4-neon-high`), and `--effort` only applies to custom models, so an `agy` slot's `model` is the name without the effort (`gemini-4-neon`) and the template joins them as `{model}-{effort}`.
 
 For every key `~/.akrogon/config.yaml` accepts, see [Settings](../reference/config.md).
 

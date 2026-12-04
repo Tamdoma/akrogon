@@ -465,7 +465,7 @@ test('install config validator rejects placeholders, multi-CLI primary configs, 
     '```yaml',
     'harnesses:',
     '  codex: "codex --no-daemon -m {model} -c model_reasoning_effort={effort} -a never -s danger-full-access"',
-    '  agy: "agy --model {model} --effort {effort} --mode auto"',
+    '  agy: "agy --model {model}-{effort} --mode auto"',
     '```',
   ].join('\n');
   expect(validateInstallConfigMarkdown(validDoc)).toEqual([]);
@@ -474,7 +474,7 @@ test('install config validator rejects placeholders, multi-CLI primary configs, 
   );
   expect(
     validateInstallConfigMarkdown(
-      validDoc.replace('repos: {}', '  agy: "agy --model {model} --effort {effort} --mode auto"\nrepos: {}'),
+      validDoc.replace('repos: {}', '  agy: "agy --model {model}-{effort} --mode auto"\nrepos: {}'),
     ),
   ).toContain('primary machine config must define exactly 1 harness, found 2');
   expect(
@@ -485,7 +485,7 @@ test('install config validator rejects placeholders, multi-CLI primary configs, 
   expect(
     validateInstallConfigMarkdown(
       validDoc.replace(
-        '  agy: "agy --model {model} --effort {effort} --mode auto"',
+        '  agy: "agy --model {model}-{effort} --mode auto"',
         '  pi: "pi --model {model} --thinking {effort} -a"',
       ),
     ),

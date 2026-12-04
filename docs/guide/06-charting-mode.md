@@ -36,7 +36,7 @@ You turn on a Charting mode in your own words inside your `c-` tab, with no fixe
 Just open `/chart-issues` in `c-client-portal` without asking for autopilot:
 
 ```text
-/chart-issues Add a weekly client report export to client-portal. Consultants: slot B claude, claude-fable-5-2, high effort; slot C agy, neon, xhigh effort.
+/chart-issues Add a weekly client report export to client-portal. Consultants: slot B claude, claude-fable-5-2, high effort; slot C agy, gemini-4-neon, xhigh effort.
 ```
 
 ## Semi-autopilot
@@ -57,7 +57,7 @@ At each decision point, the charting agent writes the full question in its termi
 In `c-client-portal`, say you want autopilot while you answer the signposts, naming the work to chart and which consultants to use (or none):
 
 ```text
-/chart-issues Chart these three client-portal report issues on autopilot, I'll answer the signposts. Consultants: slot B claude, claude-fable-5-2, high effort; slot C agy, neon, xhigh effort.
+/chart-issues Chart these three client-portal report issues on autopilot, I'll answer the signposts. Consultants: slot B claude, claude-fable-5-2, high effort; slot C agy, gemini-4-neon, xhigh effort.
 ```
 
 You can also switch Semi-autopilot on mid-chart by naming the chart in `c-client-portal`. Any answers you already gave stay recorded as yours, and if the session has no signposts yet, the charting agent asks the signposts round before answering anything itself.

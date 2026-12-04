@@ -13,7 +13,7 @@ All charting happens in the `c-` tab (`c-client-portal`) inside your repository'
 Open your charting agent in `c-client-portal` and start `/chart-issues` with a plain-English request, naming any **consultants** you want beside it:
 
 ```text
-/chart-issues Add a weekly client report export to client-portal. Consultants: slot B claude, claude-fable-5-2, high effort; slot C agy, neon, xhigh effort.
+/chart-issues Add a weekly client report export to client-portal. Consultants: slot B claude, claude-fable-5-2, high effort; slot C agy, gemini-4-neon, xhigh effort.
 ```
 
 ![Opening a session in the c- tab: your request with its consultants, the start checks akrogon pull, akrogon flaky and akrogon status, then a first reply that confirms the consultants, the Charting mode and who answers the signposts.](../pictures/opening-a-session.svg)
