@@ -177,7 +177,9 @@ test('prune-records: apply adopts the allowlist, untracks and pushes; a remote a
     const head: string = await command(['git', 'rev-parse', 'HEAD'], f.root);
     const remote: string = resolve(f.home, 'remote.git');
     expect(await command(['git', 'rev-parse', 'main'], remote)).toBe(head);
-    expect((await command(['git', 'ls-tree', '--name-only', 'main', '--', 'issues/open/g/l/plan.md'], remote)).trim()).toBe('');
+    expect(
+      (await command(['git', 'ls-tree', '--name-only', 'main', '--', 'issues/open/g/l/plan.md'], remote)).trim(),
+    ).toBe('');
     expect(await command(['git', 'show', 'main:.gitignore'], remote)).toContain(ALLOWLIST_BEGIN);
     const ahead: string = resolve(f.home, 'ahead.git');
     await command(['git', 'clone', remote, ahead]);

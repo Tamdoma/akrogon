@@ -72,8 +72,7 @@ export async function directCommand(
   }
   // The rerun above returns first, so this refusal reaches only a create: a slug prune cut
   // stays reserved through its to: merged row in log.jsonl, and a reused slug never inherits it.
-  if (mergedSlugs(repo.root).has(slug))
-    throw new Error(`Refusing to create ${slug}: the slug is merged in log.jsonl`);
+  if (mergedSlugs(repo.root).has(slug)) throw new Error(`Refusing to create ${slug}: the slug is merged in log.jsonl`);
   const ownerPath: string = dirname(leafPath);
   for (const file of [
     resolve(ownerPath, 'ISSUE.md'),

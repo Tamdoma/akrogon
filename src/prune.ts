@@ -4,7 +4,17 @@
 // default branch is behind the remote tip, then adopts the record allowlist (untracking what it
 // does not name), deletes end-aged closed owners, end-marked charts and chart direct captures,
 // trims the append-only ledgers, and commits record deletions through src/sync.ts's integrate.
-import { existsSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync, renameSync, type Dirent } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+  renameSync,
+  type Dirent,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, resolve } from 'node:path';
 import { readGlobal, readRepo, worktreeStore, within, type GlobalConfig, type Repo } from './config';
@@ -129,7 +139,9 @@ type ChartEnd = { stage: 'handed off' | 'closed'; date: number | null } | null;
 // The last end marker of a chart, with the UTC midnight its date names; a marker without a
 // parseable date ends the chart but proves no age, so the chart itself is never cut on it.
 function chartEnd(markdown: string): ChartEnd {
-  const matches: RegExpMatchArray[] = [...markdown.matchAll(/^(Handed off|Closed)(?:[^\S\r\n]+(\d{4})-(\d{2})-(\d{2}))?[^\S\r\n]*$/gm)];
+  const matches: RegExpMatchArray[] = [
+    ...markdown.matchAll(/^(Handed off|Closed)(?:[^\S\r\n]+(\d{4})-(\d{2})-(\d{2}))?[^\S\r\n]*$/gm),
+  ];
   const last: RegExpMatchArray | undefined = matches.at(-1);
   if (last === undefined) return null;
   return {
@@ -365,7 +377,8 @@ async function computePlan(repo: Repo, now: number): Promise<Plan> {
 function report(plan: Plan, paths: boolean, applied: boolean): string[] {
   const verb: string = applied ? 'deleted' : 'would delete';
   const lines: string[] = [];
-  for (const owner of plan.owners) lines.push(`${verb} ${owner.rel} (${owner.files.length} files, ${owner.bytes} bytes)`);
+  for (const owner of plan.owners)
+    lines.push(`${verb} ${owner.rel} (${owner.files.length} files, ${owner.bytes} bytes)`);
   for (const chart of plan.charts)
     lines.push(
       chart.whole
@@ -373,7 +386,9 @@ function report(plan: Plan, paths: boolean, applied: boolean): string[] {
         : `${verb} issues/chart/${chart.name}/direct captures (${chart.files.length} files, ${chart.bytes} bytes)`,
     );
   for (const ledger of plan.ledgers)
-    lines.push(`${applied ? 'trimmed' : 'would trim'} issues/${ledger.file} (${ledger.rows} rows, ${ledger.bytes} bytes)`);
+    lines.push(
+      `${applied ? 'trimmed' : 'would trim'} issues/${ledger.file} (${ledger.rows} rows, ${ledger.bytes} bytes)`,
+    );
   if (plan.adopt) lines.push(`${applied ? 'adopted' : 'would adopt'} the record allowlist in .gitignore`);
   for (const path of plan.untrack) lines.push(`${applied ? 'untracked' : 'would untrack'} ${path}`);
   for (const entry of plan.stateHome)
@@ -383,7 +398,10 @@ function report(plan: Plan, paths: boolean, applied: boolean): string[] {
         : `${entry.path}: no leaf owns it`,
     );
   if (paths) {
-    const files: string[] = [...plan.owners.flatMap((owner) => owner.files), ...plan.charts.flatMap((chart) => chart.files)];
+    const files: string[] = [
+      ...plan.owners.flatMap((owner) => owner.files),
+      ...plan.charts.flatMap((chart) => chart.files),
+    ];
     for (const file of files.sort()) lines.push(`  ${file}`);
   }
   return lines;
@@ -393,14 +411,16 @@ function report(plan: Plan, paths: boolean, applied: boolean): string[] {
 // repo, a live tab or merge batch on unfinished work, and the remote-tip equality the untrack
 // push needs. A tab or batch on a merged or failed leaf is dead or inspect-only, never live.
 async function refusal(repo: Repo): Promise<string | null> {
-  if (!isPaused(repo.name)) return `akrogon prune --apply refuses: dispatch is not paused for ${repo.name}; run akrogon pause first`;
+  if (!isPaused(repo.name))
+    return `akrogon prune --apply refuses: dispatch is not paused for ${repo.name}; run akrogon pause first`;
   const live = liveRuns().find((record) => record.repo === repo.name);
   if (live !== undefined)
     return `akrogon prune --apply refuses: run ${live.run} (${live.check} of ${live.leaf}) is live for ${repo.name}`;
   const inventory = repoInventory(repo, ['open', 'parked']);
   const unfinished = inventory.leaves.filter((leaf) => leaf.state.phase !== 'merged' && leaf.state.phase !== 'failed');
   const tabbed: Leaf | undefined = unfinished.find((leaf) => leaf.state.tab !== undefined);
-  if (tabbed !== undefined) return `akrogon prune --apply refuses: ${tabbed.state.slug} holds a live tab of ${repo.name}`;
+  if (tabbed !== undefined)
+    return `akrogon prune --apply refuses: ${tabbed.state.slug} holds a live tab of ${repo.name}`;
   const batched: Leaf | undefined = unfinished.find((leaf) => leaf.state.batch !== undefined);
   if (batched !== undefined) return `akrogon prune --apply refuses: ${batched.state.slug} carries a merge batch`;
   await command(['git', 'fetch', repo.config.remote, repo.config.default_branch], repo.root);
@@ -421,7 +441,9 @@ async function adoptAllowlist(repo: Repo, plan: Plan): Promise<void> {
   const staged: string = await command(['git', 'diff', '--cached', '--name-only', '--no-renames', '-z'], repo.root);
   const foreign: string[] = staged.split('\0').filter((path) => path !== '' && path !== '.gitignore');
   if (foreign.length > 0)
-    throw new Error(`akrogon prune --apply refuses: unrelated staged paths would join the adoption commit: ${foreign.join(', ')}`);
+    throw new Error(
+      `akrogon prune --apply refuses: unrelated staged paths would join the adoption commit: ${foreign.join(', ')}`,
+    );
   if (plan.untrack.length > 0)
     await command(
       ['git', '--literal-pathspecs', 'rm', '--cached', '--quiet', '--pathspec-from-file=-', '--pathspec-file-nul'],
@@ -458,7 +480,17 @@ async function commitDeletions(repo: Repo): Promise<void> {
   await integrate(repo, { checkStaged: true }, async (incoming: string) => {
     const worktree: string = worktreeStore(repo);
     const changed: string = await command(
-      ['git', 'ls-files', '-z', '--modified', '--deleted', '--others', '--exclude-standard', '--', ':(top,literal)issues'],
+      [
+        'git',
+        'ls-files',
+        '-z',
+        '--modified',
+        '--deleted',
+        '--others',
+        '--exclude-standard',
+        '--',
+        ':(top,literal)issues',
+      ],
       repo.root,
     );
     const records: string[] = [...new Set(changed.split('\0'))].filter(

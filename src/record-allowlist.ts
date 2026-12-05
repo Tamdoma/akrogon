@@ -136,7 +136,9 @@ function matchSegments(segments: string[], patterns: string[]): boolean {
   if (patterns[0] === '**')
     for (let skip: number = 0; skip <= segments.length; skip++)
       if (matchSegments(segments.slice(skip), patterns.slice(1))) return true;
-  return segments.length > 0 && matchOne(segments[0], patterns[0]) && matchSegments(segments.slice(1), patterns.slice(1));
+  return (
+    segments.length > 0 && matchOne(segments[0], patterns[0]) && matchSegments(segments.slice(1), patterns.slice(1))
+  );
 }
 
 function matches(path: string, isDir: boolean, pattern: Pattern): boolean {

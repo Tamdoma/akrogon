@@ -3761,7 +3761,15 @@ test('blocked-report dep detail labels parked, missing, unreadable and skips mer
     const brokenPath: string = leaf(f, 'unreadable-dep', 'plan.synthesis', {}, 'deps');
     writeFileSync(resolve(brokenPath, 'state.yaml'), 'slug: [');
     leaf(f, 'main', 'plan.synthesis', {
-      'blocked-by': ['phased', 'merged-open', 'merged-closed', 'parked-dep', 'missing-dep', 'unreadable-dep', 'merged-log-dep'],
+      'blocked-by': [
+        'phased',
+        'merged-open',
+        'merged-closed',
+        'parked-dep',
+        'missing-dep',
+        'unreadable-dep',
+        'merged-log-dep',
+      ],
     });
     // prune-records criterion 4: a slug whose folder is cut but whose to: merged row stays in
     // log.jsonl resolves as merged, so the dependent leaf never reports it missing.

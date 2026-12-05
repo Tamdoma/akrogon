@@ -2,7 +2,16 @@
 // creates a direct leaf (state.yaml with direct: true, seat refs, worktree, .env, no tab),
 // refuses the bad shapes writing nothing, and a rerun rewrites only seats.
 import { test, expect } from 'bun:test';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  unlinkSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { cli, storeDir, type Fixture } from './helpers';
