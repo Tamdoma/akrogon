@@ -3,8 +3,8 @@
 ## Commands
 
 - `bun src/akrogon.ts install` links workflows into configured harnesses.
-- `bun test tests/install.test.ts` checks installation and conflicting paths.
-- `bun test tests/phase.test.ts` checks the phase command used for handoffs.
+- `bun test ./tests/install.test.ts` checks installation and conflicting paths.
+- `bun test ./tests/phase.test.ts` checks the phase command used for handoffs.
 
 ## Key files
 

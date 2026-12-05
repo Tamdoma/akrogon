@@ -228,6 +228,42 @@ export async function leafTarget(
   return { slug: 'checkout', target: resolve(holder), scope: 'leaf' };
 }
 
+// On bun 1.4.x a path argument bun cannot match is dropped without a word when
+// another argument matches, exiting 0 on the files that ran. A token is
+// path-looking when it holds `/` or ends in a bun test-file name form before an
+// extension; tokens starting with `-` are never judged, so a flag value in
+// `--flag=value` form passes unjudged while a space-separated one is read as
+// the positional argv shape it is. The scan holds no bun flag table, so an
+// optional-value flag cannot hide a positional and a bun upgrade cannot make a
+// flag's non-path value refused.
+function pathLooking(token: string): boolean {
+  if (token.includes('/')) return true;
+  return /(\.test\.|\.spec\.|_test_|_spec_|_test\.|_spec\.)[^./]+$/.test(basename(token));
+}
+
+// The refusal text, or undefined when argv is not a `bun test` argv or every
+// judged token is written `./` or `/` and exists relative to cwd.
+function bunTestRefusal(argv: string[], cwd: string): string | undefined {
+  const program: string = argv[0];
+  if (!(program === 'bun' || program.endsWith('/bun')) || argv[1] !== 'test') return undefined;
+  const lines: string[] = [];
+  for (const token of argv.slice(2)) {
+    if (token.startsWith('-') || !pathLooking(token)) continue;
+    const prefixed: boolean = token.startsWith('./') || token.startsWith('/');
+    const exists: boolean = existsSync(resolve(cwd, token));
+    if (prefixed && exists) continue;
+    if (!prefixed && exists) lines.push(`  ${token} — write it as ./${token}`);
+    else if (!prefixed && !exists) lines.push(`  ${token} — no ./ or / prefix and nothing exists there`);
+    else lines.push(`  ${token} — nothing exists there`);
+  }
+  if (lines.length === 0) return undefined;
+  return (
+    `Refusing to run a bun test command whose path arguments bun would silently skip:\n${lines.join('\n')}\n` +
+    `Write a positional path as ./<path> or /<path>, existing relative to the working directory, or bun drops it without a word. ` +
+    `A flag's path value is written --flag=value, which is never judged.\n`
+  );
+}
+
 export async function runCheck(
   cwd: string,
   name: string | undefined,
@@ -248,6 +284,11 @@ export async function runCheck(
       );
       return 1;
     }
+  }
+  const bunRefusal: string | undefined = bunTestRefusal(argv, cwd);
+  if (bunRefusal !== undefined) {
+    process.stderr.write(bunRefusal);
+    return 1;
   }
   const caller: LeafTarget = await leafTarget(repo, cwd, leafOverride, holder);
   const result: { code: number; log: string; stderr_final_nl: boolean } = await checkedRun(
