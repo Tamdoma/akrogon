@@ -55,47 +55,49 @@ test(
     const root: string = required('AKROGON_E2E_ROOT');
     reservedSessions(2);
     const recipe = { harness: 'claude', model: 'claude-opus-5-5', effort: 'high' };
-    const tier: Tier = await startTier(engine, 'brake', {}, { a: recipe, b: recipe });
-    process.env.XDG_RUNTIME_DIR = tier.runtime;
-    process.env.AKROGON_HOME = tier.home;
-    // The core starts seats with its own environment, so the seat's akrogon calls reach the tier's
-    // home and runtime through the harness line's settings env, as tier.akrogon passes them.
-    const settings: string = JSON.stringify({ env: { AKROGON_HOME: tier.home, XDG_RUNTIME_DIR: tier.runtime } });
-    await Bun.write(
-      resolve(tier.home, 'config.yaml'),
-      Bun.YAML.stringify({
-        slots: { a: recipe, b: recipe },
-        harnesses: {
-          claude: `claude --model {model} --effort {effort} --settings '${settings}' --dangerously-skip-permissions`,
-        },
-        repos: { akre2e: tier.root },
-        prefixes: { akre2e: 'ae' },
-      }),
-    );
-    await Bun.write(
-      resolve(tier.root, 'issues/config.yaml'),
-      Bun.YAML.stringify({
-        checks: { test: 'sh tests/e2e/greet.e2e.sh' },
-        grounding: 'none',
-        implement: 'inline',
-        worktree_root: root,
-      }),
-    );
-    cpSync(resolve(fixture, 'repo'), tier.root, { recursive: true });
-    await command(['git', 'add', '.'], tier.root);
-    await command(['git', 'commit', '-m', 'greet.sh with its kept end-to-end test'], tier.root);
-    await command(['git', 'push', 'origin', 'HEAD:main'], tier.root);
-    const base: string = await command(['git', 'rev-parse', 'HEAD'], tier.root);
+    const slots = { a: recipe, b: recipe, consultant: recipe };
+    const tier: Tier = await startTier(engine, 'brake', {}, slots);
     const leaf: string = resolve(tier.root, 'issues/open/brake', slug);
-    mkdirSync(leaf, { recursive: true });
-    cpSync(resolve(fixture, 'leaf'), leaf, { recursive: true });
-    await Bun.write(
-      resolve(leaf, 'state.yaml'),
-      Bun.YAML.stringify({ slug, phase: 'plan.synthesis', created: '2026-12-05', repo: 'akre2e', 'blocked-by': [] }),
-    );
-    const repo: Repo = await requireRepo(readGlobal(), tier.root);
-    const cwds: string[] = [resolve(root, slug), leafTemp(repo, slug)];
+    const cwds: string[] = [resolve(root, slug)];
     try {
+      process.env.XDG_RUNTIME_DIR = tier.runtime;
+      process.env.AKROGON_HOME = tier.home;
+      // The core starts seats with its own environment, so the seat's akrogon calls reach the tier's
+      // home and runtime through the harness line's settings env, as tier.akrogon passes them.
+      const settings: string = JSON.stringify({ env: { AKROGON_HOME: tier.home, XDG_RUNTIME_DIR: tier.runtime } });
+      await Bun.write(
+        resolve(tier.home, 'config.yaml'),
+        Bun.YAML.stringify({
+          slots,
+          harnesses: {
+            claude: `claude --model {model} --effort {effort} --settings '${settings}' --dangerously-skip-permissions`,
+          },
+          repos: { akre2e: tier.root },
+          prefixes: { akre2e: 'ae' },
+        }),
+      );
+      await Bun.write(
+        resolve(tier.root, 'issues/config.yaml'),
+        Bun.YAML.stringify({
+          checks: { test: 'sh tests/e2e/greet.e2e.sh' },
+          grounding: 'none',
+          implement: 'inline',
+          worktree_root: root,
+        }),
+      );
+      cpSync(resolve(fixture, 'repo'), tier.root, { recursive: true });
+      await command(['git', 'add', '.'], tier.root);
+      await command(['git', 'commit', '-m', 'greet.sh with its kept end-to-end test'], tier.root);
+      await command(['git', 'push', 'origin', 'HEAD:main'], tier.root);
+      const base: string = await command(['git', 'rev-parse', 'HEAD'], tier.root);
+      mkdirSync(leaf, { recursive: true });
+      cpSync(resolve(fixture, 'leaf'), leaf, { recursive: true });
+      await Bun.write(
+        resolve(leaf, 'state.yaml'),
+        Bun.YAML.stringify({ slug, phase: 'plan.synthesis', created: '2026-12-05', repo: 'akre2e', 'blocked-by': [] }),
+      );
+      const repo: Repo = await requireRepo(readGlobal(), tier.root);
+      cwds.push(leafTemp(repo, slug));
       // Paused, the phase moves dispatch nothing: the case alone prompts slot A, and B never starts.
       const paused = await tier.akrogon(['pause']);
       expect(paused.code).toBe(0);
@@ -131,10 +133,13 @@ test(
       tier.record('added-test-files.json', added);
       expect(added).toEqual([]);
     } finally {
-      const worktree: string | undefined = readState(leaf).worktree;
-      if (worktree !== undefined && existsSync(worktree))
-        tier.record('diff.txt', await command(['git', 'log', '-p', '--stat', `${base}..HEAD`], worktree));
-      cpSync(leaf, resolve(tier.out, 'leaf'), { recursive: true });
+      // A setup failure leaves no leaf to keep; the tier still stops.
+      if (existsSync(resolve(leaf, 'state.yaml'))) {
+        const worktree: string | undefined = readState(leaf).worktree;
+        if (worktree !== undefined && existsSync(worktree))
+          tier.record('diff.txt', await command(['git', 'log', '-p', '--stat', 'origin/main..HEAD'], worktree));
+        cpSync(leaf, resolve(tier.out, 'leaf'), { recursive: true });
+      }
       const left: string[] = await stopTier(tier, cwds);
       tier.record('absence.txt', JSON.stringify({ left }));
       expect(left).toEqual([]);
