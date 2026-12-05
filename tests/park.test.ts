@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fixture, cli, leaf, type Fixture } from './helpers';
 import { type Result } from '../src/shell';
@@ -98,6 +98,39 @@ test('park keeps prerequisites that open leaves still depend on, and unpark refu
     expect(readdirSync(resolve(f.root, 'issues/open')).sort()).toEqual(['busy-issue', 'third']);
     expect(readdirSync(resolve(f.root, 'issues/parked')).sort()).toEqual(['first', 'second']);
     expect((await cli(f, ['next', '--all'])).stderr).not.toContain('Missing leaf');
+  } finally {
+    f.clean();
+  }
+});
+
+test('prune-records: unpark accepts a dependency merged in log.jsonl whose folder is gone', async () => {
+  const f: Fixture = await fixture();
+  try {
+    leaf(f, 'dependent', 'plan.synthesis', { 'blocked-by': ['cut-merged'] }, 'second');
+    expect((await cli(f, ['park', 'second'])).code).toBe(0);
+    const refused: Result = await cli(f, ['unpark', 'second']);
+    expect(refused.code).not.toBe(0);
+    expect(refused.stderr).toContain('cut-merged');
+    appendFileSync(
+      resolve(f.root, 'issues/log.jsonl'),
+      JSON.stringify({
+        ts: new Date().toISOString(),
+        repo: f.repo,
+        slug: 'cut-merged',
+        from: 'merge',
+        to: 'merged',
+        slot: null,
+        attempts: { A: 0, B: 0 },
+        fix_rounds: 0,
+        verdict: {},
+        head: 'deadbeef',
+        diff: '',
+        session: null,
+      }) + '\n',
+    );
+    const unparked: Result = await cli(f, ['unpark', 'second']);
+    expect(unparked.code, unparked.stderr).toBe(0);
+    expect(existsSync(resolve(f.root, 'issues/open/second/dependent/state.yaml'))).toBe(true);
   } finally {
     f.clean();
   }

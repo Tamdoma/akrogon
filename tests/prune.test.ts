@@ -1,0 +1,366 @@
+// prune-records: akrogon prune <repo> dry-run byte-identity (criterion 1), --apply refusals
+// (criterion 2), the owner/chart deletion matrix (criterion 3), the record-allowlist adoption
+// (criterion 5), the ledger trim (criterion 6) and the state-home report (criterion 7).
+import { test, expect } from 'bun:test';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fixture, cli, leaf, storeDir, seedRun, type Fixture } from './helpers';
+import { event, log as writeLog, snapshot, seedRunRecord } from './status-fixture';
+import { command, type Result } from '../src/shell';
+import { readTimings } from '../src/timing';
+import { readAttempts } from '../src/attempts';
+import { readVerifyRuns } from '../src/verify';
+import { readRepo } from '../src/config';
+import { ALLOWLIST_BEGIN } from '../src/record-allowlist';
+
+const DAY_MINUTES: number = 24 * 60;
+
+function writeFile(path: string, contents: string = 'x\n'): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, contents);
+}
+
+// A closed-owner leaf folder, written with the same minimal state leaf() uses.
+function closedLeaf(f: Fixture, owner: string, slug: string, extra: object = {}): string {
+  const path: string = resolve(f.root, 'issues/closed', owner, slug);
+  mkdirSync(path, { recursive: true });
+  writeFileSync(
+    resolve(path, 'state.yaml'),
+    Bun.YAML.stringify({ slug, phase: 'merged', created: '2026-09-10', repo: f.repo, 'blocked-by': [], ...extra }),
+  );
+  return path;
+}
+
+function chart(f: Fixture, name: string, lastMarker: string): void {
+  const path: string = resolve(f.root, 'issues/chart', name);
+  mkdirSync(path, { recursive: true });
+  writeFileSync(resolve(path, 'CHART.md'), `# ${name}\n\n${lastMarker}\n`);
+}
+
+function chartDate(daysAgo: number): string {
+  const date: Date = new Date(Date.now() - daysAgo * DAY_MINUTES * 60 * 1000);
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+}
+
+// Tree, index and ledger state, byte-exact: file contents under the repo (the .git
+// object database excluded), plus the staged-diff and status answers.
+async function treeState(f: Fixture): Promise<{ files: Record<string, string>; staged: string; status: string }> {
+  const repoFiles: Record<string, string> = snapshot(f.root);
+  for (const key of Object.keys(repoFiles)) if (key === '.git' || key.startsWith('.git/')) delete repoFiles[key];
+  return {
+    files: repoFiles,
+    staged: await command(['git', 'diff', '--cached'], f.root),
+    status: await command(['git', 'status', '--porcelain'], f.root),
+  };
+}
+
+function broadcastRecord(f: Fixture): object {
+  return {
+    kind: 'issue',
+    name: 'x',
+    destination: resolve(f.root, 'issues/closed/x'),
+    pushed: 'deadbeef',
+    sources: [],
+  };
+}
+
+// The criterion-3 deletion matrix on one fixture, with the merged rows aged in log.jsonl.
+function seedMatrix(f: Fixture, now: number = Date.now()): void {
+  closedLeaf(f, 'old-owner', 'old-leaf');
+  closedLeaf(f, 'recent-owner', 'recent-leaf');
+  closedLeaf(f, 'pending-owner', 'pending-leaf', { broadcast: broadcastRecord(f) });
+  closedLeaf(f, 'mtime-owner', 'mtime-leaf');
+  writeLog(f, [
+    event(f, 'old-leaf', 'merged', 61 * DAY_MINUTES, '', now),
+    event(f, 'recent-leaf', 'merged', 59 * DAY_MINUTES, '', now),
+    event(f, 'pending-leaf', 'merged', 61 * DAY_MINUTES, '', now),
+    event(f, 'mtime-leaf', 'merged', 61 * DAY_MINUTES, '', now),
+  ]);
+  writeFile(resolve(f.root, 'issues/chart/old-closed/direct/report.md'));
+  writeFile(resolve(f.root, 'issues/chart/old-closed/direct/shot.png'), 'png-bytes');
+  chart(f, 'old-closed', `Closed ${chartDate(61)}`);
+  writeFile(resolve(f.root, 'issues/chart/old-held/direct/report.md'));
+  writeFile(resolve(f.root, 'issues/chart/old-held/direct/shot.png'), 'png-bytes');
+  chart(f, 'old-held', `Held ${chartDate(61)}`);
+  writeFile(resolve(f.root, 'issues/chart/young-handed/direct/report.md'));
+  writeFile(resolve(f.root, 'issues/chart/young-handed/direct/shot.png'), 'png-bytes');
+  chart(f, 'young-handed', `Handed off ${chartDate(10)}`);
+  writeFile(resolve(f.root, 'issues/chart/sources/source.pdf'), 'pdf-bytes');
+}
+
+test('prune-records: dry run prints per-owner, per-chart and per-ledger lines and changes nothing', async () => {
+  const f: Fixture = await fixture();
+  try {
+    seedMatrix(f);
+    const before = await treeState(f);
+    const dry: Result = await cli(f, ['prune', f.repo]);
+    expect(dry.code, dry.stderr).toBe(0);
+    expect(dry.stdout).toContain('old-owner');
+    expect(dry.stdout).toMatch(/\d+ files/);
+    expect(dry.stdout).toMatch(/\d+ bytes/);
+    expect(dry.stdout).toContain('old-closed');
+    expect(dry.stdout).toContain('mtime-owner');
+    const after = await treeState(f);
+    expect(after).toEqual(before);
+    const again: Result = await cli(f, ['prune', f.repo]);
+    expect(again.stdout).toBe(dry.stdout);
+  } finally {
+    f.clean();
+  }
+});
+
+test('prune-records: --apply refuses unpaused and with a live run record, proceeds when paused and idle', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const before = await treeState(f);
+    const unpaused: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(unpaused.code).not.toBe(0);
+    expect(unpaused.stderr).toContain('paused');
+    expect(await treeState(f)).toEqual(before);
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    seedRunRecord(f, {});
+    const headBefore: string = await command(['git', 'rev-parse', 'HEAD'], f.root);
+    const liveRun: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(liveRun.code).not.toBe(0);
+    expect(liveRun.stderr).toMatch(/run/);
+    expect(await command(['git', 'rev-parse', 'HEAD'], f.root)).toBe(headBefore);
+    rmSync(resolve(f.home, 'runs'), { recursive: true, force: true });
+    const idle: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(idle.code, idle.stderr).toBe(0);
+  } finally {
+    f.clean();
+  }
+});
+
+test('prune-records: apply cuts exactly the owners and charts past the window and end-marked direct files', async () => {
+  const f: Fixture = await fixture();
+  try {
+    seedMatrix(f);
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    const applied: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(applied.code, applied.stderr).toBe(0);
+    expect(existsSync(resolve(f.root, 'issues/closed/old-owner'))).toBe(false);
+    expect(existsSync(resolve(f.root, 'issues/closed/mtime-owner'))).toBe(false);
+    expect(existsSync(resolve(f.root, 'issues/closed/recent-owner/recent-leaf/state.yaml'))).toBe(true);
+    expect(existsSync(resolve(f.root, 'issues/closed/pending-owner/pending-leaf/state.yaml'))).toBe(true);
+    expect(existsSync(resolve(f.root, 'issues/chart/old-closed'))).toBe(false);
+    expect(existsSync(resolve(f.root, 'issues/chart/old-held/CHART.md'))).toBe(true);
+    expect(existsSync(resolve(f.root, 'issues/chart/old-held/direct/shot.png'))).toBe(true);
+    expect(existsSync(resolve(f.root, 'issues/chart/young-handed/CHART.md'))).toBe(true);
+    expect(existsSync(resolve(f.root, 'issues/chart/young-handed/direct/shot.png'))).toBe(false);
+    expect(existsSync(resolve(f.root, 'issues/chart/young-handed/direct/report.md'))).toBe(true);
+    expect(existsSync(resolve(f.root, 'issues/chart/sources/source.pdf'))).toBe(true);
+  } finally {
+    f.clean();
+  }
+});
+
+test('prune-records: apply adopts the allowlist, untracks and pushes; a remote ahead refuses unchanged', async () => {
+  const f: Fixture = await fixture();
+  try {
+    writeFile(resolve(f.root, 'issues/open/g/l/plan.md'), '# plan\n');
+    writeFile(resolve(f.root, 'issues/timings.jsonl'), '');
+    await command(['git', 'add', 'issues/open/g/l/plan.md', 'issues/timings.jsonl'], f.root);
+    await command(['git', 'commit', '-m', 'seed tracked plan and timings'], f.root);
+    await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
+    const ignoreBefore: string = readFileSync(resolve(f.root, '.gitignore'), 'utf8');
+    expect(ignoreBefore).not.toContain(ALLOWLIST_BEGIN);
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    const applied: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(applied.code, applied.stderr).toBe(0);
+    const ignoreAfter: string = readFileSync(resolve(f.root, '.gitignore'), 'utf8');
+    expect(ignoreAfter.split('\n').filter((line) => line === ALLOWLIST_BEGIN)).toHaveLength(1);
+    for (const path of ['issues/open/g/l/plan.md', 'issues/timings.jsonl']) {
+      expect((await command(['git', 'ls-files', '--', path], f.root)).trim()).toBe('');
+      expect(existsSync(resolve(f.root, path))).toBe(true);
+    }
+    const head: string = await command(['git', 'rev-parse', 'HEAD'], f.root);
+    const remote: string = resolve(f.home, 'remote.git');
+    expect(await command(['git', 'rev-parse', 'main'], remote)).toBe(head);
+    expect((await command(['git', 'ls-tree', '--name-only', 'main', '--', 'issues/open/g/l/plan.md'], remote)).trim()).toBe('');
+    expect(await command(['git', 'show', 'main:.gitignore'], remote)).toContain(ALLOWLIST_BEGIN);
+    const ahead: string = resolve(f.home, 'ahead.git');
+    await command(['git', 'clone', remote, ahead]);
+    await command(['git', 'config', 'user.email', 'test@example.invalid'], ahead);
+    await command(['git', 'config', 'user.name', 'Test'], ahead);
+    writeFile(resolve(ahead, 'ahead-file'), 'ahead\n');
+    await command(['git', 'add', 'ahead-file'], ahead);
+    await command(['git', 'commit', '-m', 'ahead'], ahead);
+    await command(['git', 'push', 'origin', 'HEAD:main'], ahead);
+    const frozen = await treeState(f);
+    const headFrozen: string = await command(['git', 'rev-parse', 'HEAD'], f.root);
+    const refused: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(refused.code).not.toBe(0);
+    expect(refused.stderr).toMatch(/remote|tip|behind/);
+    expect(await command(['git', 'rev-parse', 'HEAD'], f.root)).toBe(headFrozen);
+    expect(await treeState(f)).toEqual(frozen);
+  } finally {
+    f.clean();
+  }
+});
+
+function checkRow(slug: string, kind: 'check_start' | 'check_end', run: string, minutes: number, now: number): string {
+  const base: object = {
+    kind,
+    slug,
+    run,
+    name: 'test',
+    scope: 'leaf',
+    ts: new Date(now - minutes * 60 * 1000).toISOString(),
+    repo: 'x',
+  };
+  if (kind === 'check_start') return JSON.stringify(base);
+  return JSON.stringify({ ...base, exit: 0, duration_ms: 1, log: '/tmp/x.log' });
+}
+
+test('prune-records: apply trims the three ledgers, keeps verify-runs byte-identical and every reader parses', async () => {
+  const f: Fixture = await fixture();
+  const now: number = Date.now();
+  try {
+    leaf(f, 'keep-me', 'implement');
+    const pauseRow: string = JSON.stringify({
+      kind: 'repo_pause',
+      pause: 'on',
+      ts: new Date(now - 70 * DAY_MINUTES * 60 * 1000).toISOString(),
+      repo: 'x',
+    });
+    const visitRow: string = JSON.stringify({
+      kind: 'visit_start',
+      slug: 'keep-me',
+      phase: 'implement',
+      visit: 0,
+      ts: new Date(now - 70 * DAY_MINUTES * 60 * 1000).toISOString(),
+      repo: 'x',
+    });
+    const goneRow: string = JSON.stringify({
+      kind: 'visit_start',
+      slug: 'gone-me',
+      phase: 'implement',
+      visit: 0,
+      ts: new Date(now - 5 * DAY_MINUTES * 60 * 1000).toISOString(),
+      repo: 'x',
+    });
+    // The trailing \r\n keeps the lesson's carriage-return fuzz input on a kept row:
+    // the trim must carry the row bytes verbatim, \r included.
+    writeFile(
+      resolve(f.root, 'issues/timings.jsonl'),
+      [
+        checkRow('checkout', 'check_start', 'run-old', 61 * DAY_MINUTES, now),
+        checkRow('checkout', 'check_end', 'run-old', 61 * DAY_MINUTES - 1, now),
+        checkRow('checkout', 'check_start', 'run-young', 10 * DAY_MINUTES, now),
+        checkRow('checkout', 'check_end', 'run-young', 10 * DAY_MINUTES - 1, now),
+        checkRow('checkout', 'check_start', 'run-unfinished', 70 * DAY_MINUTES, now),
+        pauseRow,
+        goneRow,
+        visitRow,
+      ].join('\n') + '\r\n',
+    );
+    writeFile(
+      resolve(f.root, 'issues/timings-kill.jsonl'),
+      [
+        JSON.stringify({
+          kind: 'tool_kill',
+          slug: 'keep-me',
+          unit: 'u.scope',
+          seen: 1,
+          populated: [],
+          deferred: [],
+          errors: 0,
+          ts: new Date(now - 70 * DAY_MINUTES * 60 * 1000).toISOString(),
+          repo: 'x',
+        }),
+        JSON.stringify({
+          kind: 'tool_kill',
+          slug: 'gone-me',
+          unit: 'u.scope',
+          seen: 1,
+          populated: [],
+          deferred: [],
+          errors: 0,
+          ts: new Date(now - 5 * DAY_MINUTES * 60 * 1000).toISOString(),
+          repo: 'x',
+        }),
+      ].join('\n') + '\n',
+    );
+    const attempt = (holder: string, members: string[]): string =>
+      JSON.stringify({
+        attempt: `a-${holder}`,
+        repo: f.repo,
+        holder,
+        members,
+        built_on: 'x',
+        outcome: 'merged',
+        end: new Date(now - 70 * DAY_MINUTES * 60 * 1000).toISOString(),
+      });
+    writeFile(
+      resolve(f.root, 'issues/merge-attempts.jsonl'),
+      [attempt('keep-me', []), attempt('gone-me', ['keep-me']), attempt('gone-two', [])].join('\n') + '\n',
+    );
+    seedRun(f, {});
+    const verifyBytes: string = readFileSync(resolve(f.root, 'issues/verify-runs.jsonl'), 'utf8');
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    const applied: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(applied.code, applied.stderr).toBe(0);
+    const timingsRaw: string = readFileSync(resolve(f.root, 'issues/timings.jsonl'), 'utf8');
+    expect(timingsRaw).toContain('run-young');
+    expect(timingsRaw).not.toContain('run-old');
+    expect(timingsRaw).not.toContain('run-unfinished');
+    expect(timingsRaw).toContain('repo_pause');
+    expect(timingsRaw).toContain('keep-me');
+    expect(timingsRaw).not.toContain('gone-me');
+    expect(timingsRaw).toContain('\r');
+    const killRaw: string = readFileSync(resolve(f.root, 'issues/timings-kill.jsonl'), 'utf8');
+    expect(killRaw).toContain('keep-me');
+    expect(killRaw).not.toContain('gone-me');
+    const attemptsRaw: string = readFileSync(resolve(f.root, 'issues/merge-attempts.jsonl'), 'utf8');
+    expect(attemptsRaw).toContain('a-keep-me');
+    expect(attemptsRaw).toContain('a-gone-me');
+    expect(attemptsRaw).not.toContain('a-gone-two');
+    expect(readFileSync(resolve(f.root, 'issues/verify-runs.jsonl'), 'utf8')).toBe(verifyBytes);
+    const repo = readRepo(f.repo, f.root);
+    expect(() => readTimings(f.root)).not.toThrow();
+    expect(readTimings(f.root).some((row) => row.kind === 'check_end')).toBe(true);
+    expect(() => readAttempts(repo)).not.toThrow();
+    expect(readAttempts(repo)).toHaveLength(2);
+    expect(() => readVerifyRuns(repo)).not.toThrow();
+    const timing: Result = await cli(f, ['timing', 'keep-me']);
+    expect(timing.code, timing.stderr).toBe(0);
+  } finally {
+    f.clean();
+  }
+});
+
+test('prune-records: the state-home report lists unowned worktrees and flags scratch with a process inside', async () => {
+  const f: Fixture = await fixture();
+  try {
+    mkdirSync(resolve(storeDir(f), 'orphan-wt'), { recursive: true });
+    const owned: string = resolve(storeDir(f), 'owned-wt');
+    mkdirSync(owned, { recursive: true });
+    leaf(f, 'owner-leaf', 'implement', { worktree: owned });
+    const scratch: string = resolve(f.home, '.akrogon/scratch-junk');
+    mkdirSync(scratch, { recursive: true });
+    const dry: Result = await cli(f, ['prune', f.repo]);
+    expect(dry.code, dry.stderr).toBe(0);
+    expect(dry.stdout).toContain('orphan-wt');
+    expect(dry.stdout).not.toContain('owned-wt');
+    const scratchLine = (out: string): string => out.split('\n').find((line) => line.includes('scratch-junk'))!;
+    expect(scratchLine(dry.stdout)).toContain('owner unknown');
+    expect(scratchLine(dry.stdout)).not.toContain('process');
+    const sleeper = Bun.spawn(['sleep', '20'], { cwd: scratch });
+    try {
+      const flagged: Result = await cli(f, ['prune', f.repo]);
+      expect(flagged.code, flagged.stderr).toBe(0);
+      expect(scratchLine(flagged.stdout)).toContain('process');
+    } finally {
+      sleeper.kill();
+      await sleeper.exited;
+    }
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    const applied: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(applied.code, applied.stderr).toBe(0);
+    expect(existsSync(scratch)).toBe(true);
+    expect(existsSync(resolve(storeDir(f), 'orphan-wt'))).toBe(true);
+  } finally {
+    f.clean();
+  }
+});

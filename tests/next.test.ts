@@ -3761,8 +3761,27 @@ test('blocked-report dep detail labels parked, missing, unreadable and skips mer
     const brokenPath: string = leaf(f, 'unreadable-dep', 'plan.synthesis', {}, 'deps');
     writeFileSync(resolve(brokenPath, 'state.yaml'), 'slug: [');
     leaf(f, 'main', 'plan.synthesis', {
-      'blocked-by': ['phased', 'merged-open', 'merged-closed', 'parked-dep', 'missing-dep', 'unreadable-dep'],
+      'blocked-by': ['phased', 'merged-open', 'merged-closed', 'parked-dep', 'missing-dep', 'unreadable-dep', 'merged-log-dep'],
     });
+    // prune-records criterion 4: a slug whose folder is cut but whose to: merged row stays in
+    // log.jsonl resolves as merged, so the dependent leaf never reports it missing.
+    appendFileSync(
+      resolve(f.root, 'issues/log.jsonl'),
+      JSON.stringify({
+        ts: new Date().toISOString(),
+        repo: f.repo,
+        slug: 'merged-log-dep',
+        from: 'merge',
+        to: 'merged',
+        slot: null,
+        attempts: { A: 0, B: 0 },
+        fix_rounds: 0,
+        verdict: {},
+        head: 'deadbeef',
+        diff: '',
+        session: null,
+      }) + '\n',
+    );
     const result: Result = await next(f, ['main']);
     expect(result.code).toBe(1);
     const mainSkip: z.infer<typeof skipSchema> = skips(result).find((s) => s.slug === 'main')!;
@@ -3776,6 +3795,7 @@ test('blocked-report dep detail labels parked, missing, unreadable and skips mer
     expect(mainSkip.error).toContain('(unreadable)');
     expect(mainSkip.error).not.toContain('merged-open');
     expect(mainSkip.error).not.toContain('merged-closed');
+    expect(mainSkip.error).not.toContain('merged-log-dep');
     expect(await allTasks(f)).toHaveLength(0);
   } finally {
     await f.clean();

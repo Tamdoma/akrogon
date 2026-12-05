@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fakeSystemctl, fixture, cli, leaf, yaml, storeDir, type Fixture, type SystemctlFixture } from './helpers';
 import { event, log, mergeRecord, needs, prompt, register, seedRunRecord, snapshot, timings } from './status-fixture';
@@ -634,6 +634,38 @@ test('status --json writes nothing under the home or any repo', async () => {
     expect(result.code).toBe(0);
     envelope(result);
     expect(snapshot(f.home)).toEqual(before);
+  } finally {
+    f.clean();
+  }
+});
+
+test('prune-records: blocked_by labels a slug merged in log.jsonl with no folder as merged, a truly missing one missing', async () => {
+  const f: Fixture = await fixture();
+  try {
+    leaf(f, 'dependent', 'implement', { 'blocked-by': ['cut-merged', 'really-gone'] });
+    appendFileSync(
+      resolve(f.root, 'issues/log.jsonl'),
+      JSON.stringify({
+        ts: new Date().toISOString(),
+        repo: f.repo,
+        slug: 'cut-merged',
+        from: 'merge',
+        to: 'merged',
+        slot: null,
+        attempts: { A: 0, B: 0 },
+        fix_rounds: 0,
+        verdict: {},
+        head: 'deadbeef',
+        diff: '',
+        session: null,
+      }) + '\n',
+    );
+    const result: Result = await cli(f, ['status', '--json']);
+    const env: Envelope = envelope(result);
+    expect(leafOf(env, f.repo, 'dependent').blocked_by).toEqual([
+      { slug: 'cut-merged', label: 'merged' },
+      { slug: 'really-gone', label: 'missing' },
+    ]);
   } finally {
     f.clean();
   }

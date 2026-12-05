@@ -2,7 +2,7 @@
 // creates a direct leaf (state.yaml with direct: true, seat refs, worktree, .env, no tab),
 // refuses the bad shapes writing nothing, and a rerun rewrites only seats.
 import { test, expect } from 'bun:test';
-import { existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { cli, storeDir, type Fixture } from './helpers';
@@ -678,6 +678,70 @@ test('rerun waits for the phase and dispatch lock and keeps state written by its
       prompted: { B: { address: first, turn: 7 } },
       seat: { B: { session: f.core.session, address: second } },
     });
+  } finally {
+    stopAdopt();
+    await f.clean();
+  }
+});
+
+// prune-records criterion 4: a slug whose leaf folder prune cut stays reserved through its
+// to: merged row in log.jsonl — a create is refused naming the merged slug, while a rerun of
+// a real direct folder of the same slug still works.
+function mergedLogRow(f: Fixture, slug: string): string {
+  return JSON.stringify({
+    ts: new Date().toISOString(),
+    repo: f.repo,
+    slug,
+    from: 'merge',
+    to: 'merged',
+    slot: null,
+    attempts: { A: 0, B: 0 },
+    fix_rounds: 0,
+    verdict: {},
+    head: 'deadbeef',
+    diff: '',
+    session: null,
+  });
+}
+
+test('prune-records: direct refuses a create whose slug holds a merged log row and writes nothing', async () => {
+  const f: HcFixture = await hcFixture();
+  const stopAdopt: () => void = adopt(f.core);
+  try {
+    const path: string = doorFiles(f, 'chart-x', 'cut-slug');
+    const door: string = await standin(f, 'door');
+    const reviewer: string = await standin(f, 'reviewer');
+    appendFileSync(resolve(f.root, 'issues/log.jsonl'), mergedLogRow(f, 'cut-slug') + '\n');
+    const refused: Result = await direct(f, 'cut-slug', ['--reviewer', reviewer], { HC_TERMINAL_ID: door });
+    expect(refused.code).not.toBe(0);
+    expect(refused.stderr).toContain('cut-slug');
+    expect(refused.stderr).toContain('merged');
+    expect(existsSync(resolve(path, 'state.yaml'))).toBe(false);
+    await expectNothingCreated(f, 'cut-slug');
+    const control: string = doorFiles(f, 'chart-y', 'free-slug');
+    const created: Result = await direct(f, 'free-slug', ['--reviewer', reviewer], { HC_TERMINAL_ID: door });
+    expect(created.code, created.stderr).toBe(0);
+    expect(existsSync(resolve(control, 'state.yaml'))).toBe(true);
+  } finally {
+    stopAdopt();
+    await f.clean();
+  }
+});
+
+test('prune-records: a rerun of an existing direct folder passes while its slug is merged in log.jsonl', async () => {
+  const f: HcFixture = await hcFixture();
+  const stopAdopt: () => void = adopt(f.core);
+  try {
+    const path: string = doorFiles(f, 'chart-x', 'fix-alpha');
+    const door: string = await standin(f, 'door');
+    const first: string = await standin(f, 'reviewer-one');
+    const second: string = await standin(f, 'reviewer-two');
+    const created: Result = await direct(f, 'fix-alpha', ['--reviewer', first], { HC_TERMINAL_ID: door });
+    expect(created.code, created.stderr).toBe(0);
+    appendFileSync(resolve(f.root, 'issues/log.jsonl'), mergedLogRow(f, 'fix-alpha') + '\n');
+    const rerun: Result = await direct(f, 'fix-alpha', ['--reviewer', second], { HC_TERMINAL_ID: door });
+    expect(rerun.code, rerun.stderr).toBe(0);
+    expect(seatRefs(readRaw(path)).B).toEqual({ session: f.core.session, address: second });
   } finally {
     stopAdopt();
     await f.clean();
