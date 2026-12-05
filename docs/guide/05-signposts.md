@@ -12,17 +12,20 @@ A single charting session covers everything from your first message in the `c-` 
 
 ## How the signposts round works
 
-Right after intake (and after starting or restarting any consultants), the charting agent runs one quick consultant exchange to catch angles it might have missed, then presents the signposts round.
+Right after intake (and after starting or restarting any consultants), the charting agent runs one consultant exchange that returns missed angles and research sources, with no rebuttal pass, then presents the signposts round.
 
-![A quick consultant exchange, then the signposts round card: 4 to 7 questions, 2 or 3 options each with one recommendation, no research block, and same to reuse earlier answers. A short account follows, and forks/signposts.md is saved in the original chart with verbatim copies in the other charts.](../pictures/signposts-round.svg)
+![One consultant exchange, then the signposts round card: 4 to 7 questions with research, options carrying their future direction, a diagram per question, pitfalls per route and the weight line, and same to reuse earlier answers. A short account follows, and forks/signposts.md is saved in the original chart with verbatim copies in the other charts.](../pictures/signposts-round.svg)
 
-Compared to normal fork rounds, signposts stay deliberately light:
+The signposts round uses the same full shape as a normal fork round on every question, because it is the round that steers everything after it:
 
 - **4 to 7 questions** drawn from the work in front of you, covering only choices that steer several later decisions across the session's charts.
-- **2 or 3 options** per question, one labelled recommendation, and a short note saying which later decisions the answer steers.
-- **No research block** (just the reply key and challenge check, plus small text drawings only when visual options differ).
+- **Research on every question**, the same tiered evidence as a fork round.
+- **2 or 3 options** per question with one labelled recommendation. Each option says what happens if you pick it, where that route leads after this session, and what undoing it costs when reversing is expensive.
+- **A diagram on every question** in a plain fenced text block, drawing what each option looks like in practice rather than repeating the words. Its first line shows the weight: how many decisions in how many charts the answer steers.
+- **Pitfalls avoided per route**: one short clause per option naming the trap that route avoids, so you see what each direction protects you from before you pick it.
+- **What it steers, the reply key and the challenge check** close each round, exactly as in a fork round.
 
-If an earlier session on the same repository already recorded signposts, the charting agent proposes those earlier answers first so you can reply `"same"` or change only what shifted.
+The opening paragraph says what the round sets, how many charts it covers, what stays in force and how many rows the needs sheet holds, and the needs sheet prints after the last question. The same full shape holds in every Charting mode. If an earlier session on the same repository already recorded signposts, every question still prints in the full shape, refreshed for the session's charts, with the earlier answers shown as the proposed picks so you can reply `"same"` or change only what shifted.
 
 Once answered, the charting agent prints one short account stating what the session will prioritize and what it will give up, and saves the record in `forks/signposts.md`. The original lives in the chart where the round ran, and every other chart in the same session receives a verbatim copy naming the original. If you later correct a signpost, the charting agent appends your dated correction to the original and re-copies it to every open chart in the session.
 
@@ -70,32 +73,37 @@ Suppose you open `c-client-portal` on Monday morning with three items: the **wee
 
 ![The client-portal example: three charts, the weekly client report export, the CRM sync retry fix and the agency logo header tweak, your reply 1a 2a 3a 4a, the chart order, three needs rows with the key pending, the approval supplied and the human-only check pending, then the territory map starts.](../pictures/signposts-example.svg)
 
-Before mapping any code, the charting agent presents a light signposts round and needs sheet together:
+Before mapping any code, the charting agent presents the signposts round and needs sheet together. Question 1 prints in full:
 
-```text
-Signposts for this session (3 charts in client-portal):
+````text
+This round sets the session's direction for its 3 charts: the weekly client report export, the CRM sync retry fix and the agency logo header tweak. Nothing from an earlier session is in force on this repo yet. The needs sheet below holds 3 rows.
 
-1. Speed vs format polish for the weekly client report export?
-   - 1a (recommended) Ship clean CSV first; leave branded PDF layout for a later chart.
-     Steers: scope split, dependencies, and delivery order.
-   - 1b Ship CSV and branded PDF together in one pass.
-     Steers: scope split and PDF library choice.
+### 1 · Speed or format polish first for the weekly client report export?
 
-2. Hard limit on paid external services?
-   - 2a (recommended) Zero new paid APIs or third-party rendering services; use existing stack only.
-     Steers: PDF/export tooling and email delivery options.
-   - 2b Allow a paid rendering service up to $50/month.
+Clients open the export every Monday. Today there is no export at all: staff copy rows out of the report table by hand. The choice is whether the branded PDF layout is part of the first version or its own later chart.
 
-3. Which timezone should report dates and sync times use?
-   - 3a (recommended) Each client's own timezone, stored on the client account.
-     Steers: the weekly report's date window, the CRM sync timestamps, and the header labels.
-   - 3b One agency-wide timezone for every client.
-     Steers: the same three, with less setup but wrong week edges for clients elsewhere.
+Research: better-than-training · report table and export query inspected in client-portal on 2026-12-01 · the export query already produces every column a PDF template would need · the CSV work and the layout work share no code, so they separate cleanly.
 
-4. Order for this session's three charts?
-   - 4a (recommended) Weekly client report export first, CRM sync fix second, logo tweak third.
-     Steers: which chart is charted and handed off first.
-   - 4b CRM sync fix first, drop logo tweak for this session.
+- **1a (recommended)** The first version ships clean CSV and the branded PDF layout becomes a later chart. After this session the export is out and in use while the layout work starts from a finished export instead of a moving target.
+- **1b** CSV and branded PDF ship together in one pass. Cost: nothing reaches clients until both are done, and after this session the first client-ready export lands later than under 1a.
+
+```
+affects 3 decisions in 1 chart
+
+1a  week 1   week 2   week 3   later
+    [query]-->[CSV]-->|ship CSV|-->[PDF chart starts]
+
+1b  week 1   week 2   week 3   later
+    [query]-->[CSV]-->[PDF]-->|ship both|
+```
+
+How to choose: 1a unless clients would ignore a CSV and wait for the layout anyway.
+
+Pitfalls avoided: 1a avoids the export slipping when layout work grows, because the CSV is already shipped; 1b avoids doing layout work twice, because the PDF is built on the finished export in the same pass; both routes avoid re-opening the export query, which already produces every column.
+
+Steers: scope split (report export), dependencies (report export), delivery order (report export).
+
+Questions 2 to 4 (the paid-services limit, the client timezone, the chart order) follow in the same shape and are left out of this page.
 
 Needs sheet (answer at your own pace; pending rows wait only at proofs and hand-off):
 - Row 1 (key): POSTMARK_API_KEY in client-portal/.env, needed to verify scheduled report emails.
@@ -105,8 +113,8 @@ Needs sheet (answer at your own pace; pending rows wait only at proofs and hand-
 Reply `1a 2a 3a 4a` (or answer in your own words), plus any needs rows you already want to approve.
 
 Challenge check
-Consultant B prefers 3b because most clients share the agency's timezone. 3a stays recommended because a wrong week edge changes the report totals.
-```
+Consultant B prefers 1b: some clients read only the branded PDF, so a CSV-first version sits unused. 1a stays recommended because the sooner the export ships, the sooner real use shows what the layout must carry.
+````
 
 You reply:
 
@@ -114,6 +122,6 @@ You reply:
 1a 2a 3a 4a. Approved row 2 for staging-reports@agency.example only. I'll add the Postmark key and verify DNS before hand-off.
 ```
 
-The charting agent prints a two-sentence account: *"This session prioritizes shipping the weekly client report export as CSV first with zero new paid services and each client's own timezone, followed by the CRM sync fix and logo tweak; branded PDF layout is left out of scope for now."* It then records your answers and the three needs rows in `forks/signposts.md`, and moves straight into the territory map while rows 1 and 3 stay `pending`.
+The charting agent prints a two-sentence account: *"This session ships the weekly client report export as CSV first, with the branded PDF layout as a later chart, and the answers on the paid-services limit, the client timezone and the chart order apply as printed in the round. The CRM sync fix and the logo tweak follow in the order you picked."* It then records your answers and the three needs rows in `forks/signposts.md`, and moves straight into the territory map while rows 1 and 3 stay `pending`.
 
 Previous: [A charting session](04-a-charting-session.md) · Next: [Charting mode](06-charting-mode.md)

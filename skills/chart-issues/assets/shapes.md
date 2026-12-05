@@ -94,18 +94,22 @@ Every mode entry's address is A's hc terminal and its transcript path is the one
 
 The CHART.md carries `## Mode record` for every chart, empty until a mode or handover entry lands — under autopilot one `- mode` line is appended per mode change (on, off, changed list, "continue <mode value>") with its time, A's hc address and A's transcript path, the latest entry governing — and, under autopilot, `## Autopilot`, written as the pass goes with every line a `- ` list item so no line parses as a chart marker; it records observed states only, never "started" or "merged" without evidence. Preserve useful territory-map findings under the relevant chart section or fork. After valid handoff, append `Handed off <YYYY-MM-DD>` on its own line to CHART.md without moving it. The markers are `Handed off <YYYY-MM-DD>`, `Closed <YYYY-MM-DD>`, and `Held <YYYY-MM-DD>`, each beginning its own line, with the last marker in the file authoritative. A later change to a handed-off chart's contracts becomes new intake, not an edit to emitted contracts. A CHART.md created for a next chart with no folder holds `pending map by fresh A (<seed path, legacy path or operator note reference>)` under Destination plus the Mode record, plus a verbatim copy of the session's `forks/signposts.md` naming the chart that holds the original, and no INTAKE.md, until fresh A writes the Destination after its map. The `handover` and `continue <mode> (handover <time>)` entries are appended on a chart switch per `handover.md`, so a fresh session resumes where the switch left off — the same handed list under Semi-autopilot or Full autopilot, the named chart under No autopilot.
 
-`forks/signposts.md` is a fork file in fork shape — `## Question`, `## Findings` optional, `## Taken`, then `## Needs` — holding the session's signposts: the ranked priorities, hard limits and the order or drop of the session's charts, plus the session's dropped charts or seeds listed in the original. `## Needs` is its own section after `## Taken`: the session's needs sheet, one line per row with status (pending, supplied, late). The original lives in the chart where the round ran and names it; every other chart of the session gets a verbatim copy at folder creation, naming the chart that holds the original, and a correction or a changed row status is appended to the original with its date and re-copied verbatim to the session's open charts, so a copy cannot drift from the original. The reply sits under `## Taken` — the operator's reply verbatim, or under Full autopilot A's picks labelled as A's — so `akrogon status --charts` counts it taken:
+`forks/signposts.md` is a fork file in fork shape — `## Question`, `## Findings`, `## Taken`, then `## Needs` — holding the session's signposts: the ranked priorities, hard limits and the order or drop of the session's charts, plus the session's dropped charts or seeds listed in the original. `## Question` keeps the round as printed, from the opening paragraph through the last question, the reply key and the challenge check, drawings included, with no needs rows. `## Findings` keeps the research returns. `## Taken` holds the reply verbatim, or under Full autopilot A's picks labelled as A's, plus one short account naming, per answer that chose a printed route, the traps the taken route was shown to avoid. `## Needs` is its own section after `## Taken` and the only place the needs rows live: the session's needs sheet, one line per row with status (pending, supplied, late). The original lives in the chart where the round ran and names it; every other chart of the session gets a verbatim copy at folder creation, naming the chart that holds the original, and a correction or a changed row status is appended to the original with its date and re-copied verbatim to the session's open charts, so a copy cannot drift from the original. The reply sits under `## Taken` so `akrogon status --charts` counts it taken:
 
 ```markdown
 # Signposts: <chart-slug>
 
 ## Question
 
-<the signposts questions, each with its options and the recommendation>
+<the round as printed: the opening paragraph, every question in full with its drawings, the reply key and the challenge check, no needs rows>
+
+## Findings
+
+<the research returns>
 
 ## Taken
 
-<the operator's answers verbatim, or A's picks labelled as A's>
+<the operator's answers verbatim, or A's picks labelled as A's; a short account naming, per answer that chose a printed route, the traps the taken route was shown to avoid>
 
 ## Needs
 

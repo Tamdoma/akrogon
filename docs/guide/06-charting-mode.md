@@ -45,11 +45,11 @@ Under **Semi-autopilot**, you answer the signposts round once for the whole sess
 
 ![The Charting modes table with Semi-autopilot highlighted. You answer the signposts once, then the charting agent answers each fork and records it as its own pick with a reason. Every chart uses Lifecycle.](../pictures/mode-semi-autopilot.svg)
 
-At each decision point, the charting agent writes the full question in its terminal and answers it itself using inspected evidence and your signposts, falling back where your signposts are silent to standing engineering values (simplicity, function over form, removing over adding, systems thinking, speed, and price). Every pick is recorded in the fork file as the charting agent's own choice (never as your words), along with its reason, rejected options, and any standing consultant dissent.
+At each decision point, the charting agent writes the full question in its terminal and answers it itself using inspected evidence and your signposts, falling back where your signposts are silent to standing engineering values (simplicity, function over form, removing over adding, systems thinking, speed, and price). Each pick names the signpost that decided it: the signpost option code when a printed option settled it, the signpost number with your words or the standing value when a signpost settled it without a printed option, or the evidence or standing value alone when no signpost speaks to it. Every pick is recorded in the fork file as the charting agent's own choice (never as your words), along with its reason, rejected options, and any standing consultant dissent.
 
 **Example jobs that fit Semi-autopilot:**
 
-- You are going to bed and want **three `client-portal` report bug reports** charted and handed off by morning, after you spend two minutes setting the priorities and hard limits in the signposts round.
+- You are going to bed and want **three `client-portal` report bug reports** charted and handed off by morning, after you set the priorities and hard limits in the signposts round.
 - A batch of five follow-up cleanup issues for `client-portal` where you want to set one hard rule ("no database structure changes") and let the charting agent settle the implementation forks.
 
 **How to turn it on in your own words:**
@@ -112,7 +112,7 @@ Your next message in `c-client-portal` (such as adding a key or answering `"yes"
 
 - **Fixed list only**: Semi-autopilot and Full autopilot chart only the work you handed them. They do not import extra GitHub seeds on their own, and they hold off on any item already covered by another open charting session.
 - **Lost consultants**: If a consultant errors out, blocks, or stops replying twice without returning its file, autopilot drops that consultant for the rest of the session and keeps going with the rest, logging the drop.
-- **Clear audit trail**: Every mode change goes into `CHART.md` under `## Mode record`, and every autopilot run writes an `## Autopilot` summary listing any boundary breaches first, your switch-on words, consultants, who answered signposts, handed-off tasks, waits, proposals, and any picks that went against a recommendation. At the end of a pass, the charting agent prints one summary line per chart.
+- **Clear audit trail**: Every mode change goes into `CHART.md` under `## Mode record`, and every autopilot run writes an `## Autopilot` summary listing any boundary breaches first, your switch-on words, consultants, who answered signposts, handed-off tasks, waits, proposals, and any picks that went against a recommendation. At the end of a pass, the charting agent prints one summary line per chart, naming any pick that brought back a trap the signpost route you took was shown to avoid.
 - **Ending the mode**: Autopilot ends automatically once every handed chart is marked `Handed off` or `Closed`. To stop earlier, tell the charting agent in `c-client-portal` to turn autopilot off; once any in-flight consultant turn finishes, the next question comes back to you.
 
 ![CHART.md records every mode change under Mode record and each autopilot run under Autopilot. Autopilot charts only the handed list, drops a consultant after two misses, and ends when every chart is Handed off or Closed, or when you turn it off.](../pictures/autopilot-records.svg)

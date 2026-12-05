@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460" role="img" aria-labelledby="t d">
   <title id="t">The signposts round</title>
-  <desc id="d">A quick consultant exchange, then the signposts round card: 4 to 7 questions, 2 or 3 options each with one recommendation, no research block, and same to reuse earlier answers. A short account follows, and forks/signposts.md is saved in the original chart with verbatim copies in the other charts.</desc>
+  <desc id="d">One consultant exchange returning missed angles and research sources, then the signposts round card: 4 to 7 questions, research on every question, options carrying their future direction and undo cost, a diagram per question opening with the weight line, pitfalls avoided per route, and same to reuse earlier answers. A short account follows, and forks/signposts.md is saved in the original chart with verbatim copies in the other charts.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -21,7 +21,7 @@
   <rect x="0.75" y="0.75" width="958.5" height="458.5" rx="14" fill="#f4f1e6" stroke="#c4c0b3" stroke-width="1.5"/>
 
   <text class="h" x="40" y="48">How the signposts round works</text>
-  <text class="soft" x="40" y="72">Lighter than a normal fork round, then one short account and one saved record</text>
+  <text class="soft" x="40" y="72">The full round shape on every question, then one short account and one saved record</text>
 
   <!-- quick consultant exchange -->
   <rect class="box" x="40" y="120" width="160" height="88" rx="9"/>
@@ -33,22 +33,27 @@
   <text x="96" y="277" text-anchor="middle">B</text>
   <circle class="box" cx="144" cy="272" r="16"/>
   <text x="144" y="277" text-anchor="middle">C</text>
-  <text class="soft" x="120" y="312" text-anchor="middle">missed angles</text>
+  <text class="soft" x="120" y="310" text-anchor="middle">missed angles and</text>
+  <text class="soft" x="120" y="328" text-anchor="middle">research sources</text>
 
   <path class="link arrow" d="M202 164 H225"/>
 
   <!-- the round card -->
-  <rect class="key" x="230" y="100" width="280" height="270" rx="9"/>
+  <rect class="key" x="230" y="100" width="280" height="335" rx="9"/>
   <text x="250" y="130">Signposts round</text>
   <path class="link" d="M250 144 H490"/>
-  <text x="250" y="172">4 to 7 questions</text>
-  <text class="soft" x="250" y="191">only choices that steer many later ones</text>
-  <text x="250" y="222">2 or 3 options each</text>
-  <text class="soft" x="250" y="241">one labelled recommendation</text>
-  <text x="250" y="272">No research block</text>
-  <text class="soft" x="250" y="291">just the reply key and challenge check</text>
-  <text class="mono" x="250" y="324">"same"</text>
-  <text class="soft" x="250" y="344">reuses earlier answers on this repo</text>
+  <text x="250" y="168">4 to 7 questions</text>
+  <text class="soft" x="250" y="187">steering many later picks</text>
+  <text x="250" y="212">Research on each question</text>
+  <text class="soft" x="250" y="231">tiered evidence</text>
+  <text x="250" y="256">Options carry their future</text>
+  <text class="soft" x="250" y="275">and the undo cost</text>
+  <text x="250" y="300">A diagram on each question</text>
+  <text class="soft" x="250" y="319">first line: how much it steers</text>
+  <text x="250" y="344">Pitfalls avoided per route</text>
+  <text class="soft" x="250" y="363">one clause per option</text>
+  <text class="mono" x="250" y="396">"same"</text>
+  <text class="soft" x="250" y="415">reuses earlier answers on this repo</text>
 
   <path class="link arrow" d="M512 164 H535"/>
 

@@ -61,7 +61,7 @@ If an imported GitHub seed already includes an `## Operator decision (<name>, <d
 
 ### 2. Signposts and the needs sheet
 
-Once per session, before any code map is drawn, the charting agent asks a short round of **signposts** (your ranked priorities, hard limits, and the order of the session's charts) together with one **needs sheet** listing every API key, approval, or human-only step the session will need. See [Signposts](05-signposts.md) for the full walk-through.
+Once per session, before any code map is drawn, the charting agent asks one round of **signposts** (your ranked priorities, hard limits, and the order of the session's charts) together with one **needs sheet** listing every API key, approval, or human-only step the session will need. See [Signposts](05-signposts.md) for the full walk-through.
 
 ### 3. Territory map
 
