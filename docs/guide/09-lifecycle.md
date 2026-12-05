@@ -127,13 +127,13 @@ Slot A never stops to ask chat questions; if it hits a human-only blocker (such 
 
 ## Slot B (the reviewer)
 
-![Slot B (the reviewer) side of the same drawing: at the first check both slots review blind and give a verdict of ready, nits or fix. On a fix, slot B repairs most Fixes itself in check.repair. Fixes under Handed to A go to slot A in check.fix, then back to check.review, where only slot B re-checks the repair diff before merge.](../pictures/slot-b-review.svg)
+![Slot B reviews and repairs. In subagents repositories, both slots review blind at the first check. Inline repositories use B alone from the first review. On a fix, B repairs most Fixes in check.repair. Fixes under Handed to A go to A in check.fix, then back to check.review, where B re-checks the repair diff before merge.](../pictures/slot-b-review.svg)
 
 **Slot B** is the independent reviewer seat (fresh for each Lifecycle leaf, separate from any charting consultants). Because slot A wrote the code, slot A is never the sole judge of it.
 
 ### Blind initial review (`check.review`)
 
-When `csv-export` enters `check.review` for the first time (`fix_rounds` is `0`), Akrogon dispatches [check-issue](../../skills/check-issue/SKILL.md) to **both slot A and slot B** simultaneously. Both seats review the full diff **blind**, without talking to each other or reading each other's current review file.
+When `csv-export` enters `check.review` for the first time (`fix_rounds` is `0`), Akrogon dispatches [check-issue](../../skills/check-issue/SKILL.md) to **slot B only** under `implement: inline`. Under `implement: subagents`, it dispatches **both slot A and slot B** simultaneously. Both seats review the full diff **blind**, without talking to each other or reading each other's current review file.
 
 Each seat checks the diff against `brief.md`, `design.md`, `plan.md`, `implementation/report.md`, affected docs, and live contracts (slot B also checks every `Test-Change:` trailer). Each writes its findings to `review-A.md` or `review-B.md` and reports a verdict with `akrogon phase`:
 
@@ -141,11 +141,11 @@ Each seat checks the diff against `brief.md`, `design.md`, `plan.md`, `implement
 - `nits`: only minor non-blocking notes (reusable Nits are recorded as lessons before moving on).
 - `fix`: at least one concrete defect backed by a realistic source, a consequence today, and the criterion, check, or gap it breaks.
 
-The first seat to report gets `recorded` and waits. Once both required seats have reported, Akrogon aggregates the verdicts: if **either** verdict is `fix`, the leaf moves to `check.repair`; if both are `ready` or `nits`, the leaf moves straight to `merge`.
+Under `implement: inline`, B's verdict moves the leaf immediately: `fix` sends it to `check.repair`, while `ready` or `nits` sends it to `merge`. Under `implement: subagents`, the first seat to report gets `recorded` and waits. Once both seats have reported, either `fix` verdict sends the leaf to `check.repair`; otherwise it moves to `merge`.
 
 ### Repair (`check.repair`) and exceptions (`check.fix`)
 
-In `check.repair`, **slot B** reads every Fix from both initial reviews (or its latest re-check entry) and **repairs most Fixes itself** directly in the `csv-export` worktree, making one commit per Fix (with a red-first reproduction test for proven bugs), rerunning affected proofs and `akrogon verify`, and recording its commits and evidence in `review-B.md`. If B repaired every Fix and no operator action is open, B moves the leaf straight to `merge` (`akrogon phase csv-export merge --slot B`).
+In `check.repair`, **slot B** reads every Fix from the initial review files (B only under `implement: inline`, A and B under `implement: subagents`) or its latest re-check entry and **repairs most Fixes itself** directly in the `csv-export` worktree, making one commit per Fix (with a red-first reproduction test for proven bugs), rerunning affected proofs and `akrogon verify`, and recording its commits and evidence in `review-B.md`. If B repaired every Fix and no operator action is open, B moves the leaf straight to `merge` (`akrogon phase csv-export merge --slot B`).
 
 Slot B hands a Fix back to slot A under a `Handed to A` heading in `review-B.md` only for named exceptions:
 
