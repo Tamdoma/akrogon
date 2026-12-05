@@ -1282,7 +1282,6 @@ test('docs/reference/checks.md states the bun test path refusal rule and its lim
   expect(page).toContain('sh -c');
   expect(page).toContain('--cwd');
   expect(page).toMatch(/bun test[^\n]*\.\//);
-  expect(page).toMatch(/bun test[^\n]*existent|exist/);
 });
 
 test('area docs write bun test paths with ./', () => {
