@@ -21,7 +21,7 @@ import { readGlobal, readRepo, worktreeStore, within, type GlobalConfig, type Re
 import { liveRuns } from './admission';
 import { readLog } from './log';
 import { applyAllowlist, allowlistIgnored } from './record-allowlist';
-import { broadcastPending, leafFolders, readState, repoInventory, type Leaf } from './state';
+import { broadcastPending, leafFolders, readInventory, repoInventory, type Leaf } from './state';
 import { command, CommandError, run, type Result } from './shell';
 import { integrate, eligibleRecord } from './sync';
 import { isPaused } from './pause';
@@ -75,37 +75,24 @@ function leafCuttable(leaf: Leaf, merged: Map<string, number>, now: number): boo
 // One folder under issues/closed is cut when every leaf beneath it is merged past the window
 // and unpinned; an unreadable state anywhere beneath it protects the whole folder. Empty folders
 // read vacuously true; the caller cuts them only at owner depth or when they hold leaves.
+// Leaf folders are enumerated and their states parsed through state.ts's readInventory:
+// state.ts is the only module that may detect a leaf by its state marker. An unreadable or
+// malformed leaf state or an unreadable directory keeps the folder uncuttable: prune never
+// deletes a folder it cannot fully evaluate, so the owner simply stays in closed.
 function folderCuttable(
   path: string,
+  areaRoot: string,
   merged: Map<string, number>,
   now: number,
 ): { cut: boolean; leafCount: number; slugs: string[] } {
-  let cut: boolean = true;
-  let leafCount: number = 0;
+  const inventory = readInventory(path, areaRoot);
+  let cut: boolean = inventory.unreadable.length === 0 && inventory.unknown.length === 0;
   const slugs: string[] = [];
-  const visit = (dir: string): void => {
-    let entries: Dirent[];
-    try {
-      entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
-      cut = false;
-      return;
-    }
-    if (entries.some((entry) => entry.name === 'state.yaml')) {
-      leafCount++;
-      try {
-        const state = readState(dir);
-        slugs.push(state.slug);
-        if (!leafCuttable({ path: dir, state }, merged, now)) cut = false;
-      } catch {
-        cut = false;
-      }
-      return;
-    }
-    for (const entry of entries.filter((entry) => entry.isDirectory())) visit(resolve(dir, entry.name));
-  };
-  visit(path);
-  return { cut, leafCount, slugs };
+  for (const leaf of inventory.leaves) {
+    slugs.push(leaf.state.slug);
+    if (!leafCuttable(leaf, merged, now)) cut = false;
+  }
+  return { cut, leafCount: inventory.leaves.length + inventory.unreadable.length, slugs };
 }
 
 function ownerCuts(root: string, merged: Map<string, number>, now: number): OwnerCut[] {
@@ -114,18 +101,17 @@ function ownerCuts(root: string, merged: Map<string, number>, now: number): Owne
   const cuts: OwnerCut[] = [];
   for (const entry of readdirSync(closedRoot, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
     const owner: string = resolve(closedRoot, entry.name);
-    const whole = folderCuttable(owner, merged, now);
+    const whole = folderCuttable(owner, closedRoot, merged, now);
     if (whole.cut) {
       const sized = measure(walkFiles(owner));
       cuts.push({ path: owner, rel: `issues/closed/${entry.name}`, ...sized, slugs: whole.slugs });
       continue;
     }
-    // A mixed-age epic: its child issue folders evaluate on their own. A child with its own
-    // state.yaml is a plain owner's leaf, never cut inside a surviving owner.
+    // A mixed-age epic: its child issue folders evaluate on their own. A child of a plain
+    // owner is the owner's own leaf and evaluates to the same answer, so no guard is needed.
     for (const child of readdirSync(owner, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
       const childPath: string = resolve(owner, child.name);
-      if (existsSync(resolve(childPath, 'state.yaml'))) continue;
-      const part = folderCuttable(childPath, merged, now);
+      const part = folderCuttable(childPath, closedRoot, merged, now);
       if (!part.cut || part.leafCount === 0) continue;
       const sized = measure(walkFiles(childPath));
       cuts.push({ path: childPath, rel: `issues/closed/${entry.name}/${child.name}`, ...sized, slugs: part.slugs });
