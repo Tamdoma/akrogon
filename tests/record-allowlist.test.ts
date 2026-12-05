@@ -55,6 +55,7 @@ test('init allowlist stages exactly the allowlisted files of criterion 1', async
     put(f.root, 'issues/timings.jsonl');
     put(f.root, 'issues/worktrees/w/brief.md');
     await nestedRepo(resolve(f.root, 'issues/open/grp/leaf/implementation/nested'));
+    await nestedRepo(resolve(f.root, 'issues/open/grp/leaf/implementation/implementation'));
     const { added, tracked } = await stagedIssues(f.root);
     expect(added.stderr).not.toContain('embedded');
     const expected: string[] = [
