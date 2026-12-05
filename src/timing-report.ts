@@ -18,6 +18,7 @@ import {
 } from './state';
 import { leafStart } from './status';
 import { readTimings, waitReasonAt, type TimingEvent, type WaitReason } from './timing';
+import { readVerifyRuns, type VerifyRun } from './verify';
 
 // Gate bounds fixed by issues/chart/leaf-speed/forks/measure-and-revisit.md (operator 2026-10-12).
 const COHORT_SIZE: number = 20;
@@ -572,12 +573,59 @@ async function flowReport(repo: Repo, since: string): Promise<void> {
   console.log(`summary uncarried closed: ${closed}`);
 }
 
+// One completed, setup-0 merge-scope run without `compares` is in the window when its start
+// sits at or after the --since UTC midnight and before the UTC midnight after --until.
+function suiteWindow(run: VerifyRun, since: number, until: number | undefined): boolean {
+  const start: number = ms(run.start);
+  return start >= since && (until === undefined || start < until + DAY_MS);
+}
+
+// The first leg of one command is its rerun leg when present, the top leg otherwise.
+function firstLeg(
+  command: VerifyRun['commands'][number],
+): NonNullable<VerifyRun['commands'][number]['rerun']> | VerifyRun['commands'][number] {
+  return command.rerun ?? command;
+}
+
+function suiteReport(repo: Repo, since: string, until: string | undefined): void {
+  const lo: number = ms(`${since}T00:00:00.000Z`);
+  const hi: number | undefined = until === undefined ? undefined : ms(`${until}T00:00:00.000Z`);
+  const windowed: VerifyRun[] = readVerifyRuns(repo).filter(
+    (run: VerifyRun) =>
+      run.scope === 'merge' &&
+      run.compares === undefined &&
+      run.end !== undefined &&
+      run.setup === 0 &&
+      suiteWindow(run, lo, hi),
+  );
+  let fieldless: number = 0;
+  const rows: string[] = [];
+  for (const run of [...windowed].sort((a: VerifyRun, b: VerifyRun) => a.start.localeCompare(b.start))) {
+    if (run.test_files === undefined) {
+      fieldless += 1;
+      continue;
+    }
+    const legs: (VerifyRun['commands'][number] | NonNullable<VerifyRun['commands'][number]['rerun']>)[] =
+      run.commands.map(firstLeg);
+    const tests: number = legs.reduce((sum: number, leg) => sum + (leg.tests_run ?? 0), 0);
+    const slowest: { name: string; ms: number } | undefined = legs
+      .flatMap((leg) => leg.scripts ?? [])
+      .sort((a: { name: string; ms: number }, b: { name: string; ms: number }) => b.ms - a.ms)[0];
+    rows.push(
+      `${run.start.slice(0, 10)} ${run.leaf} files ${run.test_files} lines ${run.test_lines} tests ${tests} wall ${duration(ms(run.end!) - ms(run.start))} slowest ${slowest === undefined ? '-' : `${slowest.ms}ms ${slowest.name}`}`,
+    );
+  }
+  for (const row of rows) console.log(row);
+  console.log(`${fieldless} runs without suite counts`);
+}
+
 export async function timingCommand(
   cwd: string,
-  arg: { slug: string } | { since: string } | { flow: string },
+  arg: { slug: string } | { since: string } | { flow: string } | { suite: { since: string; until?: string } },
 ): Promise<void> {
   const repo: Repo = await requireRepo(readGlobal(), cwd);
   if ('slug' in arg) slugReport(repo, arg.slug);
   else if ('flow' in arg) await flowReport(repo, arg.flow);
+  else if ('suite' in arg) suiteReport(repo, arg.suite.since, arg.suite.until);
   else cohortReport(repo, arg.since);
 }

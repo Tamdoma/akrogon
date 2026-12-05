@@ -1,6 +1,6 @@
 const testSegments: readonly string[] = ['test', 'tests', '__tests__', 'e2e', 'spec', 'specs'];
 
-const fixtureSegments: readonly string[] = [
+export const fixtureSegments: readonly string[] = [
   'fixture',
   'fixtures',
   '__fixtures__',

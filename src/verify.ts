@@ -34,6 +34,7 @@ import { allLeaves, withLock, worktreeLock, type Leaf } from './state';
 import { isAncestor } from './batch';
 import { callerScope } from './admission';
 import { runSlice, sessionBusAddress, sessionBusEnv } from './scope';
+import { treeTestCounts } from './tree-counts';
 import {
   bootId,
   listPassRecords,
@@ -56,12 +57,14 @@ const failuresSchema = z
   .refine((list) => new Set(list).size === list.length);
 
 const durationsSchema = z
-  .array(z.strictObject({ name: z.string(), ms: z.number().int().nonnegative() }))
+  .array(z.looseObject({ name: z.string(), ms: z.number().int().nonnegative() }))
   .min(1)
   .refine((list) => new Set(list.map((item) => item.name)).size === list.length);
 
+const scriptsSchema = z.array(z.looseObject({ name: z.string(), ms: z.number().int().nonnegative() })).min(1);
+
 const commandRowSchema = z
-  .strictObject({
+  .looseObject({
     name: z.string(),
     command: z.string(),
     exit: z.number().int(),
@@ -71,13 +74,21 @@ const commandRowSchema = z
     failures: failuresSchema.optional(),
     timeouts: failuresSchema.optional(),
     durations: durationsSchema.optional(),
+    ms: z.number().int().nonnegative().optional(),
+    tests_run: z.number().int().nonnegative().optional(),
+    scripts: scriptsSchema.optional(),
+    script_count: z.number().int().positive().optional(),
     rerun: z
-      .strictObject({
+      .looseObject({
         exit: z.number().int(),
         log: z.string(),
         failures: failuresSchema.optional(),
         timeouts: failuresSchema.optional(),
         durations: durationsSchema.optional(),
+        ms: z.number().int().nonnegative().optional(),
+        tests_run: z.number().int().nonnegative().optional(),
+        scripts: scriptsSchema.optional(),
+        script_count: z.number().int().positive().optional(),
       })
       .optional(),
   })
@@ -104,7 +115,7 @@ const commandRowSchema = z
     }
   });
 
-export const verifyRunSchema = z.strictObject({
+export const verifyRunSchema = z.looseObject({
   run: z.string(),
   repo: z.string(),
   leaf: z.string(),
@@ -120,12 +131,14 @@ export const verifyRunSchema = z.strictObject({
   pid: z.number().int(),
   boot_id: z.string(),
   setup: z.number().int().optional(),
+  test_files: z.number().int().nonnegative().optional(),
+  test_lines: z.number().int().nonnegative().optional(),
   commands: z.array(commandRowSchema),
   slow: z
-    .strictObject({
+    .looseObject({
       ms: z.number().int(),
       normal_ms: z.number().int(),
-      first: z.strictObject({ run: z.string(), leaf: z.string() }).optional(),
+      first: z.looseObject({ run: z.string(), leaf: z.string() }).optional(),
       close: z.enum(['recovered', 'accepted']).optional(),
       notice: z.string().optional(),
       accepted_notice: z.string().optional(),
@@ -714,13 +727,56 @@ function timeoutsFor(scan: BunScan, failures: string[] | undefined): CommandRow[
   return attached.length === 0 ? undefined : attached;
 }
 
+// The runner facts of one leg's own output, a scan separate from scanBunOutput. `tests_run`
+// sums every `Ran N tests` line after its optional chain prefix is dropped; script times come
+// from `<chain> | Done in <t>` lines, chains that strictly token-prefix another chain dropped
+// as wrappers, trimmed chain tokens rejoined (bun pads the print), duplicates kept. Absent when
+// no matching line appears; never a zero.
+function scanSuiteFacts(output: string): Pick<CommandRow, 'tests_run' | 'scripts' | 'script_count'> {
+  let tests: number | undefined;
+  const entries: { tokens: string[]; ms: number }[] = [];
+  for (const line of output.split(/\r\n|[\n\r\u2028\u2029]/)) {
+    const ran: RegExpExecArray | null = /^(?:.*\| )?Ran (\d+) tests? across \d+ files?\.(?: \[[\d.]+m?s\])?$/.exec(
+      line,
+    );
+    if (ran !== null) tests = (tests ?? 0) + Number.parseInt(ran[1], 10);
+    const done: RegExpExecArray | null = /^(.+)\| Done in ([\d.]+)(ms|s)$/.exec(line);
+    if (done !== null) {
+      const ms: number = Math.round(Number.parseFloat(done[2]) * (done[3] === 's' ? 1000 : 1));
+      entries.push({ tokens: done[1].split('|').map((token: string) => token.trim()), ms });
+    }
+  }
+  const dropped: { tokens: string[]; ms: number }[] = entries.filter(
+    (entry: { tokens: string[]; ms: number }) =>
+      !entries.some(
+        (other: { tokens: string[]; ms: number }) =>
+          other.tokens.length > entry.tokens.length &&
+          entry.tokens.every((token: string, index: number) => token === other.tokens[index]),
+      ),
+  );
+  const scripts: { name: string; ms: number }[] = dropped
+    .map((entry: { tokens: string[]; ms: number }) => ({ name: entry.tokens.join(' | '), ms: entry.ms }))
+    .sort((a: { name: string; ms: number }, b: { name: string; ms: number }) => b.ms - a.ms)
+    .slice(0, 20);
+  return {
+    ...(tests === undefined ? {} : { tests_run: tests }),
+    ...(scripts.length === 0 ? {} : { scripts, script_count: dropped.length }),
+  };
+}
+
+// One leg's own facts for merge-scope rows: its measured run time beside the scanned facts.
+function legFacts(output: string, durationMs: number, mergeScope: boolean): Partial<CommandRow> {
+  if (!mergeScope) return {};
+  return { ms: durationMs, ...scanSuiteFacts(output) };
+}
+
 async function commandRow(
   repo: Repo,
   record: PassRecord,
   caller: LeafTarget,
   target: string,
   item: NamedCommand,
-  first: { code: number; log: string; output: string },
+  first: { code: number; log: string; output: string; duration_ms: number },
 ): Promise<CommandRow> {
   // Names come from the captured output: owner completion may delete the published log first.
   const mergeScope: boolean = record.scope === 'merge';
@@ -738,11 +794,12 @@ async function commandRow(
       ...(failures === undefined ? {} : { failures }),
       ...(timeouts === undefined ? {} : { timeouts }),
       ...(durations === undefined ? {} : { durations }),
+      ...legFacts(first.output, first.duration_ms, mergeScope),
     };
   }
   const file: string = resolve(passesRoot(), record.run, `rerun-${encodeURIComponent(item.name)}.txt`);
   writeFileSync(file, failures.map((name) => `${name}\n`).join(''));
-  const second: { code: number; log: string; output: string } = await checkedRun(
+  const second: { code: number; log: string; output: string; duration_ms: number } = await checkedRun(
     repo,
     caller,
     record.akrogon_base,
@@ -766,12 +823,14 @@ async function commandRow(
     ...(finalFailures === undefined ? {} : { failures: finalFailures }),
     ...(timeouts === undefined ? {} : { timeouts }),
     ...(durations === undefined ? {} : { durations }),
+    ...legFacts(second.output, second.duration_ms, mergeScope),
     rerun: {
       exit: first.code,
       log: first.log,
       failures,
       ...(firstTimeouts === undefined ? {} : { timeouts: firstTimeouts }),
       ...(firstDurations === undefined ? {} : { durations: firstDurations }),
+      ...legFacts(first.output, first.duration_ms, mergeScope),
     },
   };
 }
@@ -787,6 +846,10 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
   const lock: string = await recordLock(repo);
   mkdirSync(caller.target, { recursive: true });
   const ownBase: string | undefined = await patchBase(repo, sha, tree);
+  // Tree counts sit once on merge-scope rows, read from the object database before the
+  // sparse worktree exists so checkout state never reaches them; leaf rows record none.
+  const counts: { test_files: number; test_lines: number } | undefined =
+    scope === 'merge' ? await treeTestCounts(repo.root, tree) : undefined;
   const receipt: VerifyRun = {
     run: id,
     repo: repo.name,
@@ -797,6 +860,7 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
     ...(compares === undefined ? {} : { compares }),
     ...(ownBase === undefined ? {} : { patch_base: ownBase, patch_id: id }),
     ...(caller.attempt === undefined ? {} : { attempt: caller.attempt }),
+    ...(counts === undefined ? {} : counts),
     path: target,
     pid: process.pid,
     boot_id: bootId(),
@@ -865,9 +929,10 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
         process.stdout.write(`verify ${item.name}: blocked by ${blocker.name} (${blocker.exit}) ${blocker.log}\n`);
       }
     } else {
-      const settled: PromiseSettledResult<{ code: number; log: string; output: string }>[] = await Promise.allSettled(
-        members.map((item) => checkedRun(repo, caller, akrogonBase, item.name, ['sh', '-c', item.command], target)),
-      );
+      const settled: PromiseSettledResult<{ code: number; log: string; output: string; duration_ms: number }>[] =
+        await Promise.allSettled(
+          members.map((item) => checkedRun(repo, caller, akrogonBase, item.name, ['sh', '-c', item.command], target)),
+        );
       let first: unknown;
       for (const [index, result] of settled.entries()) {
         if (result.status === 'rejected') {

@@ -37,7 +37,13 @@ export const VERB_OPTIONS: Record<string, Record<string, FlagSpec>> = {
   sync: {},
   status: { charts: { type: 'boolean' }, json: { type: 'boolean' }, reports: { type: 'boolean' } },
   leftovers: {},
-  timing: { cohort: { type: 'boolean' }, flow: { type: 'boolean' }, since: { type: 'string' } },
+  timing: {
+    cohort: { type: 'boolean' },
+    flow: { type: 'boolean' },
+    suite: { type: 'boolean' },
+    since: { type: 'string' },
+    until: { type: 'string' },
+  },
   flaky: {},
   prune: { apply: { type: 'boolean' }, paths: { type: 'boolean' } },
   log: {},
@@ -60,7 +66,7 @@ export const VERB_OPTIONS: Record<string, Record<string, FlagSpec>> = {
 export const VERB_USAGE: string = `Usage: akrogon <${Object.keys(VERB_OPTIONS).join('|')}>`;
 export const STOP_USAGE: string = 'Usage: akrogon stop <slug> | --all';
 export const TIMING_USAGE: string =
-  'Usage: akrogon timing <slug> | --cohort --since <iso> | --flow --since <YYYY-MM-DD>';
+  'Usage: akrogon timing <slug> | --cohort --since <iso> | --flow --since <YYYY-MM-DD> | --suite --since <YYYY-MM-DD> [--until <YYYY-MM-DD>]';
 export const GUARD_USAGE: string = 'Usage: akrogon guard <ancestors|own-modules>';
 export const RUN_CHECK_USAGE: string =
   'Usage: akrogon run-check [--name <n>] [--leaf <path>] [--holder <dir>] -- <argv>...';

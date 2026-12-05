@@ -297,27 +297,39 @@ switch (verb) {
     await (await import('./install')).install();
     break;
   case 'timing': {
-    const gate: boolean = values.cohort === true || values.flow === true;
+    const gates: number = [values.cohort, values.flow, values.suite].filter((flag) => flag === true).length;
     if (
-      (values.cohort === true && values.flow === true) ||
-      (gate && (values.since === undefined || positionals.length !== 0)) ||
-      (!gate && (values.since !== undefined || positionals.length !== 1))
+      gates > 1 ||
+      (gates === 1 && (values.since === undefined || positionals.length !== 0)) ||
+      (gates === 0 && (values.since !== undefined || positionals.length !== 1)) ||
+      (values.until !== undefined && values.suite !== true)
     )
       throw new Error(TIMING_USAGE);
-    let mode: { slug: string } | { since: string } | { flow: string };
+    let mode: { slug: string } | { since: string } | { flow: string } | { suite: { since: string; until?: string } };
     try {
       mode =
         values.cohort === true
           ? { since: z.iso.datetime().parse(values.since) }
           : values.flow === true
             ? { flow: z.iso.date().parse(values.since) }
-            : { slug: positionals[0] };
+            : values.suite === true
+              ? {
+                  suite: {
+                    since: z.iso.date().parse(values.since),
+                    ...(values.until === undefined ? {} : { until: z.iso.date().parse(values.until) }),
+                  },
+                }
+              : { slug: positionals[0] };
     } catch (error) {
       if (error instanceof z.ZodError) {
         console.error(TIMING_USAGE);
         process.exit(1);
       }
       throw error;
+    }
+    if ('suite' in mode && mode.suite.until !== undefined && mode.suite.until < mode.suite.since) {
+      console.error(TIMING_USAGE);
+      process.exit(1);
     }
     await migrateStateHome();
     await (await import('./timing-report')).timingCommand(process.cwd(), mode);

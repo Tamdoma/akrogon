@@ -396,7 +396,7 @@ export async function checkedRun(
   argv: string[],
   cwd: string,
   rerunNames?: string,
-): Promise<{ code: number; log: string; output: string; stderr_final_nl: boolean }> {
+): Promise<{ code: number; log: string; output: string; stderr_final_nl: boolean; duration_ms: number }> {
   // A direct library call gets the same relocation the CLI entry runs: the
   // writer leaves its t- before any record or capture.
   relocateFromToolCgroup();
@@ -554,11 +554,13 @@ export async function checkedRun(
             // capture unlinks all stand even when the echo pipe's reader is
             // gone (the seat's t- kill closes it mid-run).
             writeFileSync(kept, result.stdout + result.stderr);
+            // The command's own run time without admission wait, measured from spawn.
+            const durationMs: number = Date.now() - started;
             appendTiming(repo, {
               kind: 'check_end',
               ...check,
               exit: result.code,
-              duration_ms: Date.now() - started,
+              duration_ms: durationMs,
               log: kept,
             });
             unlinkSync(captureOut);
@@ -569,6 +571,7 @@ export async function checkedRun(
               log: kept,
               output: result.stdout + result.stderr,
               stderr_final_nl: result.stderr.endsWith('\n'),
+              duration_ms: durationMs,
             };
           } finally {
             closeSync(capFd);
