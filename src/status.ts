@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import {
@@ -425,33 +425,23 @@ function chartFolders(root: string): string[] {
     .sort((a, b) => a.localeCompare(b));
 }
 
-export type Unpacked = { path: string; command: string };
+export type Closing = { path: string; command: string | null };
 
-// Folders a person must finish packing: closed owners and ended charts still
-// holding plain logs, any .closing a failed pack or close left, and open-owner
-// .closing markers naming the completion retry.
-function unpackedEntries(root: string): Unpacked[] {
-  const entries: Unpacked[] = [];
-  const packLine = (folder: string): Unpacked => {
-    const rel: string = relative(root, folder);
-    return { path: rel, command: `akrogon pack ${rel}` };
-  };
-  const hasLog = (dir: string): boolean =>
-    existsSync(dir) &&
-    [...new Bun.Glob('**/*.log').scanSync({ cwd: dir, dot: true, onlyFiles: false })].some(
-      (name) => !lstatSync(resolve(dir, name)).isDirectory(),
-    );
+// Leftover .closing markers: a close or its retry died between writing the
+// marker and removing it after the move. The marker is inert once the owner
+// sits in closed/ or a chart ended; nothing clears it automatically, so the
+// report shows it for manual removal. An open owner's marker means completion
+// is mid-retry and the command names the leaf to rerun.
+function closingEntries(root: string): Closing[] {
+  const entries: Closing[] = [];
   const closing = (folder: string): boolean => existsSync(resolve(folder, '.closing'));
   for (const owner of issueFolders(root, 'issues/closed')) {
     const folder: string = resolve(root, 'issues/closed', owner);
-    if (hasLog(folder) || closing(folder)) entries.push(packLine(folder));
+    if (closing(folder)) entries.push({ path: relative(root, folder), command: null });
   }
   for (const folder of chartFolders(root)) {
-    // The single-chart layout's direct/ logs are unpackable: locate resolves
-    // only issues/chart/<chart>/direct/*, so pack cannot verify its members.
     if (folder === resolve(root, 'issues/chart')) continue;
-    const ended: boolean = lastStage(readFileSync(resolve(folder, 'CHART.md'), 'utf8')) !== undefined;
-    if ((ended && hasLog(resolve(folder, 'direct'))) || closing(folder)) entries.push(packLine(folder));
+    if (closing(folder)) entries.push({ path: relative(root, folder), command: null });
   }
   const open: string = resolve(root, 'issues/open');
   const owners: string[] =
@@ -615,7 +605,7 @@ type JsonRepo = {
   error: string | null;
   unreadable: LeafFailure[];
   slow: { leaf: string; run: string; ms: number; normal_ms: number } | null;
-  unpacked: Unpacked[];
+  closing: Closing[];
   queue: { slug: string; place: number; no_record: boolean }[];
   kept: { path: string; reason: string }[];
   charts: string[][];
@@ -751,7 +741,7 @@ async function jsonRepo(
       error: scan.error,
       unreadable: [{ path: scan.path, error: scan.error }],
       slow: null,
-      unpacked: [],
+      closing: [],
       queue: [],
       kept: [],
       charts: [],
@@ -777,7 +767,7 @@ async function jsonRepo(
     error: null,
     unreadable: scan.failures,
     slow,
-    unpacked: unpackedEntries(scan.repo.root),
+    closing: closingEntries(scan.repo.root),
     queue: scan.queue.map((entry) => ({
       slug: entry.leaf.state.slug,
       place: entry.place,
@@ -984,7 +974,8 @@ export async function statusCommand(
   }
   for (const scan of scans) {
     if (scan.ok)
-      for (const entry of unpackedEntries(scan.repo.root)) console.log(`Unpacked: ${entry.path}: run ${entry.command}`);
+      for (const entry of closingEntries(scan.repo.root))
+        console.log(`Closing: ${entry.path}${entry.command === null ? '' : `: run ${entry.command}`}`);
     if (scan.ok && scan.slow?.slow?.first !== undefined && scan.slow.slow.close === undefined)
       console.log(
         'Slow merge: ' +

@@ -19,7 +19,6 @@ import {
   helpText,
   optionsFor,
   verbFlags,
-  PACK_USAGE,
   STOP_USAGE,
   TIMING_USAGE,
   VERB_OPTIONS,
@@ -249,12 +248,6 @@ switch (verb) {
     z.tuple([]).parse(positionals);
     await (await import('./sync')).syncCommand(process.cwd());
     break;
-  case 'pack': {
-    if (positionals.length === 0) throw new Error(PACK_USAGE);
-    const repo: Repo = await requireRepo(readGlobal(), process.cwd());
-    process.exitCode = await (await import('./pack-command')).packCommand(repo, positionals, process.cwd());
-    break;
-  }
   case 'park':
   case 'unpark':
     if (values.all === true && positionals.length !== 0) throw new Error('Use issue names or --all, not both');

@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, realpathSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
-import { basename, dirname, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { basename, dirname, relative, resolve } from 'node:path';
 import { z } from 'zod';
 import {
   readGlobal,
@@ -53,7 +53,7 @@ import { trackingRef } from './preflight';
 import { retiredLessonsPresent } from './lessons';
 import { applyTop, buildStack, isAncestor } from './batch';
 import { requireGreenReceipt } from './verify';
-import { enclosingCapture, logFiles } from './pack';
+import { enclosingCapture } from './pack';
 import { flockHold } from './flock';
 import { abandonedCaptures } from './run-check';
 import { sweepToolCgroups } from './tool-cgroup';
@@ -369,6 +369,41 @@ export async function commandMerged(repo: Repo, holder: Leaf, pushed: string): P
   );
 }
 
+// The owner close keeps only text records and tracked files: everything the
+// repo's Git does not track that is not `*.md` or `*.yaml` is evidence for
+// running seats alone, and an owner reopening rebuilds it. Folders holding
+// `.git` are scratch checkouts and go whole, `rm` never descending into one.
+// Errors throw: completion aborts and the owner stays open.
+async function sweepLocalFiles(repo: Repo, owner: string): Promise<void> {
+  const ownerRel: string = relative(repo.root, owner);
+  const ls: Result = await run(['git', 'ls-files', '-z', '--', ownerRel], repo.root);
+  if (ls.code !== 0) throw new Error(`git ls-files failed for ${ownerRel}: ${ls.stderr}`);
+  const tracked: Set<string> = new Set(
+    ls.stdout
+      .split('\0')
+      .filter((path) => path !== '')
+      .map((path) => relative(owner, resolve(repo.root, path))),
+  );
+  const sweep = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path: string = resolve(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (existsSync(resolve(path, '.git'))) {
+          rmSync(path, { recursive: true, force: true });
+          continue;
+        }
+        sweep(path);
+        continue;
+      }
+      if (entry.name === '.lock' || entry.name === '.closing') continue;
+      if (tracked.has(relative(owner, path))) continue;
+      if (entry.isFile() && (entry.name.endsWith('.md') || entry.name.endsWith('.yaml'))) continue;
+      unlinkSync(path);
+    }
+  };
+  sweep(owner);
+}
+
 export async function completeOwner(repo: Repo, leaf: Leaf, justMerged: boolean): Promise<CompletedOwner | null> {
   if (within(leaf.path, resolve(repo.root, 'issues/closed'))) return null;
   const scope: OwnerScope = ownerScope(repo, leaf, readState(leaf.path));
@@ -412,7 +447,7 @@ export async function completeOwner(repo: Repo, leaf: Leaf, justMerged: boolean)
     // still holding the shared lock would have kept this hold waiting.
     refuseAbandonedCaptures(owner);
     writeFileSync(resolve(owner, '.closing'), '');
-    for (const name of logFiles(repo, owner)) unlinkSync(resolve(owner, name));
+    await sweepLocalFiles(repo, owner);
     mkdirSync(resolve(repo.root, 'issues/closed'), { recursive: true });
     renameSync(owner, completed.destination);
     rmSync(resolve(completed.destination, '.closing'));

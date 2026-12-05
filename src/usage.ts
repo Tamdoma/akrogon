@@ -52,13 +52,11 @@ export const VERB_OPTIONS: Record<string, Record<string, FlagSpec>> = {
     'known-red': { type: 'boolean' },
   },
   guard: {},
-  pack: {},
   notice: { title: { type: 'string' }, body: { type: 'string' }, attention: { type: 'boolean' } },
   rollback: {},
 };
 
 export const VERB_USAGE: string = `Usage: akrogon <${Object.keys(VERB_OPTIONS).join('|')}>`;
-export const PACK_USAGE: string = 'Usage: akrogon pack issues/closed/<owner> | issues/chart/<chart> ...';
 export const STOP_USAGE: string = 'Usage: akrogon stop <slug> | --all';
 export const TIMING_USAGE: string =
   'Usage: akrogon timing <slug> | --cohort --since <iso> | --flow --since <YYYY-MM-DD>';
@@ -67,7 +65,6 @@ export const RUN_CHECK_USAGE: string =
   'Usage: akrogon run-check [--name <n>] [--leaf <path>] [--holder <dir>] -- <argv>...';
 
 export const USAGE_LINES: Record<string, string> = {
-  pack: PACK_USAGE,
   stop: STOP_USAGE,
   timing: TIMING_USAGE,
   guard: GUARD_USAGE,
