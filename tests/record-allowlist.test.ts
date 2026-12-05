@@ -54,6 +54,8 @@ test('init allowlist stages exactly the allowlisted files of criterion 1', async
     put(f.root, 'issues/chart/sources/notes.pdf');
     put(f.root, 'issues/timings.jsonl');
     put(f.root, 'issues/worktrees/w/brief.md');
+    put(f.root, 'issues/open/work/implementation/brief.md');
+    put(f.root, 'issues/open/work/implementation/implementation/report.md');
     await nestedRepo(resolve(f.root, 'issues/open/grp/leaf/implementation/nested'));
     await nestedRepo(resolve(f.root, 'issues/open/grp/leaf/implementation/implementation'));
     const { added, tracked } = await stagedIssues(f.root);
@@ -75,6 +77,8 @@ test('init allowlist stages exactly the allowlisted files of criterion 1', async
       'issues/open/grp/leaf/implementation/report.md',
       'issues/open/grp/leaf/readiness.yaml',
       'issues/open/grp/leaf/state.yaml',
+      'issues/open/work/implementation/brief.md',
+      'issues/open/work/implementation/implementation/report.md',
     ];
     expect(tracked).toEqual(expected);
   } finally {
@@ -97,12 +101,16 @@ test('the chain reaches epic and dropped direct-owner leaf cores and prunes nois
     for (const file of ['brief.md', 'state.yaml', 'plan.md', 'review-B.md'])
       put(f.root, `issues/chart/ch/direct/owner/lfy/${file}`);
     put(f.root, 'issues/chart/ch/direct/owner/lfy/implementation/report.md');
+    put(f.root, 'issues/chart/ch/direct/owner/implementation/brief.md');
+    put(f.root, 'issues/chart/ch/direct/owner/implementation/implementation/report.md');
     put(f.root, 'issues/parked/prk/l1/brief.md');
     put(f.root, 'issues/parked/prk/l1/plan.md');
     put(f.root, 'issues/closed/cls/l2/brief.md');
     const { tracked } = await stagedIssues(f.root);
     expect(tracked).toEqual([
       'issues/chart/ch/direct/owner/ISSUE.md',
+      'issues/chart/ch/direct/owner/implementation/brief.md',
+      'issues/chart/ch/direct/owner/implementation/implementation/report.md',
       'issues/chart/ch/direct/owner/lfy/brief.md',
       'issues/chart/ch/direct/owner/lfy/implementation/report.md',
       'issues/chart/ch/direct/owner/lfy/state.yaml',
