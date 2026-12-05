@@ -1,0 +1,51 @@
+slug: suite-counts
+phase: merged
+created: 2026-12-05
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#188"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak49dc9373935313880cfc4e960d5fc7
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5g1
+  B:
+    session: infra
+    address: t5gc
+prompted:
+  B:
+    turn: 1
+    address: t5gc
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-05T21:07:20.418Z
+broadcast:
+  kind: issue
+  name: verify-suite-counts
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/verify-suite-counts
+  pushed: f2af0c827250c989c5b2b496e8fec248beef3d20
+  sources:
+    - "Tamdoma/akrogon#188"
+frozen:
+  tests/timing-report.test.ts: 37d1ca2c72ec26fe0805e67d083711e74072a383
+  tests/verify.test.ts: 7ef6471c5829d7780b3f390690ac96f758b494f7
+frozen_cited: []

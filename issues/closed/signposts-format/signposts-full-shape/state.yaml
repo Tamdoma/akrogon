@@ -1,0 +1,49 @@
+slug: signposts-full-shape
+phase: merged
+created: 2026-12-05
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#190"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd9bdda6be7e1fd0606fcbc31e09571
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5fm
+  B:
+    session: infra
+    address: t5g5
+prompted:
+  B:
+    turn: 1
+    address: t5g5
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-05T20:28:50.110Z
+broadcast:
+  kind: issue
+  name: signposts-format
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/signposts-format
+  pushed: 4c5b2c5bd1b2dc525ced6298431aa3a68a91f86e
+  sources:
+    - "Tamdoma/akrogon#190"
+frozen: {}
+frozen_cited: []

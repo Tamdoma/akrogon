@@ -1,0 +1,10 @@
+opened: '2026-12-05T19:28:15Z'
+seats:
+  - seat: A
+    address: t57w
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/4dace0c5-aa4d-487d-918e-f0f17e4c4469.jsonl
+spans:
+  - from: '2026-12-05T19:28:15Z'

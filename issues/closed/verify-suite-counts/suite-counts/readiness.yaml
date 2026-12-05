@@ -1,0 +1,36 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs: 
+  - operation: bun test discovery and Ran line
+    command: bun test (scratch folder, nine one-test files)
+    identity: local user, bun 1.4.5
+    target: local bun
+    version: bun 1.4.5
+    date: '2026-12-05'
+    result: Ran 7 tests across 7 files; .test.yaml and .spec.json not discovered
+    cleanup: scratch folder removed
+    limits: bun 1.4.5 only; .cts not tried; no Done in lines
+    record: issues/chart/fix-loop-records/forks/suite-counts.md
+  - operation: bun run --parallel summary lines
+    command: recorded framework merge verify log check-verify-1796454253573-3835749.log
+    identity: framework merge verify, bun 1.4.5
+    target: framework merge check
+    version: bun 1.4.5
+    date: '2026-12-05'
+    result: 82 Ran lines, 198 Done in lines with ms and s units, nested chains, a failing script with no Done in
+    cleanup: none (read)
+    limits: one bun version, one consumer
+    record: issues/chart/fix-loop-records/forks/suite-counts.md
+
+  - operation: bun test discovery of .cts
+    command: bun test (scratch folder, a.test.cts and b.test.ts)
+    identity: local user, bun 1.4.5
+    target: local bun
+    version: bun 1.4.5
+    date: '2026-12-05'
+    result: Ran 2 tests across 2 files
+    cleanup: scratch folder removed
+    limits: bun 1.4.5 only
+    record: issues/chart/fix-loop-records/forks/suite-counts.md

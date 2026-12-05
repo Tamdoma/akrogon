@@ -1,0 +1,46 @@
+slug: fix-loop-scoreboard
+phase: check.review
+created: 2026-12-05
+repo: akrogon
+blocked-by:
+  - attempt-cause
+sources:
+  - "Tamdoma/akrogon#185"
+busy_since:
+  B: 2026-12-05T22:25:56.566Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb5e4a9245c053e52eef92a6ccd5061
+worktree: /home/ivan/.akrogon/worktrees/akrogon/fix-loop-scoreboard
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5gf
+  B:
+    session: infra
+    address: t5gm
+prompted:
+  B:
+    turn: 0
+    address: t5gm
+prompted_at: {}
+delivery_error: {}
+frozen:
+  tests/command-reference.test.ts: 7394203add9ba560bcd6d7c6bcdb5d03ba1a9ee2
+  tests/scoreboard.test.ts: 1b39b751793807708cda3e2b00ace71ac6751f67
+frozen_cited: []

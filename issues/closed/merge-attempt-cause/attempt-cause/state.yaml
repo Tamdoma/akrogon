@@ -1,0 +1,53 @@
+slug: attempt-cause
+phase: merged
+created: 2026-12-05
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#186"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak6a713b363416068f7811bff54b05a3
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5g0
+  B:
+    session: infra
+    address: t5gd
+prompted:
+  B:
+    turn: 2
+    address: t5gd
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-05T21:11:39.851Z
+broadcast:
+  kind: issue
+  name: merge-attempt-cause
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/merge-attempt-cause
+  pushed: 4f07e261194a4d6415a1fa4af47ea5a5321f57df
+  sources:
+    - "Tamdoma/akrogon#186"
+frozen:
+  tests/fake-systemd-run.sh: 24dc5eedef807d0cbce67d7f975d4c91782076a9
+  tests/merge-attempts.test.ts: 0c8bcf3c3362b38d00848fe6f40dd22e40b62276
+  tests/merge-red-exit.test.ts: 761aede722fb01e31eabca44b63b3b13cdbab258
+  tests/timing-report.test.ts: e2fc960fb152efb986c6e698ef7d197b13039ac8
+frozen_cited: []

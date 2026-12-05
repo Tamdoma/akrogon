@@ -1,0 +1,53 @@
+slug: prune-records
+phase: merged
+created: 2026-12-05
+repo: akrogon
+blocked-by:
+  - record-allowlist
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akc8fb2ad5fa87c5c21195b8f61e9ab0
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5dt
+  B:
+    session: infra
+    address: t5g3
+prompted:
+  B:
+    turn: 3
+    address: t5g3
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-05T20:47:28.284Z
+broadcast:
+  kind: issue
+  name: issues-retention
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/issues-retention
+  pushed: fb7aa77aa60a765779b3d16f5791ff4e2454263f
+  sources: []
+frozen:
+  tests/direct-create.test.ts: 803b3c910e156641105eea426a1f349c3a6b9780
+  tests/next.test.ts: 8dc2d1a403c29770688b62476ba54f8506f8e8d5
+  tests/park.test.ts: a24c2f884fee40455a0d920663e95e0b282784ed
+  tests/prune.test.ts: ee2437c702c70d3a1b368af81dc8643447739fe8
+  tests/status-json.test.ts: 64c5792bcc67deea62fb51a867203373791ba4e1
+frozen_cited: []

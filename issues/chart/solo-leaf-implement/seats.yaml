@@ -32,3 +32,4 @@ seats:
     session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-05T07-29-07-081Z_c42f4f40-631b-4ba6-9f6d-7f17de8c5d01.jsonl
 spans:
   - from: '2026-12-05T07:28:34Z'
+    to: '2026-12-05T18:51:31Z'

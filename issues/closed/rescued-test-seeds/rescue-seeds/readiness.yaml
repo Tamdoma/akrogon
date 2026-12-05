@@ -1,0 +1,46 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs: 
+  - operation: gh api list of open issues inside a user unit
+    command: systemd-run --user --quiet --wait --pipe (DBUS, HOME, PATH, XDG_RUNTIME_DIR set as launchPass does) -- env GH_HOST=github.com gh api 'repos/Tamdoma/tamdoma-framework/issues?state=open&per_page=100' --paginate --jq length
+    identity: ivanjuras gh keyring login
+    target: Tamdoma/tamdoma-framework
+    version: gh 2.106.0
+    date: '2026-12-05'
+    result: 13, exit 0
+    cleanup: unit collected (inactive)
+    limits: a read; not a create inside the unit
+    record: issues/chart/fix-loop-records/forks/rescue-seeds.md
+  - operation: GitHub write from akrogon's merge path
+    command: gh api repos/Tamdoma/akrogon/issues/187 --jq '.state,.closed_by.login,.closed_at'
+    identity: ivanjuras
+    target: Tamdoma/akrogon
+    version: gh 2.106.0
+    date: '2026-12-05'
+    result: closed by ivanjuras 2026-12-05T16:24:59Z through closeSources
+    cleanup: none (read)
+    limits: a close, not a create
+    record: issues/chart/fix-loop-records/forks/rescue-seeds.md
+  - operation: gh issue create acceptance and title length
+    command: gh api "repos/<repo>/issues?state=all&per_page=100&creator=ivanjuras" (max title length)
+    identity: ivanjuras
+    target: Tamdoma/akrogon, Tamdoma/tamdoma-framework
+    version: gh 2.106.0
+    date: '2026-12-05'
+    result: accepted creates with titles of 227 (akrogon #87) and 207 (framework #850) characters
+    cleanup: none (read)
+    limits: creates ran from seat shells, not the verify unit
+    record: issues/chart/fix-loop-records/forks/rescue-seeds.md
+
+  - operation: authenticated create-issue mutation inside a user unit
+    command: systemd-run --user --quiet --wait --pipe (forwarding as launchPass) -- env GH_HOST=github.com gh api graphql createIssue with repositoryId R_doesnotexist
+    identity: ivanjuras gh keyring login
+    target: GitHub GraphQL createIssue
+    version: gh 2.106.0
+    date: '2026-12-05'
+    result: NOT_FOUND "Could not resolve to a node with the global id of 'R_doesnotexist'", no auth or scope error, nothing created
+    cleanup: unit collected (inactive)
+    limits: no real create accepted inside the unit; acceptance rests on the recorded creates
+    record: issues/chart/fix-loop-records/forks/rescue-seeds.md

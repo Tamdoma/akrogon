@@ -1,0 +1,52 @@
+slug: rescue-seeds
+phase: merged
+created: 2026-12-05
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#189"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akce615400987bf3b3a06bba9d63c46b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5g8
+  B:
+    session: infra
+    address: t5gg
+prompted:
+  B:
+    turn: 3
+    address: t5gg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-05T22:14:39.693Z
+broadcast:
+  kind: issue
+  name: rescued-test-seeds
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/rescued-test-seeds
+  pushed: c775495d06a79d63fed5edfd7fbf3b621fa59734
+  sources:
+    - "Tamdoma/akrogon#189"
+frozen:
+  tests/fake-gh-issues.ts: c6a8336b2e38b33578abd047163d9eaa7d79bcb5
+  tests/flaky.test.ts: e9139e182b63d45d1073a5c93832f8d85603d8fb
+  tests/verify.test.ts: a4577fc822fe7410bc184a560c67c6607077673c
+frozen_cited: []
