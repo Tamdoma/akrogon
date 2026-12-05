@@ -8,12 +8,11 @@
 // !/issues/**/ re-include: a nested repository inside implementation subtrees
 // stays hidden, and lifecycle file names are re-included by name at any depth.
 // The implementation-folder re-includes are scoped to the exact depths of grp,
-// epic and direct-owner leaf implementation folders, and the trailing re-hide
-// drops the one noise shape those re-includes expose: an implementation folder
-// nested inside a grp leaf's implementation folder at depth five. Noise deeper
-// inside epic or direct implementation folders is never re-included, so no
-// re-hide is needed there, and the re-hide must stop at depth five because a
-// leaf may itself be named implementation.
+// epic and direct-owner leaf implementation folders. A folder named
+// implementation directly inside a grp leaf's implementation folder is
+// re-included at depth five along with them, because a leaf may itself be
+// named implementation and tracking its report outranks hiding a nested repo
+// there; git then stages such a nested repo with its embedded warning.
 export const ALLOWLIST_BEGIN: string = '# >>> akrogon-issues >>>';
 export const ALLOWLIST_END: string = '# <<< akrogon-issues <<<';
 
@@ -45,7 +44,6 @@ export const ALLOWLIST_PATTERNS: readonly string[] = [
   '!/issues/*/*/*/implementation/',
   '!/issues/*/*/*/*/implementation/',
   '!/issues/chart/*/direct/*/*/implementation/',
-  '/issues/*/*/*/implementation/implementation/',
   '!/issues/chart/*/CHART.md',
   '!/issues/chart/*/INTAKE.md',
   '!/issues/chart/*/seats.yaml',

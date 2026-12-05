@@ -45,7 +45,6 @@ herdr-app/**/jsconfig.json
 !/issues/*/*/*/implementation/
 !/issues/*/*/*/*/implementation/
 !/issues/chart/*/direct/*/*/implementation/
-/issues/*/*/*/implementation/implementation/
 !/issues/chart/*/CHART.md
 !/issues/chart/*/INTAKE.md
 !/issues/chart/*/seats.yaml
