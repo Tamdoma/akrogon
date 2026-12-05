@@ -1197,69 +1197,48 @@ function expectNoSpawn(f: Fixture, leafPath: string, result: Result): void {
     expect(readdirSync(folder).every((name) => !name.startsWith('check-') && !name.startsWith('capture-'))).toBe(true);
 }
 
-test('run-check refuses a bun test argv whose path arguments bun would skip, before spawning', async () => {
+const bunRefusalCases: { name: string; argv: string[]; refused: string[] }[] = [
+  {
+    name: 'bare existing path',
+    argv: ['bun', 'test', './a.test.ts', 'dir/b.test.ts'],
+    refused: ['dir/b.test.ts', './dir/b.test.ts'],
+  },
+  {
+    name: 'missing prefixed path',
+    argv: ['bun', 'test', './a.test.ts', './dir/missing.test.ts'],
+    refused: ['./dir/missing.test.ts'],
+  },
+  {
+    name: 'path after optional-value flag',
+    argv: ['bun', 'test', '--parallel', 'dir/b.test.ts'],
+    refused: ['dir/b.test.ts'],
+  },
+  {
+    name: 'multiple refused paths',
+    argv: ['bun', 'test', 'a.test.ts', './dir/missing.test.ts'],
+    refused: ['./a.test.ts', './dir/missing.test.ts'],
+  },
+  {
+    name: 'bare test filename',
+    argv: ['bun', 'test', 'a.test.ts'],
+    refused: ['./a.test.ts'],
+  },
+  {
+    name: 'absolute bun and parent path',
+    argv: ['/usr/bin/bun', 'test', '../a.test.ts'],
+    refused: ['../a.test.ts'],
+  },
+];
+
+test.each(bunRefusalCases)('run-check refuses a bun test argv: $name, before spawning', async ({ argv, refused }) => {
   const f: Fixture = await fixture();
   try {
     const { leafPath, worktree } = await bunTestWorktree(f, 'bun-refusal');
-    // A bare existing path beside a ./ one: bun silently drops it; the refusal
-    // names it with its ./ form.
-    const bare: Result = await cli(
-      f,
-      ['run-check', '--', 'bun', 'test', './a.test.ts', 'dir/b.test.ts'],
-      worktree,
-      baseEnv(f),
-    );
-    expect(bare.code).toBe(1);
-    expect(bare.stderr).toContain('dir/b.test.ts');
-    expect(bare.stderr).toContain('./dir/b.test.ts');
-    expect(bare.stderr).toContain('--flag=value');
-    expectNoSpawn(f, leafPath, bare);
-    // A ./ path that names nothing is refused even beside one that exists.
-    const missing: Result = await cli(
-      f,
-      ['run-check', '--', 'bun', 'test', './a.test.ts', './dir/missing.test.ts'],
-      worktree,
-      baseEnv(f),
-    );
-    expect(missing.code).toBe(1);
-    expect(missing.stderr).toContain('./dir/missing.test.ts');
-    expectNoSpawn(f, leafPath, missing);
-    // An optional-value flag cannot hide the positional after it.
-    const parallel: Result = await cli(
-      f,
-      ['run-check', '--', 'bun', 'test', '--parallel', 'dir/b.test.ts'],
-      worktree,
-      baseEnv(f),
-    );
-    expect(parallel.code).toBe(1);
-    expect(parallel.stderr).toContain('dir/b.test.ts');
-    expectNoSpawn(f, leafPath, parallel);
-    // Every violating argument is named in one refusal.
-    const both: Result = await cli(
-      f,
-      ['run-check', '--', 'bun', 'test', 'a.test.ts', './dir/missing.test.ts'],
-      worktree,
-      baseEnv(f),
-    );
-    expect(both.code).toBe(1);
-    expect(both.stderr).toContain('./a.test.ts');
-    expect(both.stderr).toContain('./dir/missing.test.ts');
-    expectNoSpawn(f, leafPath, both);
-    // A bare filename in test-file name form is path-looking without any slash.
-    const bareFile: Result = await cli(f, ['run-check', '--', 'bun', 'test', 'a.test.ts'], worktree, baseEnv(f));
-    expect(bareFile.code).toBe(1);
-    expect(bareFile.stderr).toContain('./a.test.ts');
-    expectNoSpawn(f, leafPath, bareFile);
-    // argv[0] ending in /bun is the same command; ../ is not an admitted prefix.
-    const absoluteBun: Result = await cli(
-      f,
-      ['run-check', '--', '/usr/bin/bun', 'test', '../a.test.ts'],
-      worktree,
-      baseEnv(f),
-    );
-    expect(absoluteBun.code).toBe(1);
-    expect(absoluteBun.stderr).toContain('../a.test.ts');
-    expectNoSpawn(f, leafPath, absoluteBun);
+    const result: Result = await cli(f, ['run-check', '--', ...argv], worktree, baseEnv(f));
+    expect(result.code).toBe(1);
+    for (const token of refused) expect(result.stderr).toContain(token);
+    expect(result.stderr).toContain('--flag=value');
+    expectNoSpawn(f, leafPath, result);
   } finally {
     f.clean();
   }
