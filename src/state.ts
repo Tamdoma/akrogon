@@ -134,6 +134,7 @@ export const stateSchema = z
     blocked_notified: z.object({ A: z.string().optional(), B: z.string().optional() }).default({}),
     attempts: counts.prefault({}),
     lost: counts.prefault({}),
+    errored: counts.prefault({}),
     done: z.array(slotSchema).default([]),
     fix_rounds: z.number().int().nonnegative().default(0),
     verdict: z.object({ A: verdictSchema.optional(), B: verdictSchema.optional() }).default({}),

@@ -821,6 +821,16 @@ async function dispatchSlot(
     }
   };
   const seat: Seen | undefined = known === undefined ? undefined : await lookup(known.address);
+  // Ends the recorded seat's terminal and starts a fresh one with the phase prompt.
+  const restart = async (address: string): Promise<void> => {
+    await end(place.session, address);
+    await clearBlockedNotices(repo, leaf.path, readState(leaf.path), slot);
+    await prepare();
+    const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
+    if (started.outcome === 'failed')
+      throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
+    await timing(started.outcome === 'confirmed' ? 'delivered' : 'failed', started.seat.address);
+  };
   if (seat === undefined || seat.state === 'finished' || recoveredShellSeat(seat)) {
     const recordedPrompt = ref === undefined ? undefined : recorded.prompted[slot];
     const silentEnd: boolean =
@@ -850,14 +860,7 @@ async function dispatchSlot(
         });
         return;
       }
-      const address: string = seat.address;
-      await end(place.session, address);
-      await clearBlockedNotices(repo, leaf.path, readState(leaf.path), slot);
-      await prepare();
-      const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
-      if (started.outcome === 'failed')
-        throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
-      await timing(started.outcome === 'confirmed' ? 'delivered' : 'failed', started.seat.address);
+      await restart(seat.address);
       return;
     }
     if (ref !== undefined) {
@@ -900,6 +903,36 @@ async function dispatchSlot(
     if (started.outcome === 'failed')
       throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
     await timing(started.outcome === 'confirmed' ? 'delivered' : 'failed', started.seat.address);
+    return;
+  }
+  // A reviewer hc reports in `error` (a provider block refusing every turn) is replaced once per
+  // phase visit, charging neither a loss nor an attempt; a second error stops the leaf. B works only
+  // in check.review and check.repair, so the slot alone scopes it to those phases.
+  if (slot === 'B' && seat.status?.state === 'error') {
+    if (liveRuns().some((record) => record.repo === repo.name && record.leaf === leaf.state.slug)) return;
+    const now: State = readState(leaf.path);
+    if (now.errored.B >= 1) {
+      await commitMove(repo, { path: leaf.path, state: now }, now, 'failed', slot, {
+        cause: 'attempts',
+        phase: now.phase,
+        slot,
+        // hc keeps no kind or msg for `error`, so the harness's own error text is read off its screen.
+        reason: `seat B reported hc error twice in ${now.phase}; its screen ends:\n${(
+          await screen(place.session, seat.address)
+        )
+          .split('\n')
+          .filter((line: string) => line.trim() !== '')
+          .slice(-10)
+          .join('\n')}`,
+      });
+      return;
+    }
+    saveState(leaf.path, {
+      ...now,
+      errored: { ...now.errored, B: now.errored.B + 1 },
+      prompted: { ...now.prompted, B: undefined },
+    });
+    await restart(seat.address);
     return;
   }
   const { state } = await observeBusy(repo, leaf.path, recorded, slot, seat, Date.now());
