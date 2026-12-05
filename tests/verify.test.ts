@@ -3635,6 +3635,8 @@ test('rescue filing: a merge pass rescuing named tests files one seed each and s
     const env: NodeJS.ProcessEnv = rescueEnv(f);
     const first: Result = await cli(f, ['verify', '--attempt', 'att-rescue'], worktree, env);
     expect(first.code).toBe(0);
+    expect(first.stdout + first.stderr).not.toContain('killed past');
+    expect(first.stdout + first.stderr).not.toMatch(/filer exited/);
     const creates: { title: string; body: string; repo: string }[] = createsOf(f, gh.store);
     expect(creates.map((create) => create.title).sort()).toEqual([
       'Test rescued by rerun: alpha',
@@ -3728,7 +3730,7 @@ test('rescue filing: a failing gh never changes the pass verdict and prints the 
     const env: NodeJS.ProcessEnv = rescueEnv(f);
     const green: Result = await cli(f, ['verify', '--attempt', 'att-rescue-fail'], worktree, env);
     expect(green.code).toBe(0);
-    expect(green.stdout + green.stderr).toMatch(/rescue/);
+    expect(green.stderr).toMatch(/verify rescue/);
     expect(createsOf(f, gh.store)).toHaveLength(0);
 
     rescueConfig(f, 'echo "(fail) alpha"\nexit 7');
@@ -3736,6 +3738,20 @@ test('rescue filing: a failing gh never changes the pass verdict and prints the 
     const red: Result = await cli(f, ['verify', '--attempt', 'att-rescue-fail'], worktree, env);
     expect(red.code).toBe(1);
     expect(createsOf(f, gh.store)).toHaveLength(0);
+
+    writeGhStore(gh.store, (draft) => {
+      draft.config.listCode = 0;
+      draft.config.createCode = 1;
+    });
+    rescueConfig(f, 'exit 0');
+    await commitIn(worktree, 'create-fail.ts');
+    const createFail: Result = await cli(f, ['verify', '--attempt', 'att-rescue-fail'], worktree, env);
+    expect(createFail.code).toBe(0);
+    expect(createFail.stderr).toMatch(/verify rescue: filing failed/);
+    expect(createFail.stderr).toMatch(/filer exited/);
+    expect(createFail.stdout + createFail.stderr).not.toContain('killed past');
+    expect(createsOf(f, gh.store)).toHaveLength(0);
+    expect(listsOf(f, gh.store).length).toBeGreaterThan(0);
   } finally {
     f.clean();
   }
@@ -3755,14 +3771,14 @@ test('rescue filing: a hanging gh and a held seeds lock are killed past the boun
     const env: NodeJS.ProcessEnv = rescueEnv(f, { AKROGON_RESCUE_DEADLINE_MS: '1500' });
     const hung: Result = await cli(f, ['verify', '--attempt', 'att-rescue-hang'], worktree, env, WAIT_MS);
     expect(hung.code).toBe(0);
-    expect(hung.stdout + hung.stderr).toMatch(/rescue/);
+    expect(hung.stderr).toMatch(/killed past/);
     expect(createsOf(f, gh.store)).toHaveLength(0);
 
     rescueConfig(f, 'echo "(fail) alpha"\nexit 7');
     await commitIn(worktree, 'hung-red.ts');
     const hungRed: Result = await cli(f, ['verify', '--attempt', 'att-rescue-hang'], worktree, env, WAIT_MS);
     expect(hungRed.code).toBe(1);
-    expect(hungRed.stdout + hungRed.stderr).toMatch(/rescue/);
+    expect(hungRed.stderr).toMatch(/killed past/);
     expect(createsOf(f, gh.store)).toHaveLength(0);
 
     writeGhStore(gh.store, (draft) => {
@@ -3786,14 +3802,14 @@ test('rescue filing: a hanging gh and a held seeds lock are killed past the boun
       await commitIn(worktree, 'locked-green.ts');
       const lockedGreen: Result = await cli(f, ['verify', '--attempt', 'att-rescue-hang'], worktree, env, WAIT_MS);
       expect(lockedGreen.code).toBe(0);
-      expect(lockedGreen.stdout + lockedGreen.stderr).toMatch(/rescue/);
+      expect(lockedGreen.stderr).toMatch(/killed past/);
       expect(createsOf(f, gh.store)).toHaveLength(0);
 
       rescueConfig(f, 'echo "(fail) alpha"\nexit 7');
       await commitIn(worktree, 'red.ts');
       const red: Result = await cli(f, ['verify', '--attempt', 'att-rescue-hang'], worktree, env, WAIT_MS);
       expect(red.code).toBe(1);
-      expect(red.stdout + red.stderr).toMatch(/rescue/);
+      expect(red.stderr).toMatch(/killed past/);
       expect(createsOf(f, gh.store)).toHaveLength(0);
     } finally {
       held.stdin.end();
@@ -3825,6 +3841,13 @@ test('rescue filing: issues_repo wins over origin, an invalid file files nothing
     const invalid: Result = await cli(f, ['verify', '--attempt', 'att-rescue-dest'], worktree, env);
     expect(invalid.code).toBe(0);
     expect(invalid.stdout + invalid.stderr).toMatch(/akrogon\.yaml/);
+    expect(createsOf(f, gh.store)).toHaveLength(2);
+
+    writeFileSync(resolve(f.root, 'akrogon.yaml'), 'issues_repo: acme/first\n"issues_repo": acme/second\n');
+    await commitIn(worktree, 'quoted-duplicate.ts');
+    const quoted: Result = await cli(f, ['verify', '--attempt', 'att-rescue-dest'], worktree, env);
+    expect(quoted.code).toBe(0);
+    expect(quoted.stdout + quoted.stderr).toMatch(/akrogon\.yaml/);
     expect(createsOf(f, gh.store)).toHaveLength(2);
 
     rmSync(resolve(f.root, 'akrogon.yaml'));
