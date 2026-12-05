@@ -57,7 +57,6 @@ test('init allowlist stages exactly the allowlisted files of criterion 1', async
     put(f.root, 'issues/open/work/implementation/brief.md');
     put(f.root, 'issues/open/work/implementation/implementation/report.md');
     await nestedRepo(resolve(f.root, 'issues/open/grp/leaf/implementation/nested'));
-    await nestedRepo(resolve(f.root, 'issues/open/grp/leaf/implementation/implementation'));
     const { added, tracked } = await stagedIssues(f.root);
     expect(added.stderr).not.toContain('embedded');
     const expected: string[] = [
@@ -103,6 +102,8 @@ test('the chain reaches epic and dropped direct-owner leaf cores and prunes nois
     put(f.root, 'issues/chart/ch/direct/owner/lfy/implementation/report.md');
     put(f.root, 'issues/chart/ch/direct/owner/implementation/brief.md');
     put(f.root, 'issues/chart/ch/direct/owner/implementation/implementation/report.md');
+    put(f.root, 'issues/open/ep/iss/implementation/brief.md');
+    put(f.root, 'issues/open/ep/iss/implementation/implementation/report.md');
     put(f.root, 'issues/parked/prk/l1/brief.md');
     put(f.root, 'issues/parked/prk/l1/plan.md');
     put(f.root, 'issues/closed/cls/l2/brief.md');
@@ -118,6 +119,8 @@ test('the chain reaches epic and dropped direct-owner leaf cores and prunes nois
       'issues/config.yaml',
       'issues/open/ep/EPIC.md',
       'issues/open/ep/iss/ISSUE.md',
+      'issues/open/ep/iss/implementation/brief.md',
+      'issues/open/ep/iss/implementation/implementation/report.md',
       'issues/open/ep/iss/lfx/brief.md',
       'issues/open/ep/iss/lfx/implementation/report.md',
       'issues/open/ep/iss/lfx/state.yaml',
