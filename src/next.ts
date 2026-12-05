@@ -898,6 +898,43 @@ async function dispatchSlot(
       throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
     await timing(started.outcome === 'confirmed' ? 'delivered' : 'failed', started.seat.address);
   };
+  // Sends the phase prompt to A or B at `address`. `reset` marks the implement prompt that follows a reset:
+  // its row names the post-reset session and then the mark goes.
+  const deliver = async (address: string, reset?: { retired: string | null; pi: boolean }): Promise<void> => {
+    await prepare();
+    const reply: { started: boolean | null; status: string | null; turn: number } = await send(
+      place.session,
+      address,
+      prompt,
+    );
+    const base: State = readState(leaf.path);
+    saveState(
+      leaf.path,
+      reply.started === true
+        ? {
+            ...base,
+            prompted: { ...base.prompted, [slot]: { turn: reply.turn, address } },
+            delivery_error: { ...base.delivery_error, [slot]: undefined },
+          }
+        : {
+            ...base,
+            delivery_error: {
+              ...base.delivery_error,
+              [slot]: {
+                code: 'not_started',
+                address,
+                turn: reply.turn,
+                status: reply.status,
+                screen: await screen(place.session, address),
+                at: new Date().toISOString(),
+              },
+            },
+          },
+    );
+    const outcome: 'delivered' | 'failed' = reply.started === true ? 'delivered' : 'failed';
+    if (reset === undefined) await timing(outcome, address);
+    else await finish(address, reset.retired, reset.pi, outcome);
+  };
   // Slot A's reset mark applies to the terminal it names. A fallback mark may already have launched A's
   // replacement, which then holds the seat record; any other mark naming another terminal is dropped.
   const recordedMark: Reset | undefined = slot === 'A' && recorded.phase === 'implement' ? recorded.reset : undefined;
@@ -939,10 +976,12 @@ async function dispatchSlot(
               ? proof
               : { turn: 0, address: launched.address },
         },
-        reset: delivered ? now.reset : undefined,
       });
-      if (delivered) await finish(launched.address, retired, false, 'delivered');
-      return;
+      if (delivered) return finish(launched.address, retired, false, 'delivered');
+      // An agy A still starting gets its first task on a later pass; an idle one gets it now.
+      const status: string | null = launched.status?.state ?? null;
+      if (status !== 'idle' && status !== 'done') return;
+      return deliver(launched.address, { retired, pi: false });
     }
     if (old !== undefined) await end(place.session, old.address);
     await clearBlockedNotices(repo, leaf.path, readState(leaf.path), slot);
@@ -1089,48 +1128,11 @@ async function dispatchSlot(
     }
   }
   if (status !== 'idle' && status !== 'done') return;
-  // `reset` marks the implement prompt that follows a confirmed reset: its save drops the mark and its row
-  // names the post-reset session.
-  const deliver = async (reset?: { retired: string | null; pi: boolean }): Promise<void> => {
-    await prepare();
-    const reply: { started: boolean | null; status: string | null; turn: number } = await send(
-      place.session,
-      seat.address,
-      prompt,
-    );
-    const base: State = readState(leaf.path);
-    saveState(
-      leaf.path,
-      reply.started === true
-        ? {
-            ...base,
-            prompted: { ...base.prompted, [slot]: { turn: reply.turn, address: seat.address } },
-            delivery_error: { ...base.delivery_error, [slot]: undefined },
-          }
-        : {
-            ...base,
-            delivery_error: {
-              ...base.delivery_error,
-              [slot]: {
-                code: 'not_started',
-                address: seat.address,
-                turn: reply.turn,
-                status: reply.status,
-                screen: await screen(place.session, seat.address),
-                at: new Date().toISOString(),
-              },
-            },
-          },
-    );
-    const outcome: 'delivered' | 'failed' = reply.started === true ? 'delivered' : 'failed';
-    if (reset === undefined) await timing(outcome, seat.address);
-    else await finish(seat.address, reset.retired, reset.pi, outcome);
-  };
   if (mark !== undefined) {
     const kind: string = seats(global, repo, leaf.path).a.harness;
     if (mark.stage === 'keys') return reopen(mark);
     // A confirmed reset whose prompt has not gone in yet.
-    if (mark.stage === 'confirmed') return deliver({ retired: mark.retired, pi });
+    if (mark.stage === 'confirmed') return deliver(seat.address, { retired: mark.retired, pi });
     // Reset in place (plan D3, D4): keys, never a send, then the harness's proof of a fresh session.
     const word: string | null = kind === 'claude' || kind === 'agy' ? 'clear' : kind === 'pi' ? 'new' : null;
     const retired: string | null = await transcriptFor({ session: place.session, address: seat.address });
@@ -1145,7 +1147,7 @@ async function dispatchSlot(
     });
     if (fresh === null) return reopen({ ...mark, stage: 'keys', retired });
     markAs({ ...mark, stage: 'confirmed', retired, turn: (await terminal(place.session, seat.address)).turn });
-    return deliver({ retired, pi: kind === 'pi' });
+    return deliver(seat.address, { retired, pi: kind === 'pi' });
   }
   const recordedError: DeliveryError | undefined = state.delivery_error[slot];
   const error: SeatDeliveryError | undefined =
@@ -1168,7 +1170,7 @@ async function dispatchSlot(
       prompted: { ...state.prompted, [slot]: prompted },
       delivery_error: { ...state.delivery_error, [slot]: undefined },
     });
-  if (prompted === undefined) return deliver();
+  if (prompted === undefined) return deliver(seat.address);
   if (prompted.turn >= seat.turn) return;
   // A prompted turn ended without a report: while the leaf's own run-check is live or waiting it
   // may be mid-report, so the end counts and redelivers only once the record is gone.
@@ -1181,7 +1183,7 @@ async function dispatchSlot(
     lost: { ...countedState.lost, [slot]: 0 },
   };
   saveState(leaf.path, counted);
-  if (counted.attempts[slot] < 3) return deliver();
+  if (counted.attempts[slot] < 3) return deliver(seat.address);
   await commitMove(repo, { path: leaf.path, state: counted }, counted, 'failed', slot, {
     cause: 'attempts',
     phase: counted.phase,
