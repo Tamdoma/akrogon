@@ -19,6 +19,7 @@ import {
   helpText,
   optionsFor,
   verbFlags,
+  SCOREBOARD_USAGE,
   STOP_USAGE,
   TIMING_USAGE,
   FLAKY_USAGE,
@@ -96,7 +97,7 @@ if (verb === 'flaky') {
   if (parsed) flakySince = since;
 }
 
-if (verb !== 'timing') await migrateStateHome();
+if (verb !== 'timing' && verb !== 'scoreboard') await migrateStateHome();
 
 switch (verb) {
   case 'config':
@@ -366,6 +367,32 @@ switch (verb) {
   case 'flaky':
     await (await import('./flaky')).flakyCommand(process.cwd(), flakySince);
     break;
+  case 'scoreboard': {
+    z.tuple([]).parse(positionals);
+    if (values.since === undefined) {
+      console.error(SCOREBOARD_USAGE);
+      process.exit(1);
+    }
+    let since: string;
+    let until: string | undefined;
+    try {
+      since = z.iso.date().parse(values.since);
+      until = values.until === undefined ? undefined : z.iso.date().parse(values.until);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        console.error(SCOREBOARD_USAGE);
+        process.exit(1);
+      }
+      throw error;
+    }
+    if (until !== undefined && until < since) {
+      console.error(SCOREBOARD_USAGE);
+      process.exit(1);
+    }
+    await migrateStateHome();
+    await (await import('./scoreboard')).scoreboardCommand(process.cwd(), since, until);
+    break;
+  }
   case 'prune': {
     const [name]: [string] = z.tuple([z.string()]).parse(positionals);
     await (await import('./prune')).pruneCommand(name, values.apply === true, values.paths === true);

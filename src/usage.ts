@@ -45,6 +45,7 @@ export const VERB_OPTIONS: Record<string, Record<string, FlagSpec>> = {
     until: { type: 'string' },
   },
   flaky: { since: { type: 'string' } },
+  scoreboard: { since: { type: 'string' }, until: { type: 'string' } },
   prune: { apply: { type: 'boolean' }, paths: { type: 'boolean' } },
   log: {},
   'run-check': {
@@ -71,6 +72,7 @@ export const FLAKY_USAGE: string = 'Usage: akrogon flaky [--since <YYYY-MM-DD>]'
 export const GUARD_USAGE: string = 'Usage: akrogon guard <ancestors|own-modules>';
 export const RUN_CHECK_USAGE: string =
   'Usage: akrogon run-check [--name <n>] [--leaf <path>] [--holder <dir>] -- <argv>...';
+export const SCOREBOARD_USAGE: string = 'Usage: akrogon scoreboard --since <YYYY-MM-DD> [--until <YYYY-MM-DD>]';
 
 export const USAGE_LINES: Record<string, string> = {
   stop: STOP_USAGE,
@@ -78,6 +80,7 @@ export const USAGE_LINES: Record<string, string> = {
   flaky: FLAKY_USAGE,
   guard: GUARD_USAGE,
   'run-check': RUN_CHECK_USAGE,
+  scoreboard: SCOREBOARD_USAGE,
 };
 
 export function optionsFor(verb: string): Record<string, FlagSpec> {
