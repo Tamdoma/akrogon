@@ -1085,7 +1085,7 @@ for (const [name, content] of Object.entries(malformedIndexes)) {
   });
 }
 
-test('unpacked folders are listed with their pack command and open .closing names next', async () => {
+test('closing markers are listed and logs report nothing', async () => {
   const f: Fixture = await fixture();
   try {
     register(f, { [f.repo]: f.root });
@@ -1113,33 +1113,24 @@ test('unpacked folders are listed with their pack command and open .closing name
 
     const listed: Result = await cli(f, ['status']);
     expect(listed.code).toBe(0);
-    const unpacked: string[] = listed.stdout.split('\n').filter((line) => line.startsWith('Unpacked: '));
-    expect(unpacked.length).toBe(5);
-    expect(unpacked.some((line) => line.includes('issues/closed/finished') && line.includes('pack'))).toBe(true);
-    expect(unpacked.some((line) => line.includes('issues/closed/moved') && line.includes('pack'))).toBe(true);
-    expect(unpacked.some((line) => line.includes('issues/chart/ended') && line.includes('pack'))).toBe(true);
-    expect(unpacked.some((line) => line.includes('issues/chart/halted') && line.includes('pack'))).toBe(true);
+    const lines: string[] = listed.stdout.split('\n');
+    expect(lines.some((line) => line.startsWith('Unpacked: '))).toBe(false);
+    const closing: string[] = lines.filter((line) => line.startsWith('Closing: '));
+    expect(closing.some((line) => line.includes('issues/closed/moved') && !line.includes('pack'))).toBe(true);
+    expect(closing.some((line) => line.includes('issues/chart/halted') && !line.includes('pack'))).toBe(true);
     expect(
-      listed.stdout
-        .split('\n')
-        .some(
-          (line) =>
-            line.startsWith('Unpacked: ') &&
-            line.includes('issues/open/issue') &&
-            line.includes('next') &&
-            line.includes('done-leaf'),
-        ),
+      lines.some(
+        (line) =>
+          line.startsWith('Closing: ') &&
+          line.includes('issues/open/issue') &&
+          line.includes('akrogon next') &&
+          line.includes('done-leaf'),
+      ),
     ).toBe(true);
-    expect(unpacked.some((line) => line.includes('issues/chart/live'))).toBe(false);
-    expect(unpacked.some((line) => line.includes('issues/open/') && line.includes('calm'))).toBe(false);
-
-    expect((await cli(f, ['pack', 'issues/closed/finished', 'issues/chart/ended'])).code).toBe(0);
-    const after: Result = await cli(f, ['status']);
-    const remaining: string[] = after.stdout.split('\n').filter((line) => line.startsWith('Unpacked: '));
-    expect(remaining.some((line) => line.includes('finished'))).toBe(false);
-    expect(remaining.some((line) => line.includes('ended'))).toBe(false);
-    expect(remaining.some((line) => line.includes('moved'))).toBe(true);
-    expect(remaining.some((line) => line.includes('halted'))).toBe(true);
+    expect(closing.some((line) => line.includes('issues/closed/finished'))).toBe(false);
+    expect(closing.some((line) => line.includes('issues/chart/ended'))).toBe(false);
+    expect(closing.some((line) => line.includes('issues/chart/live'))).toBe(false);
+    expect(closing.some((line) => line.includes('issues/open/') && line.includes('calm'))).toBe(false);
   } finally {
     f.clean();
   }

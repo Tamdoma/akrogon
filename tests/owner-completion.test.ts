@@ -45,17 +45,6 @@ function findLogs(root: string): string[] {
     .filter((path) => lstatSync(path).isFile());
 }
 
-async function archiveMembers(archive: string): Promise<Map<string, Buffer> | null> {
-  try {
-    const files: Map<string, File> = await new Bun.Archive(Bun.zstdDecompressSync(readFileSync(archive))).files();
-    const out = new Map<string, Buffer>();
-    for (const [name, file] of files) out.set(name, Buffer.from(await file.arrayBuffer()));
-    return out;
-  } catch {
-    return null;
-  }
-}
-
 const shims: WeakMap<Fixture, NodeJS.ProcessEnv> = new WeakMap();
 function shimEnv(f: Fixture): NodeJS.ProcessEnv {
   let env: NodeJS.ProcessEnv | undefined = shims.get(f);
@@ -107,42 +96,57 @@ test('run-check accepts an open owner with a closed namesake', async () => {
   }
 });
 
-test('nested run-check refuses packing an outer capture owner and retains both runs output', async () => {
+test('completion keeps only md, yaml, tracked files and .lock, removing nested repos and symlinks whole', async () => {
   const f: Fixture = await fixture();
   try {
-    yaml(resolve(f.root, 'issues/config.yaml'), {
-      pass_env: ['AKROGON_LEAF_TEMP_ROOT'],
-      checks: {},
-      grounding: 'none',
-    });
-    const outer: string = resolve(f.root, 'issues/chart/outer/direct');
-    const inner: string = resolve(f.root, 'issues/chart/inner/direct');
-    mkdirSync(outer, { recursive: true });
-    mkdirSync(inner, { recursive: true });
-    const result = await cli(
-      f,
-      [
-        'run-check',
-        '--holder',
-        outer,
-        '--name',
-        'outer',
-        '--',
-        'sh',
-        '-c',
-        `echo outer-output; exec akrogon run-check --holder ${quote(inner)} --name inner -- sh -c 'echo inner-output; timeout --kill-after=1s 2s akrogon pack issues/chart/outer'`,
-      ],
-      f.root,
-      { ...shimEnv(f), AKROGON_LEAF_TEMP_ROOT: leafTempRoot(f) },
+    const dir: string = leaf(f, 'done', 'merge', holding(f), 'issue');
+    const owner: string = resolve(f.root, 'issues/open/issue');
+    writeLog(resolve(dir, 'implementation/check-a-1.log'), 'alpha\n');
+    writeLog(resolve(dir, 'implementation/nested/.deep/check-b-1.log'), Buffer.from([0, 13, 255]));
+    writeFileSync(resolve(dir, 'implementation/report.md'), 'the screenshot showed the board green\n');
+    writeFileSync(resolve(dir, 'implementation/shot.png'), Buffer.from([137, 80, 78, 71]));
+    writeFileSync(resolve(dir, 'implementation/bundle.zip'), Buffer.from([80, 75, 3, 4]));
+    writeFileSync(resolve(owner, 'notes.txt'), 'notes\n');
+    writeFileSync(resolve(owner, 'notes.yaml'), 'k: v\n');
+    writeFileSync(resolve(dir, 'plan.md'), '# plan\n');
+    const archiveBytes: Uint8Array = Bun.zstdCompressSync(
+      await new Bun.Archive({ 'done/implementation/old.log': 'old\n' }).bytes(),
+      { level: 19 },
     );
-    expect(result.code).toBe(1);
-    const run: RegExpMatchArray | null = result.stderr.match(/^run ([0-9a-f-]{36})/);
-    expect(run).not.toBeNull();
-    expect(result.stderr).toContain(`inside run-check run ${run![1]}`);
-    expect(existsSync(resolve(outer, '../.closing'))).toBe(false);
-    expect(existsSync(resolve(outer, 'evidence.tar.zst'))).toBe(false);
-    expect(readFileSync(findLogs(outer)[0], 'utf8')).toContain('outer-output');
-    expect(readFileSync(findLogs(inner)[0], 'utf8')).toContain('inner-output');
+    writeFileSync(resolve(owner, 'evidence.tar.zst'), archiveBytes);
+    writeFileSync(resolve(dir, 'tracked.dat'), Buffer.from([1, 2, 3]));
+    await command(['git', 'add', 'issues/open/issue/evidence.tar.zst', 'issues/open/issue/done/tracked.dat'], f.root);
+    const scratch: string = resolve(owner, 'scratch');
+    mkdirSync(scratch, { recursive: true });
+    await command(['git', 'init', '-b', 'main', scratch]);
+    writeFileSync(resolve(scratch, 'notes.md'), 'inside the nested repo\n');
+    const workcopy: string = resolve(owner, 'workcopy');
+    mkdirSync(workcopy, { recursive: true });
+    writeFileSync(resolve(workcopy, '.git'), 'gitdir: /elsewhere\n');
+    writeFileSync(resolve(workcopy, 'notes.md'), 'inside the workcopy\n');
+    writeFileSync(resolve(f.root, 'outside.png'), 'outside-bytes\n');
+    symlinkSync(resolve(f.root, 'outside.png'), resolve(dir, 'linked.png'));
+    const result = await cli(f, ['phase', 'done', 'merged']);
+    expect(result.code, result.stderr).toBe(0);
+    const closed: string = resolve(f.root, 'issues/closed/issue');
+    expect(existsSync(resolve(closed, 'done/implementation/shot.png'))).toBe(false);
+    expect(existsSync(resolve(closed, 'done/implementation/bundle.zip'))).toBe(false);
+    expect(existsSync(resolve(closed, 'done/implementation/check-a-1.log'))).toBe(false);
+    expect(existsSync(resolve(closed, 'done/implementation/nested/.deep/check-b-1.log'))).toBe(false);
+    expect(existsSync(resolve(closed, 'notes.txt'))).toBe(false);
+    expect(existsSync(resolve(closed, 'done/implementation/report.md'))).toBe(true);
+    expect(existsSync(resolve(closed, 'notes.yaml'))).toBe(true);
+    expect(existsSync(resolve(closed, 'done/plan.md'))).toBe(true);
+    expect(existsSync(resolve(closed, 'done/state.yaml'))).toBe(true);
+    expect(existsSync(resolve(closed, 'done/tracked.dat'))).toBe(true);
+    expect(Buffer.compare(readFileSync(resolve(closed, 'evidence.tar.zst')), archiveBytes)).toBe(0);
+    expect(existsSync(resolve(closed, 'scratch'))).toBe(false);
+    expect(existsSync(resolve(closed, 'workcopy'))).toBe(false);
+    expect(existsSync(resolve(closed, 'done/linked.png'))).toBe(false);
+    expect(readFileSync(resolve(f.root, 'outside.png'), 'utf8')).toBe('outside-bytes\n');
+    expect(existsSync(resolve(closed, '.lock'))).toBe(true);
+    expect(existsSync(resolve(closed, '.closing'))).toBe(false);
+    expect(readState(resolve(closed, 'done')).phase).toBe('merged');
   } finally {
     f.clean();
   }
@@ -170,7 +174,6 @@ test('run-check refuses owner-root holders before running, and same-owner comple
       grounding: 'none',
     });
     await mergingLeaf(f, 'a-racer', 'racing');
-    writeLog(resolve(f.root, 'issues/closed/other/z-racer/implementation/pack-me.log'), 'pack me\n');
     const owner: string = resolve(f.root, 'issues/open/racing');
     const result = await cli(
       f,
@@ -183,25 +186,18 @@ test('run-check refuses owner-root holders before running, and same-owner comple
         '--',
         'sh',
         '-c',
-        'echo root-output; akrogon phase a-racer merged || echo SELF-REFUSED; akrogon pack issues/closed/other',
+        'echo root-output; akrogon phase a-racer merged || echo SELF-REFUSED',
       ],
       f.root,
       { ...shimEnv(f), AKROGON_LEAF_TEMP_ROOT: leafTempRoot(f) },
     );
     expect(result.code, result.stderr).toBe(0);
     expect(result.stderr).toMatch(/check root: 0 \S+\.log/);
-    // The enclosing run's own owner is refused fast and stays open; a pack of
-    // a different owner only waits on that owner's lock and succeeds.
+    // The enclosing run's own owner is refused fast and stays open.
     expect(result.stderr).toMatch(/inside run-check run [0-9a-f-]{36}/);
     expect(result.stdout).toContain('SELF-REFUSED');
-    expect(result.stdout).toContain('packed issues/closed/other');
     expect(existsSync(owner)).toBe(true);
     expect(existsSync(resolve(owner, '.closing'))).toBe(false);
-    const members: Map<string, Buffer> | null = await archiveMembers(
-      resolve(f.root, 'issues/closed/other/evidence.tar.zst'),
-    );
-    expect(members).not.toBeNull();
-    expect(members!.get('z-racer/implementation/pack-me.log')!.toString()).toBe('pack me\n');
     const keptLog: RegExpMatchArray | null = result.stderr.match(/check root: 0 (\S+\.log)/);
     expect(readFileSync(keptLog![1], 'utf8')).toContain('root-output');
     expect((await cli(f, ['next'])).code).toBe(0);
@@ -211,15 +207,12 @@ test('run-check refuses owner-root holders before running, and same-owner comple
   }
 });
 
-test('completion deletes every log and writes no archive', async () => {
+test('completion writes no archive and plain logs do not survive', async () => {
   const f: Fixture = await fixture();
   try {
     const packed: string = leaf(f, 'packed', 'merge', holding(f), 'issue');
     writeLog(resolve(packed, 'implementation/check-a-1.log'), 'alpha\n');
-    writeLog(resolve(packed, 'implementation/nested/.deep/check-b-1.log'), Buffer.from([0, 13, 255]));
-    writeLog(resolve(packed, 'notes.txt'), 'not a log\n');
     leaf(f, 'quiet', 'merge', holding(f), 'issue2');
-    writeFileSync(resolve(f.root, 'issues/open/issue2/notes.txt'), 'plain\n');
     expect((await cli(f, ['phase', 'packed', 'merged'])).code).toBe(0);
     expect((await cli(f, ['phase', 'quiet', 'merged'])).code).toBe(0);
     const closed: string = resolve(f.root, 'issues/closed/issue');
@@ -227,8 +220,6 @@ test('completion deletes every log and writes no archive', async () => {
     expect(findLogs(closed)).toEqual([]);
     const reread = await logBytes(f, resolve(f.root, 'issues/open/issue/packed/implementation/check-a-1.log'));
     expect(reread.code).not.toBe(0);
-    expect(readFileSync(resolve(closed, 'packed/notes.txt'), 'utf8')).toBe('not a log\n');
-    expect(readFileSync(resolve(f.root, 'issues/closed/issue2/notes.txt'), 'utf8')).toBe('plain\n');
     expect(readState(resolve(closed, 'packed')).phase).toBe('merged');
     const noLogs: string = resolve(f.root, 'issues/closed/issue2');
     expect(readdirSync(noLogs)).toContain('quiet');
@@ -238,7 +229,7 @@ test('completion deletes every log and writes no archive', async () => {
   }
 });
 
-test('a retried completion deletes the remaining plain logs and keeps an existing archive readable', async () => {
+test('a retried completion deletes the remaining plain logs and keeps a tracked archive readable', async () => {
   const f: Fixture = await fixture();
   try {
     const dir: string = leaf(f, 'union', 'merged', {}, 'issue');
@@ -247,6 +238,7 @@ test('a retried completion deletes the remaining plain logs and keeps an existin
     const bytes: Uint8Array = await new Bun.Archive({ [member]: 'old\n' }).bytes();
     const archiveBytes: Uint8Array = Bun.zstdCompressSync(bytes, { level: 19 });
     writeFileSync(resolve(owner, 'evidence.tar.zst'), archiveBytes);
+    await command(['git', 'add', 'issues/open/issue/evidence.tar.zst'], f.root);
     writeFileSync(resolve(owner, '.closing'), '');
     writeLog(resolve(dir, 'implementation/b.log'), 'new\n');
     expect((await cli(f, ['next'])).code).toBe(0);
@@ -257,49 +249,6 @@ test('a retried completion deletes the remaining plain logs and keeps an existin
     const second = await logBytes(f, resolve(f.root, 'issues/open/issue/union/implementation/b.log'));
     expect(first.bytes.toString()).toBe('old\n');
     expect(second.code).not.toBe(0);
-  } finally {
-    f.clean();
-  }
-});
-
-test('a symlinked log stops the completion and the owner stays open with its logs unchanged', async () => {
-  const f: Fixture = await fixture();
-  try {
-    const dir: string = leaf(f, 'linked', 'merge', holding(f), 'issue');
-    writeFileSync(resolve(f.root, 'elsewhere.log'), 'x\n');
-    writeLog(resolve(dir, 'implementation/ok.log'), 'ok\n');
-    symlinkSync(resolve(f.root, 'elsewhere.log'), resolve(dir, 'implementation/link.log'));
-    const result = await cli(f, ['phase', 'linked', 'merged']);
-    expect(result.code).not.toBe(0);
-    expect(result.stderr).toContain('link.log');
-    expect(existsSync(resolve(f.root, 'issues/closed/issue'))).toBe(false);
-    const open: string = resolve(f.root, 'issues/open/issue');
-    expect(logPaths(open)).toEqual(['linked/implementation/link.log', 'linked/implementation/ok.log']);
-    expect(readFileSync(resolve(open, 'linked/implementation/ok.log'), 'utf8')).toBe('ok\n');
-    expect(lstatSync(resolve(open, 'linked/implementation/link.log')).isSymbolicLink()).toBe(true);
-  } finally {
-    f.clean();
-  }
-});
-
-test('the .closing marker rides through the failed close and is absent after the move', async () => {
-  const f: Fixture = await fixture();
-  try {
-    const dir: string = leaf(f, 'marked', 'merge', holding(f), 'issue');
-    writeLog(resolve(dir, 'implementation/stub.log'), 'stub\n');
-    symlinkSync(resolve(dir, 'implementation/stub.log'), resolve(dir, '.bad.log'));
-    const owner: string = resolve(f.root, 'issues/open/issue');
-    const failed = await cli(f, ['phase', 'marked', 'merged']);
-    expect(failed.code).not.toBe(0);
-    expect(failed.stderr).toContain('.bad.log');
-    expect(existsSync(resolve(owner, '.closing'))).toBe(true);
-    rmSync(resolve(dir, '.bad.log'));
-    writeFileSync(resolve(dir, '.bad.log'), 'dotfile log\n');
-    expect((await cli(f, ['next'])).code).toBe(0);
-    const closed: string = resolve(f.root, 'issues/closed/issue');
-    expect(readdirSync(closed)).not.toContain('.closing');
-    expect(existsSync(resolve(closed, 'evidence.tar.zst'))).toBe(false);
-    expect(logPaths(closed)).toEqual([]);
   } finally {
     f.clean();
   }
@@ -339,32 +288,7 @@ test('run-check refuses closed and closing owners at start', async () => {
   }
 });
 
-test('a member byte conflict between the archive and a plain log stops the pack unchanged', async () => {
-  const f: Fixture = await fixture();
-  try {
-    const owner: string = resolve(f.root, 'issues/closed/issue');
-    const dir: string = resolve(owner, 'conflict');
-    mkdirSync(dir, { recursive: true });
-    const member: string = 'conflict/implementation/a.log';
-    const archiveBytes: Uint8Array = Bun.zstdCompressSync(await new Bun.Archive({ [member]: 'old\n' }).bytes(), {
-      level: 19,
-    });
-    writeFileSync(resolve(owner, 'evidence.tar.zst'), archiveBytes);
-    writeLog(resolve(dir, 'implementation/a.log'), 'different\n');
-    writeLog(resolve(dir, 'implementation/b.log'), 'other\n');
-    const result = await cli(f, ['pack', 'issues/closed/issue']);
-    expect(result.code).not.toBe(0);
-    expect(result.stderr).toContain(member);
-    expect(Buffer.compare(readFileSync(resolve(owner, 'evidence.tar.zst')), archiveBytes)).toBe(0);
-    expect(readFileSync(resolve(dir, 'implementation/a.log'), 'utf8')).toBe('different\n');
-    expect(readFileSync(resolve(dir, 'implementation/b.log'), 'utf8')).toBe('other\n');
-    expect(existsSync(resolve(owner, 'evidence.tar.zst.tmp'))).toBe(false);
-  } finally {
-    f.clean();
-  }
-});
-
-test('sync commits neither a stranded .closing nor a pack temp file but still commits other issue changes', async () => {
+test('sync commits neither a stranded .closing nor an archive temp file but still commits other issue changes', async () => {
   const f: Fixture = await fixture();
   try {
     leaf(f, 'stranded', 'implement', {}, 'issue');

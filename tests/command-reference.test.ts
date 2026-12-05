@@ -35,7 +35,6 @@ const contracts: Record<string, string> = {
   verify: '[--sha <rev>] [--attempt <id>] [--holder <dir>] [--known-red]',
   'verify-pass': '<dir>',
   'stop-run': '[<run-id>]',
-  pack: '<folder>...',
   guard: '<ancestors|own-modules>',
   rollback: '',
   notice: '--title <text> --body <text> [--attention]',

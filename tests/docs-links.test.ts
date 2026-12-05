@@ -285,16 +285,6 @@ test('seat texts and refs name every non-title red name', (): void => {
   expect(area, 'AREA.md states the script name').toContain('(script)');
 });
 
-test('chart-issues skill names akrogon pack at every end-marker site', (): void => {
-  const root: string = resolve(import.meta.dir, '..');
-  const content: string = readFileSync(join(root, 'skills/chart-issues/SKILL.md'), 'utf8');
-  const markers: string[] = ['Handed off', 'Closed', 'Held'];
-  for (const marker of markers) expect(content).toContain(marker);
-  // C6 is a doc contract: the pack command literal must stand at each of the
-  // three end-marker sites. Ordering and phrasing are judgment, not mechanics.
-  expect(content.match(/`akrogon pack <chart>`/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
-});
-
 test('files.md documents verify-runs timeouts, durations and attempt', (): void => {
   const files: string = readFileSync(resolve(import.meta.dir, '../docs/reference/files.md'), 'utf8');
   const row: string | undefined = files

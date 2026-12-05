@@ -45,7 +45,7 @@ const repoSchema = z.strictObject({
   error: z.string().nullable(),
   unreadable: z.array(z.strictObject({ path: z.string(), error: z.string() })),
   slow: z.strictObject({ leaf: z.string(), run: z.string(), ms: z.number(), normal_ms: z.number() }).nullable(),
-  unpacked: z.array(z.strictObject({ path: z.string(), command: z.string() })),
+  closing: z.array(z.strictObject({ path: z.string(), command: z.string().nullable() })),
   queue: z.array(z.strictObject({ slug: z.string(), place: z.number(), no_record: z.boolean() })),
   kept: z.array(z.strictObject({ path: z.string(), reason: z.string() })),
   charts: z.array(z.array(z.string())),
@@ -170,7 +170,7 @@ test('envelope carries every board alert fact', async () => {
     expect(leafOf(env, f.repo, 'needy').red).toBe(true);
     expect(repo.unreadable).toEqual([{ path: resolve(bad, 'state.yaml'), error: expect.any(String) }]);
     expect(repo.slow).toEqual({ leaf: 'firstleaf', run: 'first-run', ms: 600000, normal_ms: 300000 });
-    expect(repo.unpacked).toEqual([{ path: 'issues/closed/finished', command: 'akrogon pack issues/closed/finished' }]);
+    expect(repo.closing).toEqual([]);
     expect(env.deploy).toMatchObject({
       failed: true,
       attempted: 'abc123def4567890abc123def4567890abc123de',
@@ -182,6 +182,27 @@ test('envelope carries every board alert fact', async () => {
     expect(repoOf(env, 'other').unreadable).toHaveLength(1);
     // red = broken + needy + bad-leaf + other + deploy = 5
     expect(env.red).toBe(5);
+  } finally {
+    f.clean();
+  }
+});
+
+test('status --json reports closing entries', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const logOnly: string = resolve(f.root, 'issues/closed/finished/leaf/check-a-1.log');
+    mkdirSync(resolve(logOnly, '..'), { recursive: true });
+    writeFileSync(logOnly, 'alpha\n');
+    const closedMarker: string = resolve(f.root, 'issues/closed/moved');
+    mkdirSync(closedMarker, { recursive: true });
+    writeFileSync(resolve(closedMarker, '.closing'), '');
+    const merged: string = leaf(f, 'done-leaf', 'merged', {}, 'issue');
+    writeFileSync(resolve(merged, '../.closing'), '');
+    const env: Envelope = envelope(await cli(f, ['status', '--json']));
+    const repo = repoOf(env, f.repo);
+    expect(repo.closing).toContainEqual({ path: 'issues/closed/moved', command: null });
+    expect(repo.closing).toContainEqual({ path: 'issues/open/issue', command: 'akrogon next done-leaf' });
+    expect(repo.closing.some((entry) => entry.path.includes('finished'))).toBe(false);
   } finally {
     f.clean();
   }

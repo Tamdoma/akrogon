@@ -60,7 +60,7 @@ test('capture owner can be locked exclusively after publication and before stder
         }
 
         const packed = Bun.spawnSync(['flock', '-x', '-w', '1', resolve(holder, '.lock'), 'true']);
-        expect(packed.exitCode, 'the pack lock is available before reading the echo').toBe(0);
+        expect(packed.exitCode, 'the capture lock is available before reading the echo').toBe(0);
 
         const drain = Bun.spawn(['cat', fifo], { stdout: 'pipe', stderr: 'ignore' });
         try {

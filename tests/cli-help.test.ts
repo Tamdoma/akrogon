@@ -39,9 +39,23 @@ test('every public verb answers --help with its declared flags on stdout, exit 0
     }
     expect(publicVerbs).toContain('guard');
     expect(publicVerbs).toContain('run-check');
-    expect(publicVerbs).toContain('pack');
     expect(publicVerbs).toContain('stop');
     expect(publicVerbs).toContain('timing');
+  } finally {
+    f.clean();
+  }
+});
+
+test('pack is an unknown command and absent from help', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const pack: Result = await cli(f, ['pack', 'x']);
+    expect(pack.code).not.toBe(0);
+    expect(pack.stderr).toContain('Usage: akrogon <install|');
+    expect(pack.stderr).not.toContain('refused');
+    const help: Result = await cli(f, ['--help']);
+    expect(help.code).toBe(0);
+    expect(help.stdout).not.toMatch(/(?:^|\|)pack(?:\||>)/);
   } finally {
     f.clean();
   }
