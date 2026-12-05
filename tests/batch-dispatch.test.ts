@@ -67,7 +67,7 @@ async function commitFile(f: DispatchFixture, path: string, name: string, conten
   const worktree: string = z.string().parse(readState(path).worktree);
   writeFileSync(resolve(worktree, name), content);
   await command(['git', 'add', name], worktree);
-  await command(['git', 'commit', '-m', name], worktree);
+  await command(['git', 'commit', '-m', name, '-m', `Test-Change: ${name} fixture file the land run checks`], worktree);
 }
 
 async function remoteTip(f: DispatchFixture): Promise<string> {
@@ -600,7 +600,10 @@ test('a red verify with another leaf waiting exits the holder to check.repair', 
       "import { test, expect } from 'bun:test';\ntest('red', () => expect(false).toBe(true));\n",
     );
     await command(['git', 'add', 'fail.test.ts'], z.string().parse(readState(aa.path).worktree));
-    await command(['git', 'commit', '-m', 'failing test'], z.string().parse(readState(aa.path).worktree));
+    await command(
+      ['git', 'commit', '-m', 'failing test', '-m', 'Test-Change: fail.test.ts turns the land run red'],
+      z.string().parse(readState(aa.path).worktree),
+    );
     await commitFile(f, bb.path, 'bb-file', 'bb\n');
     toMerge(aa.path, '2026-09-11T00:00:00.000Z');
     toMerge(bb.path, '2026-09-12T00:00:00.000Z');

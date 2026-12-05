@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import {
   readFileSync,
   existsSync,
@@ -1979,14 +1979,46 @@ test('a trailer naming a different path does not cite and the old path of a rena
   }
 });
 
-test('added-only test files and non-test diffs move without a trailer, and recovery runs the guard only into review or merge', async () => {
+test('an added test file needs a trailer naming it, fixture, golden and snapshot additions and non-test diffs do not, and recovery runs the guard only into review or merge', async () => {
   const f: Fixture = await fixture();
   try {
     const worktree: string = await oldFileBranch(f, 'cite-add');
     const addPath: string = leaf(f, 'cite-add', 'implement', { worktree });
-    writeFileSync(resolve(worktree, 'new.test.ts'), 'new\n');
+    const addBefore: string = bytes(addPath);
+    const fixtures: readonly string[] = [
+      'tests/fixtures/data.json',
+      'fixtures/case.test.ts',
+      'golden/out.txt',
+      '__snapshots__/view.ts.snap',
+      'src/view.snap',
+      'testdata/input.txt',
+    ];
+    for (const added of ['new.test.ts', 'tests/helper.ts', ...fixtures]) {
+      mkdirSync(dirname(resolve(worktree, added)), { recursive: true });
+      writeFileSync(resolve(worktree, added), 'new\n');
+    }
     writeFileSync(resolve(worktree, 'file'), 'edited\n');
-    await commitAll(worktree, ['add test, edit file']);
+    await command(['git', 'mv', 'x.test.ts', 'moved.test.ts'], worktree);
+    await commitAll(worktree, ['add tests and fixtures, move a test, edit file']);
+    await verified(f, 'cite-add', 'leaf');
+    const bare: Result = await cli(f, ['phase', 'cite-add', 'check.review', '--slot', 'A']);
+    expect(bare.code).not.toBe(0);
+    expect(bare.stderr).toContain('Test-Change: new.test.ts <source and reason>');
+    expect(bare.stderr).toContain('Test-Change: tests/helper.ts <source and reason>');
+    expect(bare.stderr).toContain('Test-Change: x.test.ts <source and reason>');
+    expect(bare.stderr).not.toContain('Test-Change: moved.test.ts');
+    for (const fixturePath of [...fixtures, 'file']) expect(bare.stderr).not.toContain(`Test-Change: ${fixturePath} `);
+    expect(bytes(addPath)).toBe(addBefore);
+    await command(
+      [
+        'git',
+        'commit',
+        '--allow-empty',
+        '-m',
+        'cite\n\nTest-Change: new.test.ts covers the new rule\nTest-Change: tests/helper.ts shared setup\nTest-Change: x.test.ts moved to moved.test.ts',
+      ],
+      worktree,
+    );
     await verified(f, 'cite-add', 'leaf');
     const added: Result = await cli(f, ['phase', 'cite-add', 'check.review', '--slot', 'A']);
     expect(added.stdout).toBe('moved check.review');
@@ -2011,6 +2043,98 @@ test('added-only test files and non-test diffs move without a trailer, and recov
     const left: Result = await cli(f, ['phase', 'cite-recover', 'check.review', '--slot', 'A']);
     expect(left.code).not.toBe(0);
     expect(left.stderr).toContain('x.test.ts');
+  } finally {
+    f.clean();
+  }
+});
+
+async function cutBranch(f: Fixture, name: string): Promise<string> {
+  if (!existsSync(resolve(f.root, 'cuts/ledger.md'))) {
+    mkdirSync(resolve(f.root, 'tests'), { recursive: true });
+    mkdirSync(resolve(f.root, 'other'), { recursive: true });
+    mkdirSync(resolve(f.root, 'cuts'), { recursive: true });
+    for (const path of ['tests/a.test.ts', 'tests/b.test.ts', 'tests/c.test.ts', 'tests/e.test.ts', 'other/d.test.ts'])
+      writeFileSync(resolve(f.root, path), 'old test\n');
+    writeFileSync(
+      resolve(f.root, 'cuts/ledger.md'),
+      '# Approved cuts\n\ntests/a.test.ts wording pin\ntests/b.test.ts\nother/d.test.ts\ntests/e.test.ts\ntests/new.test.ts\n',
+    );
+    await command(['git', 'add', 'tests', 'other', 'cuts'], f.root);
+    await command(['git', 'commit', '-m', 'cut ledger and old tests'], f.root);
+    await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
+  }
+  const worktree: string = resolve(f.home, `wt-${name}`);
+  await command(['git', 'worktree', 'add', '-b', name, worktree], f.root);
+  return worktree;
+}
+
+test('a cut-ledger glob excuses only listed deletions under a base ledger the branch leaves alone', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const worktree: string = await cutBranch(f, 'cut');
+    const path: string = leaf(f, 'cut', 'implement', { worktree });
+    const before: string = bytes(path);
+    await command(
+      ['git', 'rm', '-q', 'tests/a.test.ts', 'tests/b.test.ts', 'tests/c.test.ts', 'other/d.test.ts'],
+      worktree,
+    );
+    writeFileSync(resolve(worktree, 'tests/e.test.ts'), 'edited\n');
+    writeFileSync(resolve(worktree, 'tests/new.test.ts'), 'new\n');
+    await commitAll(worktree, [
+      'cut tests',
+      'Test-Change: tests/*.test.ts ledger:cuts/ledger.md approved cut\nTest-Change: tests/e.test.ts ledger:cuts/ledger.md approved cut',
+    ]);
+    await verified(f, 'cut', 'leaf');
+    const refused: Result = await cli(f, ['phase', 'cut', 'check.review', '--slot', 'A']);
+    expect(refused.code).not.toBe(0);
+    for (const missing of ['tests/c.test.ts', 'other/d.test.ts', 'tests/e.test.ts', 'tests/new.test.ts'])
+      expect(refused.stderr).toContain(`Test-Change: ${missing} <source and reason>`);
+    expect(refused.stderr).not.toContain('Test-Change: tests/a.test.ts');
+    expect(refused.stderr).not.toContain('Test-Change: tests/b.test.ts');
+    expect(bytes(path)).toBe(before);
+    await command(
+      [
+        'git',
+        'commit',
+        '--allow-empty',
+        '-m',
+        'cite\n\nTest-Change: tests/c.test.ts unlisted cut\nTest-Change: other/d.test.ts outside the glob\nTest-Change: tests/e.test.ts edited\nTest-Change: tests/new.test.ts added',
+      ],
+      worktree,
+    );
+    await verified(f, 'cut', 'leaf');
+    const moved: Result = await cli(f, ['phase', 'cut', 'check.review', '--slot', 'A']);
+    expect(moved.stdout).toBe('moved check.review');
+    expect(readState(path).phase).toBe('check.review');
+    const ledgers: readonly { name: string; ledger: string; edit: (wt: string) => void }[] = [
+      { name: 'cut-missing', ledger: 'cuts/none.md', edit: () => {} },
+      {
+        name: 'cut-added',
+        ledger: 'cuts/new.md',
+        edit: (wt: string) => writeFileSync(resolve(wt, 'cuts/new.md'), 'tests/a.test.ts\n'),
+      },
+      {
+        name: 'cut-changed',
+        ledger: 'cuts/ledger.md',
+        edit: (wt: string) => writeFileSync(resolve(wt, 'cuts/ledger.md'), 'tests/a.test.ts\ntests/c.test.ts\n'),
+      },
+    ];
+    for (const { name, ledger, edit } of ledgers) {
+      const wt: string = await cutBranch(f, name);
+      const leafPath: string = leaf(f, name, 'implement', { worktree: wt });
+      const leafBefore: string = bytes(leafPath);
+      await command(['git', 'rm', '-q', 'tests/a.test.ts'], wt);
+      edit(wt);
+      await commitAll(wt, [
+        'cut a',
+        `Test-Change: tests/*.test.ts ledger:${ledger} approved cut\nTest-Change: tests/a.test.ts removed`,
+      ]);
+      await verified(f, name, 'leaf');
+      const ledgerRefused: Result = await cli(f, ['phase', name, 'check.review', '--slot', 'A']);
+      expect(ledgerRefused.code).not.toBe(0);
+      expect(ledgerRefused.stderr).toContain(ledger);
+      expect(bytes(leafPath)).toBe(leafBefore);
+    }
   } finally {
     f.clean();
   }
@@ -2355,7 +2479,11 @@ async function frozenBranch(f: Fixture, name: string, trailers: string[] = []): 
   await command(['git', 'rm', '-q', 'gone.test.ts', 'old.txt'], worktree);
   await commitAll(worktree, [
     'plan files',
-    ['Test-Change: gone.test.ts removed during planning', ...trailers].join('\n'),
+    [
+      'Test-Change: gone.test.ts removed during planning',
+      'Test-Change: plan.test.ts added during planning',
+      ...trailers,
+    ].join('\n'),
   ]);
   return worktree;
 }

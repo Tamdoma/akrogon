@@ -365,7 +365,10 @@ test.serial('a refused push restacked to rerun appends exactly one merged line a
     const worktree: string = z.string().parse(holder.state.worktree);
     writeFileSync(resolve(worktree, 'pass.test.ts'), "import { test } from 'bun:test';\ntest('x', () => {});\n");
     await command(['git', 'add', 'pass.test.ts'], worktree);
-    await command(['git', 'commit', '-m', 'pass'], worktree);
+    await command(
+      ['git', 'commit', '-m', 'pass', '-m', 'Test-Change: pass.test.ts keeps the land verify green'],
+      worktree,
+    );
     await verified(f, 'hold', 'merge');
     const advanced: string = await advanceRemote(f, {
       'issues/open/x/state.yaml': 'x\n',
@@ -478,7 +481,10 @@ test.serial('a restacked merged line carries PSI stall deltas from batch creatio
     const worktree2: string = z.string().parse(holder.state.worktree);
     writeFileSync(resolve(worktree2, 'pass.test.ts'), "import { test } from 'bun:test';\ntest('x', () => {});\n");
     await command(['git', 'add', 'pass.test.ts'], worktree2);
-    await command(['git', 'commit', '-m', 'pass'], worktree2);
+    await command(
+      ['git', 'commit', '-m', 'pass', '-m', 'Test-Change: pass.test.ts keeps the land verify green'],
+      worktree2,
+    );
     await verified(f, 'hold', 'merge');
     const advanced: string = await advanceRemote(f, {
       'issues/open/x/state.yaml': 'x\n',
@@ -718,7 +724,10 @@ test.serial('a created batch preserves PSI counters through a rerun', async () =
     // A committed passing test file keeps the restacked verify green.
     writeFileSync(resolve(holder.worktree, 'pass.test.ts'), "import { test } from 'bun:test';\ntest('x', () => {});\n");
     await command(['git', 'add', 'pass.test.ts'], holder.worktree);
-    await command(['git', 'commit', '-m', 'pass'], holder.worktree);
+    await command(
+      ['git', 'commit', '-m', 'pass', '-m', 'Test-Change: pass.test.ts keeps the land verify green'],
+      holder.worktree,
+    );
     const holderPath: string = leaf(f, 'hold', 'merge', {
       worktree: holder.worktree,
       merge_stamp: '2026-10-05T00:00:00.000Z',
