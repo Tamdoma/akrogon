@@ -794,6 +794,7 @@ export async function requireFrozenCitations(
         ? (emptyCited ??= new Set(
             [...countValues(await emptyCommitTrailerValues(worktree, `${from}..${to}`))]
               .filter(([value, count]) => count > (frozenCounts.get(value) ?? 0))
+              .filter(([value]) => !ledgerCitation(value))
               .map(([value]) => value.split(/\s/, 1)[0]),
           ))
         : await citedPaths(worktree, `${lastTouch}^..${to}`);
