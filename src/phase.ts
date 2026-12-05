@@ -712,14 +712,15 @@ async function ledgerCuts(
     });
   if (lines.length === 0) return new Set();
   const base: string = await command(['git', 'merge-base', from, to], worktree);
-  const touched: Set<string> = new Set(statuses.map(([, path]) => path));
   const cut: Set<string> = new Set();
   for (const [glob, ledger] of lines) {
-    if (touched.has(ledger))
-      throw new Error(`Cut ledger ${ledger} is added or changed on the branch; cite a ledger already on the base`);
     const shown: Result = await run(['git', 'cat-file', 'blob', `${base}:${ledger}`], worktree);
     if (shown.code !== 0)
       throw new Error(`Cut ledger ${ledger} is not a file at the base ${base}: ${shown.stderr.trim()}`);
+    // Git resolves the path at both ends, so any spelling of the same file compares the same content.
+    const head: Result = await run(['git', 'cat-file', 'blob', `${to}:${ledger}`], worktree);
+    if (head.code !== 0 || head.stdout !== shown.stdout)
+      throw new Error(`Cut ledger ${ledger} is changed on the branch; cite a ledger already on the base`);
     const listed: Set<string> = new Set(
       shown.stdout
         .split('\n')
