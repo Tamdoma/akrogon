@@ -1,6 +1,7 @@
 import { test, expect } from 'bun:test';
 import { dirname, resolve } from 'node:path';
 import {
+  appendFileSync,
   readFileSync,
   existsSync,
   mkdirSync,
@@ -2117,6 +2118,11 @@ test('a cut-ledger glob excuses only listed deletions under a base ledger the br
         name: 'cut-changed',
         ledger: 'cuts/ledger.md',
         edit: (wt: string) => writeFileSync(resolve(wt, 'cuts/ledger.md'), 'tests/a.test.ts\ntests/c.test.ts\n'),
+      },
+      {
+        name: 'cut-whitespace',
+        ledger: 'cuts/ledger.md',
+        edit: (wt: string) => appendFileSync(resolve(wt, 'cuts/ledger.md'), '\n'),
       },
       { name: 'cut-tree', ledger: 'cuts', edit: () => {} },
       { name: 'cut-root', ledger: '', edit: () => {} },
