@@ -1,7 +1,6 @@
 import { test, expect } from 'bun:test';
 import { resolve } from 'node:path';
 
-const LOG_IGNORES: string = 'issues/open/**/*.log\nissues/parked/**/*.log\nissues/chart/*/direct/**/*.log\n';
 import {
   appendFileSync,
   readFileSync,
@@ -21,7 +20,9 @@ test('init writes proposal, registration and toolkit and preserves repeated user
     const proposal: string = resolve(f.home, 'proposal.yaml');
     yaml(proposal, { checks: { test: 'bun test' }, implement: 'inline', grounding: 'none' });
     expect((await cli(f, ['init', '--from', proposal, '--toolkit', 'typescript=bun:test'])).code).toBe(0);
-    expect(readFileSync(resolve(f.root, '.gitignore'), 'utf8')).toBe('.env\nissues/seeds/\n.lock\n' + LOG_IGNORES);
+    const mod = await import('../src/record-allowlist');
+    const block: string = [mod.ALLOWLIST_BEGIN, ...mod.ALLOWLIST_PATTERNS, mod.ALLOWLIST_END].join('\n') + '\n';
+    expect(readFileSync(resolve(f.root, '.gitignore'), 'utf8')).toBe('.env\n.lock\n' + block);
     expect(Bun.YAML.parse(readFileSync(resolve(f.root, 'issues/config.yaml'), 'utf8'))).toMatchObject({
       implement: 'inline',
       remote: 'origin',
@@ -65,7 +66,9 @@ test('init writes no worktree store line to .gitignore and preserves user rules 
     writeFileSync(ignore, '# User rules\nlocal/\nissues/seeds/\n.lock');
     expect((await cli(f, ['init', '--from', proposal])).code).toBe(0);
     const before: string = readFileSync(ignore, 'utf8');
-    expect(before).toBe('# User rules\nlocal/\nissues/seeds/\n.lock\n' + LOG_IGNORES);
+    const mod = await import('../src/record-allowlist');
+    const block: string = [mod.ALLOWLIST_BEGIN, ...mod.ALLOWLIST_PATTERNS, mod.ALLOWLIST_END].join('\n') + '\n';
+    expect(before).toBe('# User rules\nlocal/\nissues/seeds/\n.lock\n' + block);
     expect(before).not.toContain('trees');
     expect((await cli(f, ['init'])).code).toBe(0);
     expect(readFileSync(ignore, 'utf8')).toBe(before);
@@ -91,7 +94,9 @@ test.each(acceptedCases)('init resolves %s worktree root from nested cwd', async
     const proposal: string = resolve(f.home, 'proposal.yaml');
     yaml(proposal, { worktree_root: worktreeRoot(f), grounding: 'none' });
     expect((await cli(f, ['init', '--from', proposal], resolve(f.root, 'issues/open'))).code).toBe(0);
-    expect(readFileSync(resolve(f.root, '.gitignore'), 'utf8')).toBe('.env\nissues/seeds/\n.lock\n' + LOG_IGNORES);
+    const mod = await import('../src/record-allowlist');
+    const block: string = [mod.ALLOWLIST_BEGIN, ...mod.ALLOWLIST_PATTERNS, mod.ALLOWLIST_END].join('\n') + '\n';
+    expect(readFileSync(resolve(f.root, '.gitignore'), 'utf8')).toBe('.env\n.lock\n' + block);
   } finally {
     f.clean();
   }

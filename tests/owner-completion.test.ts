@@ -77,12 +77,6 @@ async function mergingLeaf(f: Fixture, slug: string, container: string = 'issue'
   return realpathSync(worktree);
 }
 
-const IGNORE_LINES: readonly string[] = [
-  'issues/open/**/*.log',
-  'issues/parked/**/*.log',
-  'issues/chart/*/direct/**/*.log',
-];
-
 test('run-check accepts an open owner with a closed namesake', async () => {
   const f: Fixture = await fixture();
   try {
@@ -295,24 +289,22 @@ test('sync commits neither a stranded .closing nor an archive temp file but stil
     const owner: string = resolve(f.root, 'issues/open/issue');
     writeFileSync(resolve(owner, '.closing'), '');
     writeFileSync(resolve(owner, 'evidence.tar.zst.tmp'), 'partial');
-    writeFileSync(resolve(owner, 'stranded/note.txt'), 'keep me\n');
+    writeFileSync(resolve(owner, 'stranded/design.md'), 'keep me\n');
     expect((await cli(f, ['sync'])).code).toBe(0);
     const tracked: string[] = (await command(['git', 'ls-files', 'issues'], f.root)).split('\n');
     expect(tracked.some((path) => path.endsWith('.closing'))).toBe(false);
     expect(tracked.some((path) => path.endsWith('.tar.zst.tmp'))).toBe(false);
-    expect(tracked).toContain('issues/open/issue/stranded/note.txt');
+    expect(tracked).toContain('issues/open/issue/stranded/design.md');
   } finally {
     f.clean();
   }
 });
 
-test('init adds the log ignore lines once and sync stages no new plain log afterwards', async () => {
+test('sync stages no new plain log after init', async () => {
   const f: Fixture = await fixture();
   try {
     expect((await cli(f, ['init'])).code).toBe(0);
     expect((await cli(f, ['init'])).code).toBe(0);
-    const ignore: string = readFileSync(resolve(f.root, '.gitignore'), 'utf8');
-    for (const line of IGNORE_LINES) expect(ignore.split('\n').filter((item) => item === line)).toHaveLength(1);
     leaf(f, 'noisy', 'implement', {}, 'issue');
     writeLog(resolve(f.root, 'issues/open/issue/noisy/check-run-1.log'), 'plain\n');
     writeLog(resolve(f.root, 'issues/parked/rested/check-old-1.log'), 'parked\n');
