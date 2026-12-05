@@ -8,6 +8,27 @@ import { toolSchema, type Batch, type Tool } from './state';
 export const attemptOutcomeSchema = z.enum(['merged', 'red', 'held', 'reuse', 'ejected']);
 export type Outcome = z.infer<typeof attemptOutcomeSchema>;
 
+export const attemptCauseSchema = z.enum([
+  'verify_red',
+  'verify_error',
+  'gate',
+  'conflict',
+  'dirty',
+  'push_refused',
+  'push_error',
+  'land_lost',
+]);
+export type Cause = z.infer<typeof attemptCauseSchema>;
+
+// The red-row write shape: a cause is required, `run` exactly for the two verify causes.
+type VerifyWrite = { cause: 'verify_red' | 'verify_error'; run: string; base_run?: string; base_verdict?: string };
+export type RedWrite = VerifyWrite | { cause: 'gate' | 'conflict' | 'dirty' | 'push_refused' | 'push_error' | 'land_lost' };
+
+// `cause` and the evidence fields write only on red rows; every other outcome carries none of them.
+type RedAppend = { outcome: 'red' } & RedWrite;
+type PlainAppend = { outcome: Exclude<Outcome, 'red'> };
+export type AppendWrite = RedAppend | PlainAppend;
+
 export type PressureSnapshot = { cpu: number; memory: number; io: number; boot_id: string };
 
 export function readPressure(dir: string = '/proc/pressure'): PressureSnapshot | undefined {
@@ -32,6 +53,11 @@ export const attemptRecordSchema = z.object({
   built_on: z.string(),
   tested_top: z.string().optional(),
   outcome: attemptOutcomeSchema,
+  // Written since 2026-12-05: rows before the change carry no cause and read as unknown.
+  cause: attemptCauseSchema.optional(),
+  run: z.string().optional(),
+  base_run: z.string().optional(),
+  base_verdict: z.string().optional(),
   start: z.string().optional(),
   end: z.string(),
   pressure: z
@@ -68,20 +94,14 @@ export async function resolveTools(repo: Repo): Promise<Tool[]> {
   );
 }
 
-export function appendAttempt(
-  repo: Repo,
-  holder: string,
-  batch: Batch,
-  outcome: Outcome,
-  end?: PressureSnapshot,
-): void {
+export function appendAttempt(repo: Repo, holder: string, batch: Batch, write: AppendWrite, end?: PressureSnapshot): void {
   const record: z.infer<typeof attemptRecordSchema> = attemptRecordSchema.parse({
     attempt: batch.attempt,
     repo: repo.name,
     holder,
     built_on: batch.built_on,
     tested_top: batch.tested_top,
-    outcome,
+    ...write,
     start: batch.started,
     end: new Date().toISOString(),
     tools: batch.tools,

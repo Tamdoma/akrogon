@@ -181,7 +181,7 @@ test('the pass that releases a merged holder batch cleans up the holder in the s
     const worktree: string = z.string().parse(applied.worktree);
     const tab: string = z.string().parse(applied.tab);
     await command(['git', 'push', 'origin', `refs/heads/holder:main`], f.root);
-    appendAttempt(readRepo(f.repo, f.root), 'holder', applied.batch!, 'merged');
+    appendAttempt(readRepo(f.repo, f.root), 'holder', applied.batch!, { outcome: 'merged' });
     const landed: State = {
       ...applied,
       batch: { ...applied.batch!, candidate: top, recorded: true },

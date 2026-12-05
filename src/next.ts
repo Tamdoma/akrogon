@@ -1531,12 +1531,12 @@ async function reconcileBatch(
       batch.candidate !== undefined && (await isAncestor(repo.root, batch.candidate, trackingRef(repo)));
     if (!landed) {
       if ((fresh.state.phase === 'merge' || fresh.state.phase === 'failed') && batch.recorded !== true)
-        appendAttempt(repo, holder.state.slug, batch, 'red', end);
+        appendAttempt(repo, holder.state.slug, batch, { outcome: 'red', cause: 'land_lost' }, end);
       saveState(fresh.path, { ...fresh.state, batch: undefined });
       return;
     }
     if ((fresh.state.phase === 'merge' || fresh.state.phase === 'failed') && batch.recorded !== true)
-      appendAttempt(repo, holder.state.slug, batch, 'merged', end);
+      appendAttempt(repo, holder.state.slug, batch, { outcome: 'merged' }, end);
     const holderNow: Leaf | undefined = repoInventory(repo, ['open', 'closed']).leaves.find(
       (item) => item.state.slug === holder.state.slug,
     );
@@ -1607,7 +1607,7 @@ async function mergeTurn(
         fresh.state.batch.top !== undefined
       )
         return;
-      appendAttempt(repo, holder.state.slug, fresh.state.batch, 'red', end);
+      appendAttempt(repo, holder.state.slug, fresh.state.batch, { outcome: 'red', cause: 'conflict' }, end);
       await commitMove(repo, fresh, fresh.state, 'check.repair', null, undefined, undefined, {
         reason: 'conflict',
         base,
@@ -1713,7 +1713,7 @@ async function mergeTurnExit(
   pressureDir: string,
 ): Promise<void> {
   const end: PressureSnapshot | undefined = record.pressure_start === undefined ? undefined : readPressure(pressureDir);
-  appendAttempt(repo, leaf.state.slug, record, 'red', end);
+  appendAttempt(repo, leaf.state.slug, record, { outcome: 'red', cause: reason }, end);
   await commitMove(repo, leaf, leaf.state, 'check.repair', null, undefined, undefined, {
     reason,
     base,

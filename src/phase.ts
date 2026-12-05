@@ -967,7 +967,7 @@ async function batchPush(
     repo.root,
   );
   if (pushed.code === 0) {
-    appendAttempt(repo, leaf.state.slug, record, 'merged', end);
+    appendAttempt(repo, leaf.state.slug, record, { outcome: 'merged' }, end);
     saveState(leaf.path, { ...readState(leaf.path), batch: { ...record, candidate: head, recorded: true } });
     await move(findLeaf(repo, leaf.state.slug), head, record.built_on);
     return { kind: 'none' };
@@ -1050,7 +1050,7 @@ async function finishPush(
       const batch: Batch | undefined = leaf.state.batch;
       if (batch?.attempt !== pending.record.attempt || leaf.state.phase !== 'merge')
         throw new Error('Batch record changed while verifying the push');
-      if (batch.recorded !== true) appendAttempt(repo, slug, batch, 'merged', pending.end);
+      if (batch.recorded !== true) appendAttempt(repo, slug, batch, { outcome: 'merged' }, pending.end);
       saveState(leaf.path, {
         ...leaf.state,
         batch: { ...batch, applied: true, top: pending.candidate, candidate: pending.candidate, recorded: true },

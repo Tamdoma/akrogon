@@ -13,7 +13,7 @@ import {
   type LandPush,
   type Restacked,
 } from './phase';
-import { appendAttempt, readPressure, type PressureSnapshot } from './attempts';
+import { appendAttempt, readPressure, type PressureSnapshot, type RedWrite } from './attempts';
 import { readVerifyRuns, uncoveredMainRedUnits, verify, type Unit, type VerifyRun } from './verify';
 import { leafSlice, runSlice, runUnitBase, runtimeDir, sessionBusAddress, sessionBusEnv } from './scope';
 import { displayEnv } from './run-check';
@@ -75,18 +75,6 @@ export async function landAlive(attempt: string): Promise<boolean> {
   return result.code === 0;
 }
 
-// The newest completed merge run on the worktree's tree, for the exit record's run field when the
-// red verify surfaced no id (code 2).
-async function redRunId(repo: Repo, worktree: string): Promise<string> {
-  const tree: string = await command(['git', 'rev-parse', 'HEAD^{tree}'], worktree);
-  const runs: VerifyRun[] = readVerifyRuns(repo).filter(
-    (run) => run.tree === tree && run.scope === 'merge' && run.end !== undefined,
-  );
-  const newest: VerifyRun | undefined = runs.sort((a, b) => b.end!.localeCompare(a.end!))[0];
-  if (newest === undefined) throw new Error(`Red verify left no completed merge run for tree ${tree}`);
-  return newest.run;
-}
-
 // The commit and the wakes of one repair exit: claim again under the lock so a state that moved on
 // while the run worked is left alone, then free the merge line and prompt the repair seat.
 export async function repairExit(
@@ -95,11 +83,12 @@ export async function repairExit(
   slug: string,
   attempt: string,
   exit: MergeExit,
+  red: RedWrite,
   end?: PressureSnapshot,
 ): Promise<void> {
   await withLock(resolve(globalHome(), '.lock'), async () => {
     const { leaf, record } = landClaim(repo, slug, attempt);
-    appendAttempt(repo, slug, record, 'red', end);
+    appendAttempt(repo, slug, record, { outcome: 'red', ...red }, end);
     await commitMove(repo, leaf, leaf.state, 'check.repair', null, undefined, undefined, exit);
   });
   console.log(`repair ${slug} attempt=${attempt} reason=${exit.reason}`);
@@ -118,7 +107,7 @@ async function keepPlace(
 ): Promise<void> {
   await withLock(resolve(globalHome(), '.lock'), async () => {
     const { leaf, record } = landClaim(repo, slug, attempt);
-    appendAttempt(repo, slug, record, 'red', end);
+    appendAttempt(repo, slug, record, { outcome: 'red', cause: 'push_refused' }, end);
     saveState(leaf.path, { ...readState(leaf.path), batch: undefined });
   });
   console.log(`held ${slug} attempt=${attempt}`);
@@ -136,7 +125,7 @@ async function commandFailed(
 ): Promise<void> {
   await withLock(resolve(globalHome(), '.lock'), async () => {
     const { leaf, record } = landClaim(repo, slug, attempt);
-    appendAttempt(repo, slug, record, 'red', end);
+    appendAttempt(repo, slug, record, { outcome: 'red', cause: 'push_error' }, end);
     await commitMove(repo, leaf, leaf.state, 'failed', null, {
       cause: 'blocked',
       phase: 'merge',
@@ -243,15 +232,34 @@ async function landAttempt(
                   top,
                   base_verdict: verdict.baseRun,
                 },
+                // The head pass finished red (code 1): verify_red, run the head
+                // pass, the comparison pass as base_run beside the exit's verdict.
+                {
+                  cause: 'verify_red',
+                  run: result.id,
+                  ...(verdict.baseRun === undefined
+                    ? {}
+                    : { base_run: verdict.baseRun, base_verdict: verdict.baseRun }),
+                },
                 endOf(record, pressureDir),
               );
           }
         } else {
           return () =>
-            repairExit(global, repo, slug, attempt, { reason: 'red', run: result.id, top }, endOf(record, pressureDir));
+            repairExit(
+              global,
+              repo,
+              slug,
+              attempt,
+              { reason: 'red', run: result.id, top },
+              { cause: 'verify_red', run: result.id },
+              endOf(record, pressureDir),
+            );
         }
       } else {
-        return async () =>
+        // Code 2 means the pass threw: its receipt row may never complete, so run
+        // names the pass's own id and no redRunId lookup can stand in for it.
+        return () =>
           repairExit(
             global,
             repo,
@@ -259,9 +267,10 @@ async function landAttempt(
             attempt,
             {
               reason: 'red',
-              run: await redRunId(repo, leaf.state.worktree ?? repo.root),
+              run: result.id,
               top,
             },
+            { cause: 'verify_error', run: result.id },
             endOf(record, pressureDir),
           );
       }
@@ -278,7 +287,15 @@ async function landAttempt(
     });
     if (refusal !== undefined)
       return () =>
-        repairExit(global, repo, slug, attempt, { reason: 'gate', refusal, top }, endOf(record, pressureDir));
+        repairExit(
+          global,
+          repo,
+          slug,
+          attempt,
+          { reason: 'gate', refusal, top },
+          { cause: 'gate' },
+          endOf(record, pressureDir),
+        );
     const pushed: LandPush = await landPush(repo, slug, attempt, coverRun, pressureDir);
     if (pushed.kind === 'landed') return () => landedWake(global, repo, slug);
     if (pushed.kind === 'error')
@@ -286,19 +303,22 @@ async function landAttempt(
     if (refusals > 0) return () => keepPlace(global, repo, slug, attempt, endOf(record, pressureDir));
     const restacked: Restacked = await restack(repo, slug, pushed.record);
     if (restacked.kind === 'rebase')
-      return async () =>
-        repairExit(
+      return async () => {
+        const reason: 'conflict' | 'dirty' = await dirtyOrConflict(repo, leaf.state.worktree);
+        return repairExit(
           global,
           repo,
           slug,
           attempt,
           {
-            reason: await dirtyOrConflict(repo, leaf.state.worktree),
+            reason,
             base: restacked.base,
             top,
           },
+          { cause: reason },
           endOf(record, pressureDir),
         );
+      };
     refusals += 1;
   }
 }
