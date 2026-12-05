@@ -496,6 +496,58 @@ for (const saved of ['old', 'new'] as const)
     }
   });
 
+// Review F2 (agy): agy gets its first task by a send after launch, so a pass stopped after launching and
+// recording the replacement, before that send, leaves an idle agy A at turn 0 with no task.
+test('criterion 6: a pass stopped before the launched agy A got its first task sends it once', async () => {
+  const f: HcFixture = await hcFixture();
+  try {
+    const { path, a, plan } = await planned(f, 'agy', 'switch');
+    const own: Record<string, string> = (await f.core.get(a)).labels;
+    expect((await f.core.hc(['kill', a])).code).toBe(0);
+    expect((await f.core.hc(['rm', a])).code).toBe(0);
+    const labels: string[] = [
+      'akrogon',
+      'akrogon.repo',
+      'akrogon.leaf',
+      'akrogon.seat',
+      'herdr.space',
+      'herdr.tab',
+    ].flatMap((key: string) => ['--label', `${key}=${z.string().parse(own[key])}`]);
+    const started = await f.core.hc([
+      'run',
+      '--bg',
+      '--json',
+      '--no-parent',
+      '--cwd',
+      z.string().parse(raw(path).worktree),
+      ...labels,
+      '--',
+      'env',
+      `TMPDIR=${f.home}`,
+      'agy',
+      '--model',
+      'switch',
+    ]);
+    expect(started.code).toBe(0);
+    const fresh: string = z.object({ address: z.string() }).parse(JSON.parse(started.stdout)).address;
+    await f.core.waitFor(fresh, (t: Terminal) => t.status?.state === 'idle');
+    seed(path, {
+      phase: 'implement',
+      seat: { ...raw(path).seat, A: { session: f.core.session, address: fresh } },
+      prompted: {},
+      reset: { address: a, stage: 'fallback', retired: plan },
+    });
+    expect((await next(f, ['build'])).code).toBe(0);
+    const implement: string = await turnEnded(f, fresh, isImplement);
+    expect(inputs(f, fresh).filter(isImplement)).toHaveLength(1);
+    expect((await settled(f, path)).address).toBe(fresh);
+    expect(implement).not.toBe(plan);
+    expect(implementPrompts(f, 'build').map((e) => e.session)).toEqual([implement]);
+  } finally {
+    await f.clean();
+  }
+});
+
 test('criterion 6: a planning terminal that finished before the reset is replaced with no loss charged', async () => {
   const f: HcFixture = await hcFixture();
   try {
