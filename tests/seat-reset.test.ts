@@ -414,12 +414,31 @@ test('criterion 6: a pass stopped after the send records the delivery and sends 
     const turn: number = (await f.core.get(a)).turn;
     const prompt: string = `implement-issue build slot=A phase=implement leaf=${path}`;
     expect((await f.core.hc(['send', a, prompt])).code).toBe(0);
-    await turnEnded(f, a, isImplement);
+    const implement: string = await turnEnded(f, a, isImplement);
+    await f.core.waitFor(a, (t: Terminal) => t.status?.state === 'idle');
     seed(path, { phase: 'implement', prompted: {}, reset: { address: a, stage: 'confirmed', retired: plan, turn } });
     expect((await next(f, ['build'])).code).toBe(0);
     expect(inputs(f, a).filter(isImplement)).toHaveLength(1);
     expect((await settled(f, path)).address).toBe(a);
     expect(raw(path).prompted.A).toEqual({ turn, address: a });
+    // The recovered delivery still names the post-reset session (review F1).
+    expect(implement).not.toBe(plan);
+    expect((await f.core.get(a)).labels['akrogon.transcript']).toBe(implement);
+    expect(implementPrompts(f, 'build').map((e) => e.session)).toEqual([implement]);
+    // A pass stopped after writing that row, before dropping the mark, adds no second row.
+    seed(path, { reset: { address: a, stage: 'confirmed', retired: plan, turn } });
+    expect((await next(f, ['build'])).code).toBe(0);
+    expect(inputs(f, a).filter(isImplement)).toHaveLength(1);
+    expect((await settled(f, path)).address).toBe(a);
+    expect(implementPrompts(f, 'build').map((e) => e.session)).toEqual([implement]);
+    // A turn count that has not moved yet (A still in its implement turn) is no proof of a missing send:
+    // the prompt in A's post-reset transcript is.
+    const now: number = (await f.core.get(a)).turn;
+    seed(path, { prompted: {}, reset: { address: a, stage: 'confirmed', retired: plan, turn: now } });
+    expect((await next(f, ['build'])).code).toBe(0);
+    expect(inputs(f, a).filter(isImplement)).toHaveLength(1);
+    expect((await settled(f, path)).address).toBe(a);
+    expect(implementPrompts(f, 'build').map((e) => e.session)).toEqual([implement]);
   } finally {
     await f.clean();
   }
@@ -441,6 +460,37 @@ for (const gone of [false, true])
       await turnEnded(f, fresh.address, isImplement);
       expect(inputs(f, fresh.address)).toHaveLength(1);
       expect(inputs(f, a).filter(isImplement)).toEqual([]);
+    } finally {
+      await f.clean();
+    }
+  });
+
+// Review F2: the same-pane start stopped after launching the replacement, before its seat record was
+// saved (`old`) or after that save, before its first-task proof (`new`).
+for (const saved of ['old', 'new'] as const)
+  test(`criterion 6: a pass stopped after the same-pane start launched A keeps that A (${saved} seat record)`, async () => {
+    const f: HcFixture = await hcFixture();
+    try {
+      const { path, a, plan } = await planned(f, 'codex', 'switch');
+      const ref = raw(path).seat.A;
+      expect((await f.core.hc(['kill', a])).code).toBe(0);
+      expect((await f.core.hc(['rm', a])).code).toBe(0);
+      seed(path, { phase: 'implement', prompted: {} });
+      const prompt: string = `implement-issue build slot=A phase=implement leaf=${path}`;
+      expect((await cli(f, ['seat', 'build', 'A', '--task', prompt], f.root, f.env)).code).toBe(0);
+      const fresh: string = z.string().parse(raw(path).seat.A?.address);
+      const implement: string = await turnEnded(f, fresh, isImplement);
+      await f.core.waitFor(fresh, (t: Terminal) => t.status?.state === 'idle');
+      seed(path, {
+        ...(saved === 'old' ? { seat: { ...raw(path).seat, A: ref } } : {}),
+        prompted: {},
+        reset: { address: a, stage: 'fallback', retired: plan },
+      });
+      expect((await next(f, ['build'])).code).toBe(0);
+      expect((await settled(f, path)).address).toBe(fresh);
+      expect(raw(path).seat.A?.address).toBe(fresh);
+      expect(inputs(f, fresh).filter(isImplement)).toHaveLength(1);
+      expect(implementPrompts(f, 'build').map((e) => e.session)).toEqual([implement]);
     } finally {
       await f.clean();
     }
