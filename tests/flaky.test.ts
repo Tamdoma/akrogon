@@ -541,14 +541,10 @@ test('flaky --since keeps flips whose green run ends at or after the UTC midnigh
     for (const item of runs) seedRun(f, item);
     const result: Awaited<ReturnType<typeof cli>> = await cli(f, ['flaky', '--since', '2026-10-16']);
     expect(result.code).toBe(0);
-    expect(result.stdout).toBe(
-      '1 2026-10-16T01:00:00.000Z test alpha\n1 2026-10-16T00:00:00.000Z test beta',
-    );
+    expect(result.stdout).toBe('1 2026-10-16T01:00:00.000Z test alpha\n1 2026-10-16T00:00:00.000Z test beta');
     const bare: Awaited<ReturnType<typeof cli>> = await cli(f, ['flaky']);
     expect(bare.code).toBe(0);
-    expect(bare.stdout).toBe(
-      '3 2026-10-16T01:00:00.000Z test alpha\n1 2026-10-16T00:00:00.000Z test beta',
-    );
+    expect(bare.stdout).toBe('3 2026-10-16T01:00:00.000Z test alpha\n1 2026-10-16T00:00:00.000Z test beta');
   } finally {
     f.clean();
   }
@@ -569,7 +565,12 @@ test('flaky --since drops a flip whose green end is before the date and refuses 
     const dropped: Awaited<ReturnType<typeof cli>> = await cli(f, ['flaky', '--since', '2026-10-16']);
     expect(dropped.code).toBe(0);
     expect(dropped.stdout).toBe('');
-    for (const bad of [['flaky', '--since', 'not-a-date'], ['flaky', '--since', '2026-13-01'], ['flaky', '--since'], ['flaky', '--since', '2026-10-16', 'extra']]) {
+    for (const bad of [
+      ['flaky', '--since', 'not-a-date'],
+      ['flaky', '--since', '2026-13-01'],
+      ['flaky', '--since'],
+      ['flaky', '--since', '2026-10-16', 'extra'],
+    ]) {
       const refused: Awaited<ReturnType<typeof cli>> = await cli(f, bad);
       expect(refused.code).not.toBe(0);
       expect(refused.stderr).toContain('akrogon flaky [--since <YYYY-MM-DD>]');

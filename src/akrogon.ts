@@ -15,7 +15,16 @@ import { initialize } from './init';
 import { sourcePattern } from './state';
 import { slotSchema, type Phase } from './routing';
 import { migrateStateHome } from './state-home';
-import { helpText, optionsFor, verbFlags, STOP_USAGE, TIMING_USAGE, FLAKY_USAGE, VERB_OPTIONS, VERB_USAGE } from './usage';
+import {
+  helpText,
+  optionsFor,
+  verbFlags,
+  STOP_USAGE,
+  TIMING_USAGE,
+  FLAKY_USAGE,
+  VERB_OPTIONS,
+  VERB_USAGE,
+} from './usage';
 import type { SpaceResolution } from './hc';
 import type { Started } from './seat';
 

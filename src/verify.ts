@@ -27,7 +27,16 @@ import { checkLocation } from './guard';
 import { createSparseWorktree, emitEnvFile } from './next';
 import { trackingRef } from './preflight';
 import { checkedRun, displayEnv, leafFields, leafTarget, refuse, type LeafTarget } from './run-check';
-import { command, CommandError, finishCaptured, run, spawnCaptured, spawnFiles, type Result, type SpawnResult } from './shell';
+import {
+  command,
+  CommandError,
+  finishCaptured,
+  run,
+  spawnCaptured,
+  spawnFiles,
+  type Result,
+  type SpawnResult,
+} from './shell';
 import { repoSpace, type SpaceResolution } from './hc';
 import { noticeFolder, noticeId, noticeState, writeNotice, type Notice } from './notice';
 import { allLeaves, withLock, worktreeLock, type Leaf } from './state';
@@ -1268,16 +1277,21 @@ export async function verifyPassCommand(dir: string): Promise<void> {
     // gh call. Its failure or timeout prints here and never changes the pass exit.
     const { rescuedNames, TOTAL_MS } = await import('./rescue-seeds');
     if (record.scope === 'merge' && rescuedNames(finished).length > 0) {
-      const { child, captured } = spawnFiles([process.execPath, resolve(toolRoot, 'src/rescue-seeds.ts'), repo.root, record.run], {
-        cwd: repo.root,
-        timeout: TOTAL_MS,
-        killSignal: 'SIGKILL',
-      });
+      const { child, captured } = spawnFiles(
+        [process.execPath, resolve(toolRoot, 'src/rescue-seeds.ts'), repo.root, record.run],
+        {
+          cwd: repo.root,
+          timeout: TOTAL_MS,
+          killSignal: 'SIGKILL',
+        },
+      );
       const result: SpawnResult = await finishCaptured(child, captured);
       process.stdout.write(result.stdout);
       process.stderr.write(result.stderr);
       if (child.signalCode !== null || child.killed)
-        process.stdout.write(`verify rescue: filer killed past the ${TOTAL_MS}ms deadline; seeds left for the next rescue\n`);
+        process.stdout.write(
+          `verify rescue: filer killed past the ${TOTAL_MS}ms deadline; seeds left for the next rescue\n`,
+        );
       else if (result.code !== 0) process.stdout.write(`verify rescue: filer exited ${result.code}\n`);
     }
   } catch (error) {

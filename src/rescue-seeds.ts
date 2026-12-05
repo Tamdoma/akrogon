@@ -75,10 +75,9 @@ export function issuesRepo(root: string): string | undefined {
   try {
     parsed = Bun.YAML.parse(text);
   } catch (error) {
-    throw new DestinationError(
-      JSON.stringify({ error: `invalid akrogon.yaml: ${(error as Error).message}`, file }),
-      { cause: error },
-    );
+    throw new DestinationError(JSON.stringify({ error: `invalid akrogon.yaml: ${(error as Error).message}`, file }), {
+      cause: error,
+    });
   }
   if (keys.length > 1 || typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     const reason: string = keys.length > 1 ? 'duplicate issues_repo key' : 'not a mapping';
@@ -198,7 +197,17 @@ async function fileSeeds(repo: Repo, row: VerifyRun, edge: number): Promise<numb
         continue;
       }
       filed.add(rescue.test);
-      const argv: string[] = ['gh', 'issue', 'create', '-R', destination, '--title', rescueTitle(rescue.test), '--body-file', '-'];
+      const argv: string[] = [
+        'gh',
+        'issue',
+        'create',
+        '-R',
+        destination,
+        '--title',
+        rescueTitle(rescue.test),
+        '--body-file',
+        '-',
+      ];
       const facts: string = `command \`${rescue.name}\` (${JSON.stringify(rescue.command)}) first leg exit ${rescue.rerunExit}, final exit ${rescue.finalExit}`;
       let failure: string | undefined;
       try {

@@ -3586,7 +3586,10 @@ function listsOf(f: Fixture, store: string): GhCall[] {
   return ghCalls(f, store).filter((call) => call.args[0] === 'api');
 }
 
-function writeGhStore(store: string, change: (draft: { issues: { state: string }[]; config: Record<string, unknown> }) => void): void {
+function writeGhStore(
+  store: string,
+  change: (draft: { issues: { state: string }[]; config: Record<string, unknown> }) => void,
+): void {
   const parsed: { issues: { state: string }[]; next: number; config: Record<string, unknown> } = JSON.parse(
     readFileSync(store, 'utf8'),
   );
@@ -3762,11 +3765,14 @@ test('rescue filing: a hanging gh and a held seeds lock are killed past the boun
     await commitIn(worktree, 'red.ts');
     const lockPath: string = resolve(f.root, '.git', 'akrogon-seeds.lock');
     writeFileSync(lockPath, '');
-    const held: Bun.Subprocess<'pipe', 'pipe', 'ignore'> = Bun.spawn(['flock', '-x', lockPath, 'sh', '-c', 'printf locked; cat >/dev/null'], {
-      stdin: 'pipe',
-      stdout: 'pipe',
-      stderr: 'ignore',
-    });
+    const held: Bun.Subprocess<'pipe', 'pipe', 'ignore'> = Bun.spawn(
+      ['flock', '-x', lockPath, 'sh', '-c', 'printf locked; cat >/dev/null'],
+      {
+        stdin: 'pipe',
+        stdout: 'pipe',
+        stderr: 'ignore',
+      },
+    );
     const lockReader: ReadableStreamDefaultReader<Uint8Array> = held.stdout.getReader();
     await lockReader.read();
     lockReader.releaseLock();
@@ -3863,7 +3869,12 @@ test('rescue filing: a long newline name fits the title cap and round-trips in o
     expect(markers).toHaveLength(1);
     expect(markers[0]).toBe(markerOf(name));
     expect(markers[0]).toMatch(/^<!-- .* -->$/);
-    const parsed: string = JSON.parse(/^<!-- akrogon-rescued-test: (.*) -->$/.exec(markers[0])![1].replace(/\\u003c/g, '<').replace(/\\u003e/g, '>'));
+    const parsed: string = JSON.parse(
+      /^<!-- akrogon-rescued-test: (.*) -->$/
+        .exec(markers[0])![1]
+        .replace(/\\u003c/g, '<')
+        .replace(/\\u003e/g, '>'),
+    );
     expect(parsed).toBe(name);
   } finally {
     f.clean();

@@ -44,11 +44,14 @@ const initial: Store = storeSchema.parse(JSON.parse(readFileSync(path, 'utf8')))
 if (initial.config.hang) for (;;) await Bun.sleep(1000);
 
 async function mutate<T>(fn: (store: Store) => Promise<T> | T): Promise<T> {
-  const held: Bun.Subprocess<'pipe', 'pipe', 'ignore'> = Bun.spawn(['flock', '-x', `${path}.lock`, 'sh', '-c', 'printf locked; cat >/dev/null'], {
-    stdin: 'pipe',
-    stdout: 'pipe',
-    stderr: 'ignore',
-  });
+  const held: Bun.Subprocess<'pipe', 'pipe', 'ignore'> = Bun.spawn(
+    ['flock', '-x', `${path}.lock`, 'sh', '-c', 'printf locked; cat >/dev/null'],
+    {
+      stdin: 'pipe',
+      stdout: 'pipe',
+      stderr: 'ignore',
+    },
+  );
   const reader: ReadableStreamDefaultReader<Uint8Array> = held.stdout.getReader();
   await reader.read();
   reader.releaseLock();
@@ -81,22 +84,24 @@ if (args[0] === 'api') {
 }
 
 if (args[0] === 'issue' && args[1] === 'create') {
-  const result: { code: number; url: string } = await mutate(async (store: Store): Promise<{ code: number; url: string }> => {
-    if (store.config.delayMs > 0) await Bun.sleep(store.config.delayMs);
-    if (store.config.createCode !== 0) return { code: store.config.createCode, url: '' };
-    const number: number = store.next;
-    store.next += 1;
-    const repo: string = args[args.indexOf('-R') + 1];
-    const issue: z.infer<typeof issueSchema> = {
-      number,
-      title: args[titleIndex + 1],
-      body: stdinBody,
-      html_url: `https://github.com/${repo}/issues/${number}`,
-      state: 'OPEN',
-    };
-    store.issues.push(issue);
-    return { code: 0, url: issue.html_url };
-  });
+  const result: { code: number; url: string } = await mutate(
+    async (store: Store): Promise<{ code: number; url: string }> => {
+      if (store.config.delayMs > 0) await Bun.sleep(store.config.delayMs);
+      if (store.config.createCode !== 0) return { code: store.config.createCode, url: '' };
+      const number: number = store.next;
+      store.next += 1;
+      const repo: string = args[args.indexOf('-R') + 1];
+      const issue: z.infer<typeof issueSchema> = {
+        number,
+        title: args[titleIndex + 1],
+        body: stdinBody,
+        html_url: `https://github.com/${repo}/issues/${number}`,
+        state: 'OPEN',
+      };
+      store.issues.push(issue);
+      return { code: 0, url: issue.html_url };
+    },
+  );
   if (result.code === 0) process.stdout.write(result.url + '\n');
   process.exit(result.code);
 }
