@@ -1288,11 +1288,11 @@ export async function verifyPassCommand(dir: string): Promise<void> {
       const result: SpawnResult = await finishCaptured(child, captured);
       process.stdout.write(result.stdout);
       process.stderr.write(result.stderr);
-      if (child.signalCode !== null || child.killed)
-        process.stdout.write(
+      if (child.signalCode !== null)
+        process.stderr.write(
           `verify rescue: filer killed past the ${TOTAL_MS}ms deadline; seeds left for the next rescue\n`,
         );
-      else if (result.code !== 0) process.stdout.write(`verify rescue: filer exited ${result.code}\n`);
+      else if (result.code !== 0) process.stderr.write(`verify rescue: filer exited ${result.code}\n`);
     }
   } catch (error) {
     // The service's own uncaught-error print reaches only the journal; the waiter replays the tee.

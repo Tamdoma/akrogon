@@ -58,19 +58,51 @@ const destinationShape: RegExp = /^[a-zA-Z0-9-]+\/[a-zA-Z0-9._-]+$/;
 
 export class DestinationError extends Error {}
 
+// Reads the top-level YAML key of one line when it starts at the column edge: plain keys
+// end at ':' followed by whitespace, quoted keys at their closing quote. Returns the
+// parsed scalar text so quoting spellings compare as one identity.
+export function yamlKey(line: string): string | undefined {
+  if (line.length === 0 || line[0] === ' ' || line[0] === '\t' || line[0] === '-' || line[0] === '#') return undefined;
+  let token: string | undefined;
+  if (line[0] === '"' || line[0] === "'") {
+    const quote: string = line[0];
+    let index: number = 1;
+    while (index < line.length) {
+      if (quote === '"' && line[index] === '\\') index += 2;
+      else if (line[index] === quote) {
+        if (quote === "'" && line[index + 1] === "'") index += 2;
+        else break;
+      } else index += 1;
+    }
+    if (index >= line.length) return undefined;
+    token = line.slice(0, index + 1);
+    const rest: string = line.slice(index + 1);
+    if (!/^\s*:(\s|$)/.test(rest)) return undefined;
+  } else {
+    const match: RegExpExecArray | null = /^([^\s:]+)\s*:(\s|$)/.exec(line);
+    if (match === null) return undefined;
+    token = match[1];
+  }
+  try {
+    const key: unknown = Bun.YAML.parse(token);
+    return typeof key === 'string' ? key : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // The akrogon.yaml `issues_repo` reader: absent file means no routing here (the origin
 // fallback is the caller's); present and invalid is an error filing nothing; present,
-// valid and duplicate-free wins. YAML duplicate keys are scanned textually because the
-// parser silently keeps the last one.
+// valid and duplicate-free wins. YAML duplicate keys are scanned by parsed key identity
+// because the parser silently keeps the last one and quoting spellings differ textually.
 export function issuesRepo(root: string): string | undefined {
   const file: string = resolve(root, 'akrogon.yaml');
   if (!existsSync(file)) return undefined;
   const text: string = readFileSync(file, 'utf8');
-  const keys: string[] = [];
-  for (const line of text.split('\n')) {
-    const match: RegExpExecArray | null = /^issues_repo\s*:/.exec(line);
-    if (match !== null) keys.push(line);
-  }
+  const keys: number = text
+    .split('\n')
+    .map((line) => yamlKey(line))
+    .filter((key) => key === 'issues_repo').length;
   let parsed: unknown;
   try {
     parsed = Bun.YAML.parse(text);
@@ -79,8 +111,8 @@ export function issuesRepo(root: string): string | undefined {
       cause: error,
     });
   }
-  if (keys.length > 1 || typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    const reason: string = keys.length > 1 ? 'duplicate issues_repo key' : 'not a mapping';
+  if (keys > 1 || typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    const reason: string = keys > 1 ? 'duplicate issues_repo key' : 'not a mapping';
     throw new DestinationError(JSON.stringify({ error: `invalid akrogon.yaml: ${reason}`, file }));
   }
   const value: unknown = (parsed as Record<string, unknown>).issues_repo;
@@ -145,8 +177,7 @@ async function fileSeeds(repo: Repo, row: VerifyRun, edge: number): Promise<numb
     configured = issuesRepo(repo.root);
   } catch (error) {
     if (!(error instanceof DestinationError)) throw error;
-    process.stdout.write(`verify rescue: ${error.message}
-`);
+    process.stderr.write(`verify rescue: ${error.message}\n`);
     return rescued.length;
   }
   const destination: string | undefined = configured ?? origin;
@@ -173,7 +204,7 @@ async function fileSeeds(repo: Repo, row: VerifyRun, edge: number): Promise<numb
         deadline(),
       );
     } catch (error) {
-      process.stdout.write(
+      process.stderr.write(
         `verify rescue: open-issue listing failed for ${rescued.map((rescue) => rescue.test).join(', ')}: ${(error as Error).message}\n`,
       );
       unfiled = rescued.length;
@@ -183,7 +214,7 @@ async function fileSeeds(repo: Repo, row: VerifyRun, edge: number): Promise<numb
     try {
       open = parseListing(listing);
     } catch (error) {
-      process.stdout.write(`verify rescue: open-issue listing unreadable: ${(error as Error).message}\n`);
+      process.stderr.write(`verify rescue: open-issue listing unreadable: ${(error as Error).message}\n`);
       unfiled = rescued.length;
       return;
     }
@@ -221,7 +252,7 @@ async function fileSeeds(repo: Repo, row: VerifyRun, edge: number): Promise<numb
         failure = error instanceof Error ? error.message : String(error);
       }
       unfiled += 1;
-      process.stdout.write(`verify rescue: filing failed for ${rescue.test} (${facts}): ${failure}\n`);
+      process.stderr.write(`verify rescue: filing failed for ${rescue.test} (${facts}): ${failure}\n`);
     }
   });
   return unfiled;

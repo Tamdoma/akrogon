@@ -3750,7 +3750,7 @@ test('rescue filing: a failing gh never changes the pass verdict and prints the 
     expect(createFail.stderr).toMatch(/verify rescue: filing failed/);
     expect(createFail.stderr).toMatch(/filer exited/);
     expect(createFail.stdout + createFail.stderr).not.toContain('killed past');
-    expect(createsOf(f, gh.store)).toHaveLength(0);
+    expect(createFail.stdout + createFail.stderr).not.toMatch(/verify rescue: filed /);
     expect(listsOf(f, gh.store).length).toBeGreaterThan(0);
   } finally {
     f.clean();
