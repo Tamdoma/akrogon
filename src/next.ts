@@ -72,7 +72,7 @@ import {
 import { expectedTabName, startSeat, type Place, type Started } from './seat';
 import { liveRuns } from './admission';
 import { constructedEnv } from './run-check';
-import { piSuccessor, transcriptFor } from './transcript';
+import { piSuccessor, transcriptFor, transcriptRecords, type TranscriptRecord } from './transcript';
 import { checkBase, localBase, trackingRef } from './preflight';
 import { checkLocation, ownModulesRefusal } from './guard';
 import { attemptId, applyTop, branchSha, buildStack, isAncestor, memberBase, removeEmptyUntrackedDirs } from './batch';
@@ -93,7 +93,16 @@ import {
   type DepDetail,
   type QueueEntry,
 } from './turn';
-import { appendTiming, capacityWaits, currentVisit, recordWait, wakeRows, type WaitReason } from './timing';
+import {
+  appendTiming,
+  capacityWaits,
+  currentVisit,
+  readTimings,
+  recordWait,
+  wakeRows,
+  type TimingEvent,
+  type WaitReason,
+} from './timing';
 import {
   closeMergedTab,
   leafSeats,
@@ -845,6 +854,24 @@ async function dispatchSlot(
       return found === retired ? null : found;
     });
   const markAs = (mark: Reset | undefined): void => saveState(leaf.path, { ...readState(leaf.path), reset: mark });
+  // The reset's last step: the implement prompt row names the post-reset session, then the mark goes. A
+  // pass stopped between the two finds this visit's row already written and only drops the mark.
+  const finish = async (
+    address: string,
+    retired: string | null,
+    pi: boolean,
+    outcome: 'delivered' | 'failed',
+  ): Promise<void> => {
+    const session: string | null = await resetSession(address, retired, pi);
+    const now: State = readState(leaf.path);
+    const visit: number = currentVisit(readLog(repo.root), now.slug, now.phase);
+    const written: boolean = readTimings(repo.root).some(
+      (e: TimingEvent) =>
+        e.kind === 'prompt' && e.slug === now.slug && e.slot === slot && e.phase === now.phase && e.visit === visit,
+    );
+    if (!written) row(outcome, session);
+    markAs(undefined);
+  };
   const prepare = async (): Promise<void> => {
     if (recorded.phase === 'merge' && recorded.worktree !== undefined && existsSync(recorded.worktree))
       await removeEmptyUntrackedDirs(recorded.worktree);
@@ -871,29 +898,63 @@ async function dispatchSlot(
       throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
     await timing(started.outcome === 'confirmed' ? 'delivered' : 'failed', started.seat.address);
   };
-  // Slot A's reset mark applies only to the terminal it names; a mark naming a replaced seat is dropped.
+  // Slot A's reset mark applies to the terminal it names. A fallback mark may already have launched A's
+  // replacement, which then holds the seat record; any other mark naming another terminal is dropped.
   const recordedMark: Reset | undefined = slot === 'A' && recorded.phase === 'implement' ? recorded.reset : undefined;
-  if (recordedMark !== undefined && recordedMark.address !== ref?.address) markAs(undefined);
-  const mark: Reset | undefined = recordedMark?.address === ref?.address ? recordedMark : undefined;
-  // The same-pane start (plan D5): the planned replacement of A, never a lost seat.
-  const reopen = async (old: Seen | undefined, at: Reset): Promise<void> => {
+  const mark: Reset | undefined =
+    recordedMark !== undefined && (recordedMark.address === ref?.address || recordedMark.stage === 'fallback')
+      ? recordedMark
+      : undefined;
+  if (recordedMark !== undefined && mark === undefined) markAs(undefined);
+  // The same-pane start (plan D5): the planned replacement of A, never a lost seat. A live A terminal of
+  // this leaf other than the marked one is the replacement a stopped pass already launched: it is
+  // adopted, never launched twice.
+  const reopen = async (at: Reset): Promise<void> => {
+    const old: Seen | undefined = await lookup(at.address);
     const retired: string | null =
       at.retired ?? (old === undefined ? null : await transcriptFor({ session: place.session, address: old.address }));
     markAs({ ...at, stage: 'fallback', retired });
+    const launched: Seen | undefined = (
+      await terminals(place.session, {
+        akrogon: '1',
+        'akrogon.repo': repo.name,
+        'akrogon.leaf': recorded.slug,
+        'akrogon.seat': 'a',
+      })
+    ).find((t: Seen) => t.address !== at.address);
+    if (launched !== undefined) {
+      // An argv task went in at launch; agy's is sent after its start, so only an agy turn proves it.
+      const delivered: boolean =
+        seats(global, repo, leaf.path).a.harness !== 'agy' || launched.turn > 0 || launched.status?.state === 'working';
+      const now: State = readState(leaf.path);
+      const proof: Prompted | string | undefined = now.prompted[slot];
+      saveState(leaf.path, {
+        ...now,
+        seat: { ...now.seat, [slot]: { session: place.session, address: launched.address } },
+        prompted: {
+          ...now.prompted,
+          [slot]: !delivered
+            ? undefined
+            : typeof proof === 'object' && proof.address === launched.address
+              ? proof
+              : { turn: 0, address: launched.address },
+        },
+        reset: delivered ? now.reset : undefined,
+      });
+      if (delivered) await finish(launched.address, retired, false, 'delivered');
+      return;
+    }
     if (old !== undefined) await end(place.session, old.address);
     await clearBlockedNotices(repo, leaf.path, readState(leaf.path), slot);
     await prepare();
     const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
     if (started.outcome === 'failed')
       throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
-    markAs(undefined);
-    row(
-      started.outcome === 'confirmed' ? 'delivered' : 'failed',
-      await resetSession(started.seat.address, retired, false),
-    );
+    await finish(started.seat.address, retired, false, started.outcome === 'confirmed' ? 'delivered' : 'failed');
   };
+  if (mark?.stage === 'fallback') return reopen(mark);
   if (seat === undefined || seat.state === 'finished' || recoveredShellSeat(seat)) {
-    if (mark !== undefined) return reopen(seat, mark);
+    if (mark !== undefined) return reopen(mark);
     const recordedPrompt = ref === undefined ? undefined : recorded.prompted[slot];
     const silentEnd: boolean =
       seat !== undefined &&
@@ -999,6 +1060,34 @@ async function dispatchSlot(
   }
   const { state } = await observeBusy(repo, leaf.path, recorded, slot, seat, Date.now());
   const status: string | null = seat.status?.state ?? null;
+  const pi: boolean = mark !== undefined && seats(global, repo, leaf.path).a.harness === 'pi';
+  // A confirmed reset whose implement prompt already went in (plan D6) is recorded whether or not A still
+  // works on it: A's turn count moved past the one saved before the send, its proof was saved, or A's
+  // post-reset transcript holds the prompt.
+  if (mark?.stage === 'confirmed') {
+    const before: number = z.number().parse(mark.turn);
+    const proof: Prompted | string | undefined = state.prompted[slot];
+    const current: string | null =
+      pi && mark.retired !== null
+        ? piSuccessor(mark.retired, prompt)
+        : await transcriptFor({ session: place.session, address: seat.address });
+    const sent: boolean =
+      seat.turn > before ||
+      (typeof proof === 'object' && proof.address === seat.address) ||
+      (current !== null &&
+        current !== mark.retired &&
+        transcriptRecords(current, 0).some((r: TranscriptRecord) => r.text.includes(prompt)));
+    if (sent) {
+      if (!(typeof proof === 'object' && proof.address === seat.address)) {
+        const base: State = readState(leaf.path);
+        saveState(leaf.path, {
+          ...base,
+          prompted: { ...base.prompted, [slot]: { turn: before, address: seat.address } },
+        });
+      }
+      return finish(seat.address, mark.retired, pi, 'delivered');
+    }
+  }
   if (status !== 'idle' && status !== 'done') return;
   // `reset` marks the implement prompt that follows a confirmed reset: its save drops the mark and its row
   // names the post-reset session.
@@ -1033,32 +1122,19 @@ async function dispatchSlot(
             },
           },
     );
-    if (reset !== undefined) markAs(undefined);
     const outcome: 'delivered' | 'failed' = reply.started === true ? 'delivered' : 'failed';
     if (reset === undefined) await timing(outcome, seat.address);
-    else row(outcome, await resetSession(seat.address, reset.retired, reset.pi));
+    else await finish(seat.address, reset.retired, reset.pi, outcome);
   };
   if (mark !== undefined) {
     const kind: string = seats(global, repo, leaf.path).a.harness;
-    if (mark.stage === 'keys' || mark.stage === 'fallback') return reopen(seat, mark);
-    if (mark.stage === 'confirmed') {
-      // The send landed when A's turn moved past the one recorded just before it (plan D6).
-      const before: number = z.number().parse(mark.turn);
-      if (seat.turn > before) {
-        const base: State = readState(leaf.path);
-        saveState(leaf.path, {
-          ...base,
-          prompted: { ...base.prompted, [slot]: { turn: before, address: seat.address } },
-          reset: undefined,
-        });
-        return;
-      }
-      return deliver({ retired: mark.retired, pi: kind === 'pi' });
-    }
+    if (mark.stage === 'keys') return reopen(mark);
+    // A confirmed reset whose prompt has not gone in yet.
+    if (mark.stage === 'confirmed') return deliver({ retired: mark.retired, pi });
     // Reset in place (plan D3, D4): keys, never a send, then the harness's proof of a fresh session.
     const word: string | null = kind === 'claude' || kind === 'agy' ? 'clear' : kind === 'pi' ? 'new' : null;
     const retired: string | null = await transcriptFor({ session: place.session, address: seat.address });
-    if (word === null || (kind !== 'pi' && retired === null)) return reopen(seat, { ...mark, retired });
+    if (word === null || (kind !== 'pi' && retired === null)) return reopen({ ...mark, retired });
     const shown: number = kind === 'pi' ? piFreshCount(await screen(place.session, seat.address)) : 0;
     markAs({ ...mark, stage: 'keys', retired });
     await keys(place.session, seat.address, '/', ...word.split(''), 'enter');
@@ -1067,7 +1143,7 @@ async function dispatchSlot(
       const now: string | null = await transcriptFor({ session: place.session, address: seat.address });
       return now !== null && now !== retired ? true : null;
     });
-    if (fresh === null) return reopen(seat, { ...mark, stage: 'keys', retired });
+    if (fresh === null) return reopen({ ...mark, stage: 'keys', retired });
     markAs({ ...mark, stage: 'confirmed', retired, turn: (await terminal(place.session, seat.address)).turn });
     return deliver({ retired, pi: kind === 'pi' });
   }
