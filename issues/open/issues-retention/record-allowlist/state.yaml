@@ -1,11 +1,10 @@
 slug: record-allowlist
-phase: check.fix
+phase: merged
 created: 2026-12-05
 repo: akrogon
 blocked-by: []
 sources: []
-busy_since:
-  A: 2026-12-05T18:13:40.538Z
+busy_since: {}
 busy_notified: {}
 blocked_notified: {}
 attempts:
@@ -21,7 +20,6 @@ done: []
 fix_rounds: 3
 verdict: {}
 tab: ak6a754e1cf72612180ea7eb464efa7e
-worktree: /home/ivan/.akrogon/worktrees/akrogon/record-allowlist
 env_names: []
 env_generation: 1
 pane: {}
@@ -32,12 +30,10 @@ seat:
   B:
     session: infra
     address: t5dn
-prompted:
-  A:
-    turn: 6
-    address: t5dh
+prompted: {}
 prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-12-05T18:19:59.963Z
 frozen:
   tests/close-pack.test.ts: 46537db8f9143756b4f93d1b1334a38914aca0d3
   tests/init.test.ts: 628f0894248650d76d22ac9365138e2eb6858f6c

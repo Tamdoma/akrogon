@@ -169,3 +169,22 @@ Input: re-invocation with no new review and no design correction beyond #3. Veri
 The impossibility analysis of the fourth pass stands unchanged: an epic-shape leaf named `implementation` (legal slug per `src/state.ts`) has its real implementation folder at the exact textual path shape of the grp-shape noise correction #3 protects, and gitignore matches paths only, so no pattern set both hides the noise and tracks the report. Probe evidence: `implementation/check-residual-epic-implementation-1796493900000-1.log`. Choosing among the amendment options (reserve the slug, accept the noise hole, per-leaf implementation .gitignore) changes locked decisions and in O1/O3 touches surfaces outside this leaf's ownership (`src/state.ts` slug validation, leaf lifecycle writes), so it is the operator's to record as a design correction, not mine to implement.
 
 No code or test edits this pass; the branch stands at `8493f153` with verify green. Failed per the locked-decision stop: the decision needing amendment is correction #3's protected scope for noise inside implementation folders against the leaf report tracking contract for all legal slugs.
+
+## check.fix 2026-12-05 (sixth pass, correction #4 implemented)
+
+Input: operator amendment — correction 2026-12-05 #4 in `design.md`, verbatim in the fork file: tracking the allowlisted files of every legal leaf slug outranks hiding a nested repo where the two collide; the nested-repo guarantee of correction #3 excludes a folder named `implementation` directly inside a leaf's `implementation/` folder; no re-hide rule for `implementation/implementation/` is written; O1 and O3 not taken.
+
+Refresh: branch already at `origin/main` (`916b66ec`), no move, worktree clean.
+
+### Repair (fixed-bug form for the remaining proven bug)
+
+1. Reproduction and contract-amendment test edit committed first in `c1c4a653` (`Test-Change` trailer citing correction #4): the epic-shape leaf named `implementation` scenario added to the chain test (the proven product bug of the fourth pass), shown red on the unfixed product — `check c4-repro-red: 1 implementation/check-c4-repro-red-1796494526471-1152650.log` — and the noise scenario correction #4 now excludes removed in the same commit. The `implementation/nested` noise scenario (not named `implementation`, still inside the guaranteed scope) stays and still passes.
+2. Product fix in `6c26c4dd`: the `/issues/*/*/*/implementation/implementation/` re-hide line removed; the implementation re-includes unchanged at their exact depths; `.gitignore` regenerated through `applyAllowlist`.
+3. Green after fix: `check c4-fix-green: 0 implementation/check-c4-fix-green-1796494539423-1155642.log` — 35 pass / 0 fail across the three suites: exact staged-set criterion-1 equality (including grp-shape implementation leaf), epic/direct/parked/closed chain shapes (including epic and direct implementation-named leafs), init writer tests, owner-completion carry-over.
+4. `akrogon verify` on `6c26c4dd`: green — `implementation/check-test-1796494674557-1158741.log`. Base `916b66ec`.
+
+### Accepted cost per correction #4
+
+A nested repository at `<leaf>/implementation/implementation` is now visible to git and staged as a gitlink with git's embedded-repository warning, exactly as the correction prescribes. No test asserts that position either way; the removed scenario is the only test change it causes.
+
+All four done-criteria proofs green on the committed head. F1, F2, F3 repairs all stand: F1's remaining in-scope positions (noise not named `implementation` inside implementation folders, deeper noise) stay hidden and are covered by the kept criterion-1 and chain tests; F3's grp and direct implementation-leaf scenarios pass; the epic implementation-leaf scenario now passes too.

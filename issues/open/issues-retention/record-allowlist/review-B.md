@@ -201,3 +201,44 @@ B repaired no Fix and made no commit. No code, tests, plan, helper, configuratio
 
 ## 2026-12-05 contract amendment #4 (chart door t126)
 - **F3:** resolved by design correction #4 (O2): tracking every legal slug's allowlisted files outranks hiding nested repos. A removes the `implementation/implementation/` re-hide and the criterion-1 test step that expects a nested repo at `leaf/implementation/implementation` to stay hidden (that step's expectation contradicts correction #4), and proves that a leaf named `implementation` keeps its report in both grp and epic shapes. B re-checks F3 against the amended design and brief. A nested repo at `implementation/implementation/` being staged with git's warning is accepted behavior, not a Fix.
+
+## 2026-12-05 check.review of F3 repair and correction #4
+
+Verdict: **ready**. F1, F2 and F3 are closed under the current brief and design. No remaining Fix, Nit or Operator action.
+
+Base: `916b66ec0d635fdce5799d14d6691ad14297e83a`. Prior reviewed head: `c297145d7f9ed0d6042e6e4a15957a6ecc244d5e`. Reviewed head: `6c26c4ddf4ec244485a79080e79f79ca04913b0a`.
+
+### Findings resolved
+
+- **F3:** the report-hiding rule is removed from the exported definition and the committed `.gitignore`. The kept tests now create reports for leaves named `implementation` in standalone, epic and dropped direct-owner layouts, and independently expect every report in the exact staged set. No slug restriction or additional ignore mechanism was introduced.
+- **F1:** correction #4 explicitly prioritizes tracking legal leaf records over hiding a nested repository at the collision path. The earlier `implementation/implementation` noise scenario is therefore outside the current guarantee, and its removal is supported by the amended contract. The ordinary `implementation/nested` repository scenario remains, together with the other criterion-1 exclusions and deeper-noise checks, and passes. The accepted embedded-warning behavior at the excluded collision is not a remaining finding.
+- **F2:** the prior accepted proof-form choice, evidence and addition citation are unchanged.
+
+### Repair scope and trailers
+
+B reviewed only `c297145d..6c26c4dd`: the new valid-slug report cases, the contract-supported removal of the conflicting noise scenario, removal of the re-hide rule and its explanatory comment update. The pattern export and committed copy agree. No other product surface changed.
+
+B computed and read `git range-diff 916b66ec..c297145d 916b66ec..6c26c4dd`; kept evidence: `check review-b-f3-range: 0 implementation/check-review-b-f3-range-1796494738758-1516168.log`, read back with `akrogon log`. All eleven prior commits are unchanged, followed by four repair commits. No rebase or main-code change is part of this review.
+
+Earlier range trailers remain listed and accepted in the preceding reviews. The only additional Test-Change trailers are:
+
+| Commit | Path | Assessment |
+| --- | --- | --- |
+| `c4bf30de` | `tests/record-allowlist.test.ts` | F3's supported charting slug and report-writing path. Adds standalone/direct report cases without changing an existing expectation. Accepted against the original red run. |
+| `c1c4a653` | `tests/record-allowlist.test.ts` | Design correction #4. Adds the epic report reproduction and removes only the noise scenario whose required result the amendment excludes. Accepted against the amended contract and red run. |
+
+The product commits change no test. No test file was added, deleted or renamed, and no ledger exemption is claimed.
+
+### Evidence
+
+Read these targeted logs with `akrogon log`:
+
+- `check f3-repro-red: 1 implementation/check-f3-repro-red-1796493841107-752720.log`: the standalone and direct reports are missing under the original broken block.
+- `check c4-repro-red: 1 implementation/check-c4-repro-red-1796494526471-1152650.log`: after the intermediate repair, the epic report is still missing, and its new exact-set assertion fails before the final product fix.
+- `check c4-fix-green: 0 implementation/check-c4-fix-green-1796494539423-1155642.log`: all five criterion tests and the init/owner-completion support suites pass, 35 tests total, including every added report case. No planned case is skipped or filtered. This run follows the latest test change and the final pattern change.
+
+Verify receipt `72509c8a-ba26-4196-8f5b-866045c4dba1` names exact head `6c26c4dd` and tree `659b5beac99737839ede57e50149ffd6372f15c1`, matching the current worktree tree. Setup, format, typecheck and test all completed with exit 0. Read format/typecheck logs and test summaries through `akrogon log`: 1,607 suite passes, followed by 175 passes across the three changed test files. The planned criterion proofs and configured checks are current. No fresh suite run is needed for review.
+
+Opened the current tracking descriptions in `docs/reference/files.md` and `docs/guide/02-set-up-a-repo.md`; the repaired report behavior meets their intended contract. No AREA or index file changed in this repair, so the prior path-listing review remains applicable. The accepted collision behavior is stated in correction #4 and the updated source comment. No further documentation change is required for this repair.
+
+Worktree clean and `git diff --check` passes. No code/test edit or commit by B, no lesson change, no live operation, environment input or paid launch. Requested destination: `merge`, verdict `ready`.
