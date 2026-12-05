@@ -9,8 +9,11 @@
 // stays hidden, and lifecycle file names are re-included by name at any depth.
 // The implementation-folder re-includes are scoped to the exact depths of grp,
 // epic and direct-owner leaf implementation folders, and the trailing re-hide
-// drops an implementation folder nested inside another one, which no real leaf
-// produces and which would otherwise expose a nested repository there.
+// drops the one noise shape those re-includes expose: an implementation folder
+// nested inside a grp leaf's implementation folder at depth five. Noise deeper
+// inside epic or direct implementation folders is never re-included, so no
+// re-hide is needed there, and the re-hide must stop at depth five because a
+// leaf may itself be named implementation.
 export const ALLOWLIST_BEGIN: string = '# >>> akrogon-issues >>>';
 export const ALLOWLIST_END: string = '# <<< akrogon-issues <<<';
 
@@ -42,7 +45,7 @@ export const ALLOWLIST_PATTERNS: readonly string[] = [
   '!/issues/*/*/*/implementation/',
   '!/issues/*/*/*/*/implementation/',
   '!/issues/chart/*/direct/*/*/implementation/',
-  '/issues/**/implementation/implementation/',
+  '/issues/*/*/*/implementation/implementation/',
   '!/issues/chart/*/CHART.md',
   '!/issues/chart/*/INTAKE.md',
   '!/issues/chart/*/seats.yaml',
