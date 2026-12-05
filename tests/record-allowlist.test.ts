@@ -137,10 +137,7 @@ test('init ignore write is idempotent, drops retired lines, keeps user lines and
   // Retired per-folder log lines are removed; user lines survive; exactly one block.
   const f2: Fixture = await fixture();
   try {
-    writeFileSync(
-      resolve(f2.root, '.gitignore'),
-      '.env\nlocal-build/\n' + retired.join('\n') + '\n',
-    );
+    writeFileSync(resolve(f2.root, '.gitignore'), '.env\nlocal-build/\n' + retired.join('\n') + '\n');
     expect((await cli(f2, ['init'])).code).toBe(0);
     const written: string = readFileSync(resolve(f2.root, '.gitignore'), 'utf8');
     for (const line of retired) expect(written).not.toContain(line);
@@ -170,8 +167,7 @@ test('init ignore write is idempotent, drops retired lines, keeps user lines and
   // Another tool's marked block is untouched even when it holds retired lines.
   const f4: Fixture = await fixture();
   try {
-    const foreign: string =
-      '# >>> tamdoma-framework >>>\nissues/open/**/*.log\n.spec/\n# <<< tamdoma-framework <<<\n';
+    const foreign: string = '# >>> tamdoma-framework >>>\nissues/open/**/*.log\n.spec/\n# <<< tamdoma-framework <<<\n';
     writeFileSync(resolve(f4.root, '.gitignore'), '.env\n' + foreign + retired[0] + '\n');
     expect((await cli(f4, ['init'])).code).toBe(0);
     const written: string = readFileSync(resolve(f4.root, '.gitignore'), 'utf8');
@@ -224,9 +220,9 @@ test('sync commits a changed allowlisted file and not a new non-allowlisted one'
       .filter((p) => p !== '');
     expect(remote).toContain('issues/open/g/l/state.yaml');
     expect(remote).not.toContain('issues/open/g/l/plan.md');
-    expect(
-      await command(['git', 'show', 'main:issues/open/g/l/state.yaml'], resolve(f.home, 'remote.git')),
-    ).toBe('slug: l\nchanged: yes');
+    expect(await command(['git', 'show', 'main:issues/open/g/l/state.yaml'], resolve(f.home, 'remote.git'))).toBe(
+      'slug: l\nchanged: yes',
+    );
   } finally {
     f.clean();
   }
