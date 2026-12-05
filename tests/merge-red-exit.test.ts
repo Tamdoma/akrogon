@@ -1176,7 +1176,8 @@ test('a legacy applied batch with no top exits in the turn with cause conflict',
     expect(state.phase).toBe('check.repair');
     expect(state.merge_exit?.reason).toBe('conflict');
     expect(attemptRows(f)).toEqual([{ outcome: 'red', attempt, cause: 'conflict' }]);
-    expect(landLaunches(f).filter((line) => line.includes('land aa '))).toEqual([]);
+    // The only launch is the first turn's own: the legacy exit starts no unit.
+    expect(landLaunches(f).filter((line) => line.includes('land aa '))).toHaveLength(1);
   } finally {
     await f.clean();
   }
