@@ -223,11 +223,11 @@ function ledgers(f: Fixture): void {
 
 const EXPECTED: string = [
   'window: 2025-11-05 .. 2025-11-25',
-  'repair rounds: 6 rounds across 6 leaves, 0.83 per leaf',
-  '  from review: 4 rounds across 6 leaves, 0.67 per leaf',
-  '  from merge: 2 rounds across 6 leaves, 0.33 per leaf',
+  'repair rounds: 6 rounds across 6 leaves, 1.00 per leaf',
+  '  from review: 3 rounds across 6 leaves, 0.50 per leaf',
+  '  from merge: 3 rounds across 6 leaves, 0.50 per leaf',
   '  leaves with no round: 1 of 6 (16.7%)',
-  'merge verify first-run red: 2 of 6 (33.3%)',
+  'merge verify first-run red: 3 of 6 (50.0%)',
   'merge verify final red: 2 of 6 (33.3%)',
   'merge verify rescued: 1 of 6 (16.7%)',
   'merge attempts red: 6 of 10 (60.0%)',
