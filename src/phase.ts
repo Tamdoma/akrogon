@@ -717,9 +717,9 @@ async function ledgerCuts(
   for (const [glob, ledger] of lines) {
     if (touched.has(ledger))
       throw new Error(`Cut ledger ${ledger} is added or changed on the branch; cite a ledger already on the base`);
-    const shown: Result = await run(['git', 'show', `${base}:${ledger}`], worktree);
+    const shown: Result = await run(['git', 'cat-file', 'blob', `${base}:${ledger}`], worktree);
     if (shown.code !== 0)
-      throw new Error(`Cut ledger ${ledger} is missing at the base ${base}: ${shown.stderr.trim()}`);
+      throw new Error(`Cut ledger ${ledger} is not a file at the base ${base}: ${shown.stderr.trim()}`);
     const listed: Set<string> = new Set(
       shown.stdout
         .split('\n')
