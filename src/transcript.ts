@@ -209,6 +209,35 @@ export async function transcriptFor(seat: { session: string; address: string }):
   return named.path;
 }
 
+// pi starts a new session file after /new only at its first message, and its argv still names the file it
+// started with. The successor of `retired` is the newest other .jsonl in the same folder holding a user
+// message whose text is `prompt`; null while none does.
+const piUserText = z.object({
+  type: z.literal('message'),
+  message: z.object({
+    role: z.literal('user'),
+    content: z.array(z.object({ type: z.string(), text: z.string().optional() })),
+  }),
+});
+
+export function piSuccessor(retired: string, prompt: string): string | null {
+  const folder: string = dirname(retired);
+  const holds = (path: string): boolean =>
+    transcriptRecords(path, 0).some((record: TranscriptRecord) => {
+      const parsed = piUserText.safeParse(record.value);
+      return parsed.success && parsed.data.message.content.some((part) => part.text === prompt);
+    });
+  const found: string[] = readdirSync(folder)
+    .filter((file: string) => file.endsWith('.jsonl'))
+    .map((file: string) => join(folder, file))
+    .filter((path: string) => path !== retired && holds(path));
+  return found.length === 0
+    ? null
+    : found.reduce((newest: string, path: string) =>
+        statSync(path).mtimeMs > statSync(newest).mtimeMs ? path : newest,
+      );
+}
+
 export type Kind = 'claude' | 'codex' | 'pi' | 'agy';
 
 // The harness a transcript path belongs to, from the shapes the resolver returns.

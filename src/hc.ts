@@ -380,8 +380,8 @@ export async function send(
   return sendSchema.parse(JSON.parse(await hc(session, ['send', '--json', ...condition, '--', address, text])));
 }
 
-export async function keys(session: string, address: string, key: string): Promise<void> {
-  await hc(session, ['keys', address, key]);
+export async function keys(session: string, address: string, ...names: string[]): Promise<void> {
+  await hc(session, ['keys', address, ...names]);
 }
 
 export async function label(session: string, address: string, labels: Record<string, string>): Promise<void> {

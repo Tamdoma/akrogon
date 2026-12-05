@@ -58,6 +58,18 @@ const promptedEntrySchema = z.union([promptedSchema, z.string().min(1)]);
 
 export const sourcePattern = /^([a-zA-Z0-9-]+\/(?!\.{1,2}#)[a-zA-Z0-9._-]+)#([1-9][0-9]*)$/;
 
+// Slot A's session reset after the plan.synthesis to implement move (inline repos, non-direct leaves):
+// the terminal it applies to, how far dispatch got, the planning transcript it retires and, once the
+// reset is confirmed, A's turn just before the implement prompt goes in.
+export const resetSchema = z.strictObject({
+  address: text,
+  stage: z.enum(['due', 'keys', 'confirmed', 'fallback']),
+  retired: z.string().nullable(),
+  turn: z.number().int().nonnegative().optional(),
+});
+
+export type Reset = z.infer<typeof resetSchema>;
+
 export const toolSchema = z.strictObject({ name: text, path: text, version: text });
 
 export type Tool = z.infer<typeof toolSchema>;
@@ -155,6 +167,7 @@ export const stateSchema = z
     direct: z.boolean().optional(),
     frozen: z.record(z.string(), z.string().nullable()).optional(),
     frozen_cited: z.array(z.string()).optional(),
+    reset: resetSchema.optional(),
   })
   .refine((state) => new Set(state.done).size === state.done.length, 'Duplicate done slot');
 

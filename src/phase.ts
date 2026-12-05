@@ -248,6 +248,7 @@ export async function commitMove(
     busy_since: to === 'failed' || to === 'merged' ? {} : recorded.busy_since,
     batch: to === 'check.repair' ? undefined : resumedBatch,
     merge_exit: to === 'check.repair' ? merge_exit : undefined,
+    reset: to === 'implement' ? recorded.reset : undefined,
     fix_rounds:
       to === 'check.fix' && (recorded.phase === 'check.repair' || recorded.phase === 'merge')
         ? recorded.fix_rounds + 1
@@ -567,6 +568,10 @@ export async function transition(
           ...recorded,
           frozen: state.worktree === undefined ? {} : await frozenRecord(repo, state.worktree),
           frozen_cited: state.worktree === undefined ? [] : await frozenCitedRecord(repo, state.worktree),
+          reset:
+            repo.config.implement === 'inline' && state.direct !== true && state.seat.A !== undefined
+              ? { address: state.seat.A.address, stage: 'due', retired: null }
+              : undefined,
         }
       : recorded,
     destination,

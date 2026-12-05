@@ -45,6 +45,7 @@ import {
   type State,
   type SeatRef,
   type Inventory,
+  type Reset,
   worktreeLock,
 } from './state';
 import { leafRoute, requiredSlots, routing, type Phase, type Slot } from './routing';
@@ -53,6 +54,8 @@ import {
   docGet,
   end,
   HcError,
+  keys,
+  label,
   leafTab,
   renameTab,
   repoSpace,
@@ -69,7 +72,7 @@ import {
 import { expectedTabName, startSeat, type Place, type Started } from './seat';
 import { liveRuns } from './admission';
 import { constructedEnv } from './run-check';
-import { transcriptFor } from './transcript';
+import { piSuccessor, transcriptFor } from './transcript';
 import { checkBase, localBase, trackingRef } from './preflight';
 import { checkLocation, ownModulesRefusal } from './guard';
 import { attemptId, applyTop, branchSha, buildStack, isAncestor, memberBase, removeEmptyUntrackedDirs } from './batch';
@@ -103,6 +106,30 @@ import {
 } from './reconcile';
 
 type Invocation = { skipped: Set<string>; dispatched: Set<string>; sessionRefusals: Set<string> };
+
+// How long a slot A reset waits for its harness to show a fresh session, and then for the implement
+// prompt's transcript to appear (plan D4, D7).
+const RESET_CONFIRM_MS: number =
+  z
+    .string()
+    .regex(/^[1-9][0-9]*$/)
+    .transform(Number)
+    .optional()
+    .parse(process.env.AKROGON_RESET_CONFIRM_MS) ?? 30_000;
+
+// The value `read` gives first within the reset bound, read every 200 ms (a transcript file or a screen
+// line has no hc event), or null at the bound.
+async function withinReset<T>(read: () => Promise<T | null>): Promise<T | null> {
+  const deadline: number = Date.now() + RESET_CONFIRM_MS;
+  for (;;) {
+    const value: T | null = await read();
+    if (value !== null || Date.now() >= deadline) return value;
+    await Bun.sleep(200);
+  }
+}
+
+const piFresh: string = 'New session started';
+const piFreshCount = (shown: string): number => shown.split(piFresh).length - 1;
 type DispatchOutcome = 'completed' | 'waiting' | 'skipped';
 
 function report(invocation: Invocation, repo: string, path: string, error: Error, slug?: string): void {
@@ -793,7 +820,7 @@ async function dispatchSlot(
   const place: Place = allocation.place;
   const recorded: State = readState(leaf.path);
   if (recorded.phase !== leaf.state.phase || recorded.done.includes(slot)) return;
-  const timing = async (outcome: 'delivered' | 'failed', address: string): Promise<void> => {
+  const row = (outcome: 'delivered' | 'failed', session: string | null): void => {
     const now: State = readState(leaf.path);
     appendTiming(repo, {
       kind: 'prompt',
@@ -801,10 +828,23 @@ async function dispatchSlot(
       slot,
       phase: now.phase,
       visit: currentVisit(readLog(repo.root), now.slug, now.phase),
-      session: await transcriptFor({ session: place.session, address }),
+      session,
       outcome,
     });
   };
+  const timing = async (outcome: 'delivered' | 'failed', address: string): Promise<void> =>
+    row(outcome, await transcriptFor({ session: place.session, address }));
+  // After a reset the implement prompt's session is the first transcript the resolver names that is not
+  // the retired planning one, or null at the bound; a pi seat in place is first labelled with the file its
+  // new session wrote the prompt to (plan D7).
+  const resetSession = (address: string, retired: string | null, pi: boolean): Promise<string | null> =>
+    withinReset(async (): Promise<string | null> => {
+      const successor: string | null = pi && retired !== null ? piSuccessor(retired, prompt) : null;
+      if (successor !== null) await label(place.session, address, { 'akrogon.transcript': successor });
+      const found: string | null = await transcriptFor({ session: place.session, address });
+      return found === retired ? null : found;
+    });
+  const markAs = (mark: Reset | undefined): void => saveState(leaf.path, { ...readState(leaf.path), reset: mark });
   const prepare = async (): Promise<void> => {
     if (recorded.phase === 'merge' && recorded.worktree !== undefined && existsSync(recorded.worktree))
       await removeEmptyUntrackedDirs(recorded.worktree);
@@ -831,7 +871,29 @@ async function dispatchSlot(
       throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
     await timing(started.outcome === 'confirmed' ? 'delivered' : 'failed', started.seat.address);
   };
+  // Slot A's reset mark applies only to the terminal it names; a mark naming a replaced seat is dropped.
+  const recordedMark: Reset | undefined = slot === 'A' && recorded.phase === 'implement' ? recorded.reset : undefined;
+  if (recordedMark !== undefined && recordedMark.address !== ref?.address) markAs(undefined);
+  const mark: Reset | undefined = recordedMark?.address === ref?.address ? recordedMark : undefined;
+  // The same-pane start (plan D5): the planned replacement of A, never a lost seat.
+  const reopen = async (old: Seen | undefined, at: Reset): Promise<void> => {
+    const retired: string | null =
+      at.retired ?? (old === undefined ? null : await transcriptFor({ session: place.session, address: old.address }));
+    markAs({ ...at, stage: 'fallback', retired });
+    if (old !== undefined) await end(place.session, old.address);
+    await clearBlockedNotices(repo, leaf.path, readState(leaf.path), slot);
+    await prepare();
+    const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
+    if (started.outcome === 'failed')
+      throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
+    markAs(undefined);
+    row(
+      started.outcome === 'confirmed' ? 'delivered' : 'failed',
+      await resetSession(started.seat.address, retired, false),
+    );
+  };
   if (seat === undefined || seat.state === 'finished' || recoveredShellSeat(seat)) {
+    if (mark !== undefined) return reopen(seat, mark);
     const recordedPrompt = ref === undefined ? undefined : recorded.prompted[slot];
     const silentEnd: boolean =
       seat !== undefined &&
@@ -938,7 +1000,9 @@ async function dispatchSlot(
   const { state } = await observeBusy(repo, leaf.path, recorded, slot, seat, Date.now());
   const status: string | null = seat.status?.state ?? null;
   if (status !== 'idle' && status !== 'done') return;
-  const deliver = async (): Promise<void> => {
+  // `reset` marks the implement prompt that follows a confirmed reset: its save drops the mark and its row
+  // names the post-reset session.
+  const deliver = async (reset?: { retired: string | null; pi: boolean }): Promise<void> => {
     await prepare();
     const reply: { started: boolean | null; status: string | null; turn: number } = await send(
       place.session,
@@ -969,8 +1033,44 @@ async function dispatchSlot(
             },
           },
     );
-    await timing(reply.started === true ? 'delivered' : 'failed', seat.address);
+    if (reset !== undefined) markAs(undefined);
+    const outcome: 'delivered' | 'failed' = reply.started === true ? 'delivered' : 'failed';
+    if (reset === undefined) await timing(outcome, seat.address);
+    else row(outcome, await resetSession(seat.address, reset.retired, reset.pi));
   };
+  if (mark !== undefined) {
+    const kind: string = seats(global, repo, leaf.path).a.harness;
+    if (mark.stage === 'keys' || mark.stage === 'fallback') return reopen(seat, mark);
+    if (mark.stage === 'confirmed') {
+      // The send landed when A's turn moved past the one recorded just before it (plan D6).
+      const before: number = z.number().parse(mark.turn);
+      if (seat.turn > before) {
+        const base: State = readState(leaf.path);
+        saveState(leaf.path, {
+          ...base,
+          prompted: { ...base.prompted, [slot]: { turn: before, address: seat.address } },
+          reset: undefined,
+        });
+        return;
+      }
+      return deliver({ retired: mark.retired, pi: kind === 'pi' });
+    }
+    // Reset in place (plan D3, D4): keys, never a send, then the harness's proof of a fresh session.
+    const word: string | null = kind === 'claude' || kind === 'agy' ? 'clear' : kind === 'pi' ? 'new' : null;
+    const retired: string | null = await transcriptFor({ session: place.session, address: seat.address });
+    if (word === null || (kind !== 'pi' && retired === null)) return reopen(seat, { ...mark, retired });
+    const shown: number = kind === 'pi' ? piFreshCount(await screen(place.session, seat.address)) : 0;
+    markAs({ ...mark, stage: 'keys', retired });
+    await keys(place.session, seat.address, '/', ...word.split(''), 'enter');
+    const fresh: true | null = await withinReset(async (): Promise<true | null> => {
+      if (kind === 'pi') return piFreshCount(await screen(place.session, seat.address)) > shown ? true : null;
+      const now: string | null = await transcriptFor({ session: place.session, address: seat.address });
+      return now !== null && now !== retired ? true : null;
+    });
+    if (fresh === null) return reopen(seat, { ...mark, stage: 'keys', retired });
+    markAs({ ...mark, stage: 'confirmed', retired, turn: (await terminal(place.session, seat.address)).turn });
+    return deliver({ retired, pi: kind === 'pi' });
+  }
   const recordedError: DeliveryError | undefined = state.delivery_error[slot];
   const error: SeatDeliveryError | undefined =
     recordedError !== undefined && 'address' in recordedError && recordedError.address === seat.address
