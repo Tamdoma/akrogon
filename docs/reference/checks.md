@@ -125,7 +125,7 @@ An approved cut ledger excuses deletions in one line:
 Test-Change: <glob> ledger:<ledger path> <reason>
 ```
 
-It excuses each deleted test file the glob matches and the ledger lists, a ledger line listing the path it starts with. It never excuses an added or changed file. The ledger must exist at the branch's merge base and the branch must not add or change it, or the move is refused with `Cut ledger <path> ...`.
+It excuses each deleted test file the glob matches and the ledger lists, a ledger line listing the path it starts with. It never excuses an added or changed file, the new path of a moved file included. The ledger must exist at the branch's merge base and the branch must not add or change it, or the move is refused with `Cut ledger <path> ...`.
 
 The refusal starts with `Changed test files need a citation:` and lists one ready `Test-Change:` line per missing path. Source: `requireTestChangeCitations` and `requireFrozenCitations` in [src/phase.ts](../../src/phase.ts).
 
