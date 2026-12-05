@@ -82,7 +82,7 @@ async function consult(f: Fixture, core: HcCore, door: Door, letter: string, tas
   );
   expect(started.code).toBe(0);
   const child: Terminal = (await core.terminals({ akrogon: '1' })).filter(
-    (t: Terminal) => t.name === `${f.prefix}-slot-${letter}`,
+    (t: Terminal) => t.name === `${f.prefix}-slot-${letter}-${door.address}`,
   )[0];
   expect(child.parent).toBe(door.address);
   expect(child.labels['akrogon.seat']).toBe(letter);

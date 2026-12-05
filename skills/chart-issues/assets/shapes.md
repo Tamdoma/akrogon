@@ -255,7 +255,7 @@ seats:
     session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/1ce71920-4c64-414b-ac1c-af56890a1c4b.jsonl
   - seat: B
     address: t6c
-    name: ak-slot-b
+    name: ak-slot-b-t15
     recipe:
       harness: codex
       model: gpt-6.1-sol

@@ -776,8 +776,9 @@ export function seatName(repo: string, prefix: string, slug: string, seat: 'a' |
   return `${prefix}-${slug.slice(0, 22).replace(/-$/, '')}-${sha256(`${repo}/${slug}`).slice(0, 4)}-${seat}`;
 }
 
-export function consultantName(prefix: string, letter: string): string {
-  return `${prefix}-slot-${letter}`;
+// The door's address keeps names unique when two doors on one repo run consultants in one hc session.
+export function consultantName(prefix: string, letter: string, door: string): string {
+  return `${prefix}-slot-${letter}-${door}`;
 }
 
 export function watchConsultName(prefix: string): string {

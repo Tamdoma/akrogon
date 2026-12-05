@@ -497,7 +497,7 @@ export async function startConsultant(
     space,
     caller,
     {
-      name: consultantName(repoPrefix(global, repo.name), letter),
+      name: consultantName(repoPrefix(global, repo.name), letter, caller),
       labels: { 'akrogon.seat': letter },
     },
     config,
