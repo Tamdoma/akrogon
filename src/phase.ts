@@ -660,13 +660,18 @@ export async function requireTestChangeCitations(
   to: string = 'HEAD',
 ): Promise<void> {
   const statuses: [string, string][] = await changedPaths(worktree, from, to);
-  const moved: Set<string> = await renameTargets(worktree, from, to);
   const log: string = await command(
     ['git', 'log', '--format=%(trailers:key=Test-Change,valueonly,unfold)', `${from}..${to}`],
     worktree,
   );
   const cut: Set<string> = await ledgerCuts(worktree, from, to, statuses, trailerValues(log));
   const cited: Set<string> = trailerCitedPaths(log);
+  // A move needs one trailer, on its source's deletion; a ledger-cut source leaves the target to need its own.
+  const moved: Set<string> = new Set(
+    [...(await renameTargets(worktree, from, to))]
+      .filter(([, source]) => !cut.has(source))
+      .map(([destination]) => destination),
+  );
   const missing: string[] = statuses
     .filter(([status, path]) =>
       status === 'A'
@@ -679,19 +684,19 @@ export async function requireTestChangeCitations(
   throw new Error(citationRefusal(missing));
 }
 
-// A rename's added path is excused when its source is a test file: the deletion's trailer covers the move.
-async function renameTargets(worktree: string, from: string, to: string): Promise<Set<string>> {
+// Each rename target whose source is a test file, mapped to that source.
+async function renameTargets(worktree: string, from: string, to: string): Promise<Map<string, string>> {
   const status: string = await command(
     ['git', 'diff', '--find-renames', '--diff-filter=R', '--name-status', `${from}...${to}`],
     worktree,
   );
-  return new Set(
+  return new Map(
     status
       .split('\n')
       .filter((line) => line !== '')
       .map((line) => line.split('\t'))
       .filter(([, source]) => testFile(source))
-      .map(([, , destination]) => destination),
+      .map(([, source, destination]): [string, string] => [destination, source]),
   );
 }
 
