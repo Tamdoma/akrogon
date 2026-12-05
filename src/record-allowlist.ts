@@ -7,6 +7,10 @@
 // chain hides each depth and re-includes only directories, never with a blanket
 // !/issues/**/ re-include: a nested repository inside implementation subtrees
 // stays hidden, and lifecycle file names are re-included by name at any depth.
+// The implementation-folder re-includes are scoped to the exact depths of grp,
+// epic and direct-owner leaf implementation folders, and the trailing re-hide
+// drops an implementation folder nested inside another one, which no real leaf
+// produces and which would otherwise expose a nested repository there.
 export const ALLOWLIST_BEGIN: string = '# >>> akrogon-issues >>>';
 export const ALLOWLIST_END: string = '# <<< akrogon-issues <<<';
 
@@ -35,7 +39,10 @@ export const ALLOWLIST_PATTERNS: readonly string[] = [
   '!/issues/**/readiness.yaml',
   '!/issues/**/state.yaml',
   '!/issues/**/report.md',
-  '!/issues/**/implementation/',
+  '!/issues/*/*/*/implementation/',
+  '!/issues/*/*/*/*/implementation/',
+  '!/issues/chart/*/direct/*/*/implementation/',
+  '/issues/**/implementation/implementation/',
   '!/issues/chart/*/CHART.md',
   '!/issues/chart/*/INTAKE.md',
   '!/issues/chart/*/seats.yaml',
