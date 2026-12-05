@@ -2118,6 +2118,13 @@ test('a cut-ledger glob excuses only listed deletions under a base ledger the br
         ledger: 'cuts/ledger.md',
         edit: (wt: string) => writeFileSync(resolve(wt, 'cuts/ledger.md'), 'tests/a.test.ts\ntests/c.test.ts\n'),
       },
+      { name: 'cut-tree', ledger: 'cuts', edit: () => {} },
+      { name: 'cut-root', ledger: '', edit: () => {} },
+      {
+        name: 'cut-alias',
+        ledger: './cuts/ledger.md',
+        edit: (wt: string) => writeFileSync(resolve(wt, 'cuts/ledger.md'), 'tests/a.test.ts\ntests/c.test.ts\n'),
+      },
     ];
     for (const { name, ledger, edit } of ledgers) {
       const wt: string = await cutBranch(f, name);
@@ -2135,6 +2142,22 @@ test('a cut-ledger glob excuses only listed deletions under a base ledger the br
       expect(ledgerRefused.stderr).toContain(ledger);
       expect(bytes(leafPath)).toBe(leafBefore);
     }
+    const move: string = await cutBranch(f, 'cut-move');
+    const movePath: string = leaf(f, 'cut-move', 'implement', { worktree: move });
+    mkdirSync(resolve(move, 'tests/e2e'), { recursive: true });
+    await command(['git', 'mv', 'tests/a.test.ts', 'tests/e2e/a.test.ts'], move);
+    await commitAll(move, ['move a', 'Test-Change: tests/*.test.ts ledger:cuts/ledger.md approved cut']);
+    await verified(f, 'cut-move', 'leaf');
+    const moveRefused: Result = await cli(f, ['phase', 'cut-move', 'check.review', '--slot', 'A']);
+    expect(moveRefused.code).not.toBe(0);
+    expect(moveRefused.stderr).toContain('Test-Change: tests/e2e/a.test.ts <source and reason>');
+    await command(
+      ['git', 'commit', '--allow-empty', '-m', 'cite\n\nTest-Change: tests/e2e/a.test.ts kept as an e2e test'],
+      move,
+    );
+    await verified(f, 'cut-move', 'leaf');
+    expect((await cli(f, ['phase', 'cut-move', 'check.review', '--slot', 'A'])).stdout).toBe('moved check.review');
+    expect(readState(movePath).phase).toBe('check.review');
   } finally {
     f.clean();
   }
@@ -2720,7 +2743,9 @@ test('frozen guard holds after fetch and rebase including a recorded path no lea
     const ntPath: string = leaf(f, 'frozen-rbnt', 'plan.synthesis', { worktree: nt });
     expect((await cli(f, ['phase', 'frozen-rbnt', 'implement', '--slot', 'A'])).stdout).toBe('moved implement');
     writeFileSync(resolve(f.root, 'old.txt'), 'main kept\n');
-    await command(['git', 'add', 'old.txt'], f.root);
+    mkdirSync(resolve(f.root, 'cuts'), { recursive: true });
+    writeFileSync(resolve(f.root, 'cuts/ledger.md'), 'old.txt\n');
+    await command(['git', 'add', 'old.txt', 'cuts'], f.root);
     await command(['git', 'commit', '-m', 'main keeps old.txt'], f.root);
     await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
     await command(['git', 'fetch', 'origin'], nt);
@@ -2736,6 +2761,14 @@ test('frozen guard holds after fetch and rebase including a recorded path no lea
     expect(ntRefused.code).not.toBe(0);
     expect(ntRefused.stderr).toContain('Test-Change: old.txt <source and reason>');
     expect(readState(ntPath).frozen).toBeDefined();
+    await command(
+      ['git', 'commit', '--allow-empty', '-m', 'cut\n\nTest-Change: old.txt ledger:cuts/ledger.md approved cut'],
+      nt,
+    );
+    await verified(f, 'frozen-rbnt', 'leaf');
+    const ntLedger: Result = await cli(f, ['phase', 'frozen-rbnt', 'check.review', '--slot', 'A']);
+    expect(ntLedger.code).not.toBe(0);
+    expect(ntLedger.stderr).toContain('Test-Change: old.txt <source and reason>');
     await command(
       [
         'git',
