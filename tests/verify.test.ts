@@ -3758,11 +3758,16 @@ test('rescue filing: a hanging gh and a held seeds lock are killed past the boun
     expect(hung.stdout + hung.stderr).toMatch(/rescue/);
     expect(createsOf(f, gh.store)).toHaveLength(0);
 
+    rescueConfig(f, 'echo "(fail) alpha"\nexit 7');
+    await commitIn(worktree, 'hung-red.ts');
+    const hungRed: Result = await cli(f, ['verify', '--attempt', 'att-rescue-hang'], worktree, env, WAIT_MS);
+    expect(hungRed.code).toBe(1);
+    expect(hungRed.stdout + hungRed.stderr).toMatch(/rescue/);
+    expect(createsOf(f, gh.store)).toHaveLength(0);
+
     writeGhStore(gh.store, (draft) => {
       draft.config.hang = false;
     });
-    rescueConfig(f, 'echo "(fail) alpha"\nexit 7');
-    await commitIn(worktree, 'red.ts');
     const lockPath: string = resolve(f.root, '.git', 'akrogon-seeds.lock');
     writeFileSync(lockPath, '');
     const held: Bun.Subprocess<'pipe', 'pipe', 'ignore'> = Bun.spawn(
@@ -3776,12 +3781,24 @@ test('rescue filing: a hanging gh and a held seeds lock are killed past the boun
     const lockReader: ReadableStreamDefaultReader<Uint8Array> = held.stdout.getReader();
     await lockReader.read();
     lockReader.releaseLock();
-    const red: Result = await cli(f, ['verify', '--attempt', 'att-rescue-hang'], worktree, env, WAIT_MS);
-    expect(red.code).toBe(1);
-    expect(red.stdout + red.stderr).toMatch(/rescue/);
-    expect(createsOf(f, gh.store)).toHaveLength(0);
-    held.stdin.end();
-    await held.exited;
+    try {
+      rescueConfig(f, 'exit 0');
+      await commitIn(worktree, 'locked-green.ts');
+      const lockedGreen: Result = await cli(f, ['verify', '--attempt', 'att-rescue-hang'], worktree, env, WAIT_MS);
+      expect(lockedGreen.code).toBe(0);
+      expect(lockedGreen.stdout + lockedGreen.stderr).toMatch(/rescue/);
+      expect(createsOf(f, gh.store)).toHaveLength(0);
+
+      rescueConfig(f, 'echo "(fail) alpha"\nexit 7');
+      await commitIn(worktree, 'red.ts');
+      const red: Result = await cli(f, ['verify', '--attempt', 'att-rescue-hang'], worktree, env, WAIT_MS);
+      expect(red.code).toBe(1);
+      expect(red.stdout + red.stderr).toMatch(/rescue/);
+      expect(createsOf(f, gh.store)).toHaveLength(0);
+    } finally {
+      held.stdin.end();
+      await held.exited;
+    }
   } finally {
     f.clean();
   }

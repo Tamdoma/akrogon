@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { spawnCaptured, command, type SpawnResult } from '../src/shell';
 import { withAdmissionLock } from '../src/admission';
-import { TIMING_USAGE } from '../src/usage';
+import { FLAKY_USAGE, TIMING_USAGE } from '../src/usage';
 import { WAIT_MS } from './helpers';
 
 const worktreeRoot: string = resolve(import.meta.dir, '..');
@@ -95,6 +95,26 @@ test('malformed timing forms reject before migrating an empty state home', async
     expect(readdirSync(home), args.join(' ')).toEqual([]);
     expect(readdirSync(root).sort(), args.join(' ')).toEqual(before);
     expect(result.stderr.trim(), args.join(' ')).toBe(TIMING_USAGE);
+  }
+});
+
+test('flaky --since refuses invalid dates before migrating an empty state home', async (): Promise<void> => {
+  const root: string = toolCopy(temp(), globalConfig);
+  const before: string[] = readdirSync(root).sort();
+  const cases: string[][] = [
+    ['flaky', '--since', 'not-a-date'],
+    ['flaky', '--since', '2026-13-01'],
+    ['flaky', '--since'],
+    ['flaky', '--since', '2026-10-16', 'extra'],
+  ];
+  for (const args of cases) {
+    const home: string = temp();
+    const result: SpawnResult = await cli(root, home, args);
+    expect(result.code, args.join(' ')).toBe(1);
+    expect(result.stdout, args.join(' ')).toBe('');
+    expect(readdirSync(home), args.join(' ')).toEqual([]);
+    expect(readdirSync(root).sort(), args.join(' ')).toEqual(before);
+    expect(result.stderr.trim(), args.join(' ')).toBe(FLAKY_USAGE);
   }
 });
 
