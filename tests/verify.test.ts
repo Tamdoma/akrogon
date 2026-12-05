@@ -1,5 +1,6 @@
 import { test, expect } from 'bun:test';
 import {
+  appendFileSync,
   chmodSync,
   copyFileSync,
   existsSync,
@@ -2992,6 +2993,10 @@ test('a merge rerun row keeps per-leg durations and timeouts with top-level time
         `echo '${a}(fail) alpha [400.00ms]'`,
         `echo '${a}  ^ this test timed out after 400ms.'`,
         `echo '${a}(fail) beta [200.00ms]'`,
+        `echo '${a}Ran 42 tests across 9 files. [2.90s]'`,
+        `echo '${a}Ran 3 tests across 1 file. [50.00ms]'`,
+        `echo '${a}Done in 950ms'`,
+        `echo '${a}Done in 1.5s'`,
         'exit 1',
       ].join('\n') + '\n',
     );
@@ -3002,6 +3007,8 @@ test('a merge rerun row keeps per-leg durations and timeouts with top-level time
         `echo '${r}(pass) rerun-pass [100.00ms]'`,
         `echo '${r}(fail) alpha [300.00ms]'`,
         `echo '${r}  ^ this test timed out after 300ms.'`,
+        `echo '${r}Ran 2 tests across 1 file. [100.00ms]'`,
+        `echo '${r}Done in 220ms'`,
         'exit 1',
       ].join('\n') + '\n',
     );
@@ -3031,6 +3038,27 @@ test('a merge rerun row keeps per-leg durations and timeouts with top-level time
       { name: 'rerun-pass', ms: 100 },
     ]);
     for (const name of unit.timeouts!) expect(unit.failures).toContain(name);
+    // The rescued row's first leg (inside rerun) holds the full suite's facts; the rerun leg its own.
+    expect(unit.rerun!.tests_run).toBe(45);
+    expect(unit.rerun!.script_count).toBe(2);
+    expect(unit.rerun!.scripts).toEqual([
+      { name: 'wrap | sh first-leg.sh', ms: 1500 },
+      { name: 'wrap | sh first-leg.sh', ms: 950 },
+    ]);
+    expect(unit.rerun!.ms).toBeGreaterThan(0);
+    expect(unit.tests_run).toBe(2);
+    expect(unit.script_count).toBe(1);
+    expect(unit.scripts).toEqual([{ name: 'wrap | sh second-leg.sh', ms: 220 }]);
+    expect(unit.ms).toBeGreaterThan(0);
+    const blocked: VerifyRun['commands'][number][] = records(f)
+      .at(-1)!
+      .commands.filter((item) => item.name === 'whole' || item.name === 'member');
+    for (const item of blocked) {
+      expect(item).not.toHaveProperty('ms');
+      expect(item).not.toHaveProperty('scripts');
+      expect(item).not.toHaveProperty('tests_run');
+      expect(item).not.toHaveProperty('script_count');
+    }
 
     // A rerun timing out a test the first leg never failed: the subset invariant drops it.
     writeFileSync(
@@ -3081,6 +3109,15 @@ test('leaf rows carry no durations, merge and base comparison rows do, blocked r
       expect(item).not.toHaveProperty('durations');
     }
     expect(leafRun.commands.find((item) => item.name === 'red')!.timeouts).toEqual(['alpha']);
+    // Leaf-scope rows never record the suite-count fields, per command leg or on the run.
+    expect(leafRun).not.toHaveProperty('test_files');
+    expect(leafRun).not.toHaveProperty('test_lines');
+    for (const item of leafRun.commands) {
+      expect(item).not.toHaveProperty('ms');
+      expect(item).not.toHaveProperty('tests_run');
+      expect(item).not.toHaveProperty('scripts');
+      expect(item).not.toHaveProperty('script_count');
+    }
 
     const { worktree: merging } = await callerWorktree(f, 'merging', mergeLeaf('att-scope'));
     await commitIn(merging, 'mergecode.ts');
@@ -3109,6 +3146,17 @@ test('leaf rows carry no durations, merge and base comparison rows do, blocked r
       { name: 'alpha', ms: 400 },
     ]);
     expect(baseRed.timeouts).toEqual(['alpha']);
+    // Merge rows and base comparison rows record the suite-count fields; this tree holds no test files.
+    for (const run of [mergeRun, head, base]) {
+      expect(run.test_files).toBe(0);
+      expect(run.test_lines).toBe(0);
+    }
+    expect(mergeRed.ms).toBeGreaterThan(0);
+    expect(baseRed.ms).toBeGreaterThan(0);
+    expect(mergeRun.commands.find((item) => item.name === 'red')).not.toHaveProperty('tests_run');
+    expect(baseRed).not.toHaveProperty('tests_run');
+    expect(baseRed).not.toHaveProperty('scripts');
+    expect(baseRed).not.toHaveProperty('script_count');
   } finally {
     f.clean();
   }
@@ -3351,6 +3399,154 @@ test('repro F4 round 2: a wrapped pass title holding failure-like text keeps its
     expect((await verify(f, ['--attempt', 'att-wrapped'], worktree)).code).toBe(0);
     const entry: VerifyRun['commands'][number] = records(f).at(-1)!.commands[0];
     expect(entry.durations).toEqual([{ name: 'keeps text | (fail) in a title', ms: 10 }]);
+  } finally {
+    f.clean();
+  }
+});
+
+// Expected line count of file bytes: newline count plus one when the last line has no newline.
+function lineCount(content: string): number {
+  if (content === '') return 0;
+  const breaks: number = (content.match(/\n/g) ?? []).length;
+  return content.endsWith('\n') ? breaks : breaks + 1;
+}
+
+test('suite counts: a merge verify records tree counts and per-leg runner facts with wrapper chains dropped', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const leafTest: string = `import { test, expect } from 'bun:test';\ntest('leaf-one', () => { expect(1).toBe(1); });\ntest('leaf-two', () => { expect(2).toBe(2); });\n`;
+    const specNoNewline: string = `spec content\nno trailing newline`;
+    writeFileSync(resolve(f.root, 'leaf.test.ts'), leafTest);
+    writeFileSync(resolve(f.root, 'empty.test.ts'), '');
+    writeFileSync(resolve(f.root, 'deep_spec.cts'), specNoNewline);
+    writeFileSync(resolve(f.root, 'x.test.yaml'), 'not: discovered\n');
+    mkdirSync(resolve(f.root, 'fixtures'), { recursive: true });
+    writeFileSync(resolve(f.root, 'fixtures/deep.test.ts'), 'fixture segment\n');
+    mkdirSync(resolve(f.root, 'issues'), { recursive: true });
+    writeFileSync(resolve(f.root, 'issues/in-issues.test.ts'), 'issues excluded\n');
+    writeFileSync(
+      resolve(f.root, 'package.json'),
+      `{
+  "name": "counts-fixture",
+  "scripts": {
+    "outer": "bun run --parallel inner leaf-tool leaf-fail",
+    "inner": "bun run --parallel leaf-test",
+    "leaf-test": "bun test ./leaf.test.ts",
+    "leaf-tool": "echo tool-ran",
+    "leaf-fail": "bun test ./fail.test.ts"
+  }
+}
+`,
+    );
+    writeFileSync(
+      resolve(f.root, 'fail.test.ts'),
+      `import { test, expect } from 'bun:test';\ntest('fail-one', async () => { await Bun.sleep(1000); expect(1).toBe(2); });\n`,
+    );
+    await command(['git', 'add', '.'], f.root);
+    await command(['git', 'commit', '-m', 'add counts fixture'], f.root);
+    await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
+    config(f, { checks: { suite: 'bun run outer' } });
+    const { worktree } = await callerWorktree(f, 'caller', mergeLeaf('att-counts'));
+    await commitIn(worktree, 'code.ts');
+    expect((await verify(f, ['--attempt', 'att-counts'], worktree)).code).toBe(1);
+    const run: VerifyRun = records(f).at(-1)!;
+    expect(run.scope).toBe('merge');
+    const failTest: string = readFileSync(resolve(f.root, 'fail.test.ts'), 'utf8');
+    expect(run.test_files).toBe(4);
+    expect(run.test_lines).toBe(lineCount(leafTest) + 0 + lineCount(specNoNewline) + lineCount(failTest));
+    const row: VerifyRun['commands'][number] = run.commands.find((item) => item.name === 'suite')!;
+    expect(row.ms).toBeGreaterThan(0);
+    expect(Number.isInteger(row.ms)).toBe(true);
+    expect(row.tests_run).toBe(3);
+    expect(row.script_count).toBe(2);
+    expect(row.scripts!.map((item) => item.name)).toEqual(['inner | leaf-test', 'leaf-tool']);
+    for (const item of row.scripts!) {
+      expect(Number.isInteger(item.ms)).toBe(true);
+      expect(item.ms).toBeGreaterThanOrEqual(0);
+    }
+    expect(row.scripts![0].ms).toBeGreaterThanOrEqual(row.scripts![1].ms);
+    for (const absent of ['leaf-fail', 'inner', 'outer'])
+      expect(row.scripts!.map((item) => item.name)).not.toContain(absent);
+  } finally {
+    f.clean();
+  }
+});
+
+test('suite counts: a verify pass preserves unknown keys at every nested level of a ledger row', async () => {
+  const f: Fixture = await fixture();
+  try {
+    config(f, { checks: { unit: 'echo unit' } });
+    copyFileSync(
+      resolve(import.meta.dir, 'fixtures/verify-runs-legacy.jsonl'),
+      resolve(f.root, 'issues/verify-runs.jsonl'),
+    );
+    const unknown: object = {
+      run: 'seeded-unknown',
+      repo: f.repo,
+      leaf: 'seeded',
+      sha: 'x',
+      tree: 'x',
+      scope: 'merge',
+      path: '/w',
+      pid: 1,
+      boot_id: 'b',
+      setup: 0,
+      start: '2026-12-01T00:00:00.000Z',
+      end: '2026-12-01T00:10:00.000Z',
+      futureRun: { nested: [1, 'two'] },
+      slow: {
+        ms: 100,
+        normal_ms: 4,
+        futureSlow: true,
+        first: { run: 'r', leaf: 'l', futureFirst: 1 },
+      },
+      commands: [
+        {
+          name: 'unit',
+          command: 'echo unit',
+          exit: 0,
+          log: '/x.log',
+          futureCommand: 'kept',
+          durations: [{ name: 't', ms: 1, futureDuration: [true] }],
+          scripts: [{ name: 's', ms: 2, futureScript: { deep: null } }],
+          rerun: { exit: 1, log: '/y.log', futureRerun: 3.5 },
+        },
+      ],
+    };
+    appendFileSync(resolve(f.root, 'issues/verify-runs.jsonl'), JSON.stringify(unknown) + '\n');
+    const { worktree } = await callerWorktree(f);
+    await commitIn(worktree, 'code.ts');
+    expect((await verify(f, [], worktree)).code).toBe(0);
+    const rows: VerifyRun[] = records(f);
+    expect(rows.at(-1)!.end).not.toBeUndefined();
+    const seeded: unknown = readFileSync(resolve(f.root, 'issues/verify-runs.jsonl'), 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+      .find((row) => row.run === 'seeded-unknown');
+    expect(seeded).toEqual(unknown);
+  } finally {
+    f.clean();
+  }
+});
+
+test('suite counts: a merge verify on a tree with doubled test files passes with the same exit', async () => {
+  const f: Fixture = await fixture();
+  try {
+    writeFileSync(resolve(f.root, 'one.test.ts'), 'import { test } from ' + "'bun:test';\ntest('one', () => {});\n");
+    await command(['git', 'add', '.'], f.root);
+    await command(['git', 'commit', '-m', 'one test file'], f.root);
+    await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
+    config(f, { checks: { unit: 'echo unit' } });
+    const { worktree } = await callerWorktree(f, 'caller', mergeLeaf('att-double'));
+    await commitIn(worktree, 'code.ts');
+    expect((await verify(f, ['--attempt', 'att-double'], worktree)).code).toBe(0);
+    expect(records(f).at(-1)!.test_files).toBe(1);
+    writeFileSync(resolve(worktree, 'two.test.ts'), 'import { test } from ' + "'bun:test';\ntest('two', () => {});\n");
+    await command(['git', 'add', 'two.test.ts'], worktree);
+    await command(['git', 'commit', '-m', 'double the test files'], worktree);
+    expect((await verify(f, ['--attempt', 'att-double'], worktree)).code).toBe(0);
+    expect(records(f).at(-1)!.test_files).toBe(2);
   } finally {
     f.clean();
   }

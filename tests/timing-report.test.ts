@@ -753,3 +753,144 @@ test('slug report: a capacity wait lists under its own kind until dispatch deliv
     f.clean();
   }
 });
+
+test('suite counts: --suite prints eligible runs in the window and the trailing count, and refuses bad dates', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const verifyRow = (over: Row): Row => ({
+      run: 'r',
+      repo: f.repo,
+      leaf: 'leaf',
+      sha: 'x',
+      tree: 'x',
+      scope: 'merge',
+      path: '/w',
+      pid: 1,
+      boot_id: 'b',
+      setup: 0,
+      commands: [],
+      start: '2026-12-05T08:00:00.000Z',
+      end: '2026-12-05T08:20:00.000Z',
+      ...over,
+    });
+    const plain = verifyRow({
+      run: 'plain',
+      leaf: 'alpha',
+      test_files: 10,
+      test_lines: 1000,
+      commands: [
+        {
+          name: 'unit',
+          command: 'c1',
+          exit: 0,
+          log: '/l1',
+          ms: 60000,
+          tests_run: 120,
+          scripts: [
+            { name: 'test:unit', ms: 50000 },
+            { name: 'test:lint', ms: 90000 },
+          ],
+          script_count: 2,
+        },
+        { name: 'other', command: 'c2', exit: 0, log: '/l2', ms: 30000, tests_run: 80, script_count: 3 },
+      ],
+    });
+    const rescued = verifyRow({
+      run: 'rescued',
+      leaf: 'beta',
+      start: '2026-12-06T09:00:00.000Z',
+      end: '2026-12-06T09:45:00.000Z',
+      test_files: 12,
+      test_lines: 1500,
+      commands: [
+        {
+          name: 'unit',
+          command: 'c1',
+          exit: 0,
+          log: '/l3',
+          ms: 20000,
+          tests_run: 2,
+          scripts: [{ name: 'test:rerun', ms: 19000 }],
+          script_count: 1,
+          rerun: {
+            exit: 1,
+            log: '/l4',
+            ms: 300000,
+            tests_run: 200,
+            scripts: [{ name: 'test:suite', ms: 280000 }],
+            script_count: 4,
+          },
+        },
+      ],
+    });
+    const noscripts = verifyRow({
+      run: 'noscripts',
+      leaf: 'gamma',
+      start: '2026-12-07T10:00:00.000Z',
+      end: '2026-12-07T10:05:00.000Z',
+      test_files: 2,
+      test_lines: 40,
+      commands: [{ name: 'unit', command: 'c1', exit: 0, log: '/l5', ms: 1000, tests_run: 5 }],
+    });
+    const old = verifyRow({ run: 'old', leaf: 'delta' });
+    const base = verifyRow({ run: 'base', leaf: 'base-leaf', compares: 'plain', test_files: 9, test_lines: 900 });
+    const outside = verifyRow({
+      run: 'outside',
+      leaf: 'epsilon',
+      start: '2026-12-04T08:00:00.000Z',
+      end: '2026-12-04T08:20:00.000Z',
+      test_files: 10,
+      test_lines: 1000,
+    });
+    const leafScope = verifyRow({ run: 'leaf-scope', leaf: 'zeta', scope: 'leaf', test_files: 3, test_lines: 30 });
+    const unfinished = verifyRow({ run: 'unfinished', leaf: 'eta', test_files: 3, test_lines: 30, end: undefined });
+    const badSetup = verifyRow({ run: 'bad-setup', leaf: 'theta', setup: 1, test_files: 3, test_lines: 30 });
+    writeFileSync(
+      resolve(f.root, 'issues', 'verify-runs.jsonl'),
+      [plain, rescued, noscripts, old, base, outside, leafScope, unfinished, badSetup]
+        .map((row) => JSON.stringify(row))
+        .join('\n') + '\n',
+    );
+    const result: { code: number; stdout: string; stderr: string } = await timing(f, [
+      '--suite',
+      '--since',
+      '2026-12-05',
+    ]);
+    expect(result.code).toBe(0);
+    expect(result.stdout.split('\n')).toEqual([
+      '2026-12-05 alpha files 10 lines 1000 tests 200 wall 20m slowest 90000ms test:lint',
+      '2026-12-06 beta files 12 lines 1500 tests 200 wall 45m slowest 280000ms test:suite',
+      '2026-12-07 gamma files 2 lines 40 tests 5 wall 5m slowest -',
+      '1 runs without suite counts',
+    ]);
+    const until: { code: number; stdout: string; stderr: string } = await timing(f, [
+      '--suite',
+      '--since',
+      '2026-12-05',
+      '--until',
+      '2026-12-06',
+    ]);
+    expect(until.code).toBe(0);
+    expect(until.stdout.split('\n')).toEqual([
+      '2026-12-05 alpha files 10 lines 1000 tests 200 wall 20m slowest 90000ms test:lint',
+      '2026-12-06 beta files 12 lines 1500 tests 200 wall 45m slowest 280000ms test:suite',
+      '1 runs without suite counts',
+    ]);
+    const refused: string[][] = [
+      ['--suite'],
+      ['--suite', '--since', 'not-a-date'],
+      ['--suite', '--since', '2026-12-05', '--until', 'not-a-date'],
+      ['--suite', '--since', '2026-12-06', '--until', '2026-12-05'],
+      ['--cohort', '--since', '2026-10-01T00:00:00.000Z', '--until', '2026-12-06'],
+      ['--flow', '--since', '2026-10-01', '--until', '2026-12-06'],
+      ['alpha', '--until', '2026-12-06'],
+    ];
+    for (const args of refused) {
+      const result: { code: number; stdout: string; stderr: string } = await timing(f, args);
+      expect(result.code, args.join(' ')).not.toBe(0);
+      expect(result.stderr, args.join(' ')).toContain('--suite --since');
+    }
+  } finally {
+    f.clean();
+  }
+});
