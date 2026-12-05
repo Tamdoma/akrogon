@@ -11,6 +11,7 @@ import {
   seats,
   worktreeStore,
 } from './config';
+import { applyAllowlist } from './record-allowlist';
 import { command, writeYaml } from './shell';
 
 export function writeRepoConfig(root: string, config: RepoConfig): void {
@@ -67,16 +68,10 @@ export async function initialize(
   const lessons: string = resolve(root, 'learnings/LESSONS.md');
   if (!existsSync(lessons)) writeFileSync(lessons, '# Lessons\n');
   const ignore: string = resolve(root, '.gitignore');
-  const prior: string = existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
-  const additions: string[] = [
-    'issues/seeds/',
-    '.lock',
-    'issues/open/**/*.log',
-    'issues/parked/**/*.log',
-    'issues/chart/*/direct/**/*.log',
-  ].filter((line) => !prior.split('\n').includes(line));
-  if (additions.length > 0)
-    writeFileSync(ignore, prior + (prior !== '' && !prior.endsWith('\n') ? '\n' : '') + additions.join('\n') + '\n');
+  let prior: string = existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
+  if (!prior.split('\n').includes('.lock'))
+    prior = prior + (prior !== '' && !prior.endsWith('\n') ? '\n' : '') + '.lock\n';
+  writeFileSync(ignore, applyAllowlist(prior));
   const attributes: string = resolve(root, '.gitattributes');
   const priorAttributes: string = existsSync(attributes) ? readFileSync(attributes, 'utf8') : '';
   const union: string = 'learnings/LESSONS.md merge=union';

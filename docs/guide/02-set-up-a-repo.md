@@ -66,7 +66,7 @@ deletes the temporary file, and verifies that the proposed checks run.
 - **`issues/config.yaml`**: the repository's settings (`remote`, `default_branch`, `fix_rounds`, `implement`, optional `setup`, `checks`, `merge_checks`, `merge_covers`, `advisory`, `grounding`, and optional `broadcast` or `slots`).
 - **`issues/open/`**: the folder where active tasks (leaves) live.
 - **`learnings/LESSONS.md`**: starter lessons file (`# Lessons`), created if it does not already exist, where seats read and record lessons from completed tasks.
-- **`.gitignore`**: adds `issues/seeds/`, `.lock`, `issues/open/**/*.log`, `issues/parked/**/*.log`, and `issues/chart/*/direct/**/*.log` (skipping any line already present).
+- **`.gitignore`**: adds `.lock` and writes one marked allowlist block. The block makes Git track under `issues/` only the lifecycle records (the repo settings and log, owner indexes, each leaf's brief, design, readiness, state and implementation report, and the chart files), ignoring everything else there. Re-running init replaces the block with the current definition and leaves other lines, including other tools' marked blocks, untouched.
 - **`.gitattributes`**: adds `learnings/LESSONS.md merge=union` so concurrent lesson additions from parallel tasks merge by keeping both sides.
 - **`repos` entry in `~/.akrogon/config.yaml`**: adds `client-portal: /home/alex/code/client-portal` (registered under the checkout's folder name).
 

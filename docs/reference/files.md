@@ -32,6 +32,8 @@ The registered checkout's `issues/` folder holds the record folders and logs lai
 
 `akrogon sync` commits eligible files under `issues/` (see [Saving records with akrogon sync](#saving-records-with-akrogon-sync)). It skips `seeds/`, `.lock`, `.closing`, `*.tar.zst.tmp`, and the worktree store if it sits inside the checkout, and never commits leaf code. See [sync.ts](../../src/sync.ts) `eligibleRecord`.
 
+The `.gitignore` block `akrogon init` writes decides what Git tracks under `issues/` at all: `config.yaml`, `log.jsonl`, owner `ISSUE.md` and `EPIC.md`, each leaf's `brief.md`, `design.md`, `readiness.yaml`, `state.yaml` and `implementation/report.md`, the chart files (`CHART.md`, `INTAKE.md`, `seats.yaml`, `USAGE.md`, `forks/*.md`) and everything under `chart/sources/`. Everything else — plans, reviews, capture and check logs, the other ledgers — stays local to the checkout. See [record-allowlist.ts](../../src/record-allowlist.ts).
+
 ## Issue and epic files
 
 | File       | Where                                   | What it is                                                                                     |
@@ -51,18 +53,18 @@ The files below sit in the leaf folder in the registered checkout; the owner-lev
 | `design.md`                                  | [chart-issues](../../skills/chart-issues/SKILL.md)       | Decisions the implementer needs. Present when charting made them.                                                                                                    |
 | `readiness.yaml`                             | [chart-issues](../../skills/chart-issues/SKILL.md)       | Needs, grants and proofs. `akrogon status` prints a missing need and `akrogon next` refuses to start the leaf. Read by [readiness.ts](../../src/readiness.ts).       |
 | `state.yaml`                                 | [state.ts](../../src/state.ts)                           | The leaf's lifecycle state. Fields are in [state-and-phases.md](state-and-phases.md).                                                                                |
-| `plan.md`                                    | [plan-issue](../../skills/plan-issue/SKILL.md)           | The final plan. Under `implement: inline`: gap decisions with reasons, each criterion's proof form and the red run. Under `subagents`: decisions, units, waves and the proof for each done-criterion. |
+| `plan.md`                                    | [plan-issue](../../skills/plan-issue/SKILL.md)           | The final plan. Under `implement: inline`: gap decisions with reasons, each criterion's proof form and the red run. Under `subagents`: decisions, units, waves and the proof for each done-criterion. Not tracked by Git; local to the checkout. |
 | `implementation/report.md`                   | [implement-issue](../../skills/implement-issue/SKILL.md) | What was built, commands run with results, base and head, limits and unverified criteria.                                                                            |
 | `implementation/brief-<n>.md`                | [implement-issue](../../skills/implement-issue/SKILL.md) | One sub-brief per unit when A delegates to workers.                                                                                                                  |
 | `implementation/check-<name>-<ms>-<pid>.log` | [run-check.ts](../../src/run-check.ts)                   | Output kept by `akrogon run-check`. Its last line names it as `check <name>: <exit> <path>`.                                                                         |
 | `implementation/capture-<name>-<run>-out.log` and `-err.log` | [run-check.ts](../../src/run-check.ts) | The command's live stdout and stderr, one file each, written before it starts. They fold into the check log on exit and are removed; a killed run leaves them, read through `akrogon log`, and the abandoned pair blocks the leaf's non-failed phase moves until `cleared-<run>.md` releases it. |
 | `implementation/cleared-<run>.md`                | The seat or operator after cleanup             | A note written beside an abandoned capture pair saying what was found, cleaned and read. A non-blank file releases the phase-move refusal that pair causes. |
 | `<owner>/.lock`                                  | [run-check.ts](../../src/run-check.ts), [pack.ts](../../src/pack.ts) | The owner folder's capture lock, shared by every live capture's writers and publication and taken by owner completion so it waits for captures to finish. Never committed. |
-| `review-A.md`, `review-B.md`                 | [check-issue](../../skills/check-issue/SKILL.md)         | Each reviewing seat's findings and verdict (`review-B.md` alone under `implement: inline`). At merge, B also records rebase, verify and failure results in `review-B.md` per [merge-issue](../../skills/merge-issue/SKILL.md). |
+| `review-A.md`, `review-B.md`                 | [check-issue](../../skills/check-issue/SKILL.md)         | Each reviewing seat's findings and verdict (`review-B.md` alone under `implement: inline`). At merge, B also records rebase, verify and failure results in `review-B.md` per [merge-issue](../../skills/merge-issue/SKILL.md). Not tracked by Git; local to the checkout. |
 
 ## Repo records
 
-Each record file is one JSON object per line. `akrogon sync` commits them with the other issue records.
+Each record file is one JSON object per line. Only `log.jsonl` is tracked by Git; the other ledgers stay local to the checkout.
 
 | File                   | Written by                           | One line per                                                                                                                                                         |
 | ---------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
