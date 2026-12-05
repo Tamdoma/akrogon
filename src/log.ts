@@ -31,6 +31,16 @@ export function readLog(root: string): LogRecord[] {
   return content === '' ? [] : content.split('\n').map((text) => ({ record: logSchema.parse(JSON.parse(text)), text }));
 }
 
+// Slugs with a to: merged row: the merged-leaf evidence that survives prune's deletion of the
+// closed folder, so dependency readers and name reservation keep treating a cut slug as merged.
+export function mergedSlugs(root: string): Set<string> {
+  return new Set(
+    readLog(root)
+      .filter(({ record }) => record.to === 'merged')
+      .map(({ record }) => record.slug),
+  );
+}
+
 export async function logMove(repo: Repo, before: State, after: State, slot: Slot | null): Promise<void> {
   const cwd: string = after.worktree ?? repo.root;
   const head: string = await command(['git', 'rev-parse', 'HEAD'], cwd);

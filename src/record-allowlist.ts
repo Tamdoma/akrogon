@@ -103,3 +103,57 @@ export function applyAllowlist(prior: string): string {
   while (kept.length > 0 && kept[kept.length - 1] === '') kept.pop();
   return (kept.length > 0 ? kept.join('\n') + '\n' : '') + allowlistBlock();
 }
+
+// In-process evaluation of the block for repo-relative paths under issues/,
+// following gitignore semantics: each line is anchored at the repo root (every
+// line here carries a leading slash), `*` and `?` never cross a slash, `**`
+// spans any depth, a trailing slash restricts the line to directories, a `!`
+// negates, the last matching line decides, and an excluded parent directory
+// hides everything beneath it no matter what deeper lines say. prune uses this
+// to know, before the block exists in .gitignore, which tracked files the
+// adoption would untrack; paths outside issues/ are not the block's surface
+// and read as unignored.
+type Pattern = { negative: boolean; dirOnly: boolean; segments: string[] };
+
+function parsePattern(line: string): Pattern {
+  const negative: boolean = line.startsWith('!');
+  const body: string = negative ? line.slice(1) : line;
+  const dirOnly: boolean = body.endsWith('/');
+  const anchored: string = (dirOnly ? body.slice(0, -1) : body).replace(/^\//, '');
+  return { negative, dirOnly, segments: anchored.split('/') };
+}
+
+function matchOne(segment: string, pattern: string): boolean {
+  const escaped: string = pattern
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*/g, '[^/]*')
+    .replace(/\?/g, '[^/]');
+  return new RegExp(`^${escaped}$`).test(segment);
+}
+
+function matchSegments(segments: string[], patterns: string[]): boolean {
+  if (patterns.length === 0) return segments.length === 0;
+  if (patterns[0] === '**')
+    for (let skip: number = 0; skip <= segments.length; skip++)
+      if (matchSegments(segments.slice(skip), patterns.slice(1))) return true;
+  return segments.length > 0 && matchOne(segments[0], patterns[0]) && matchSegments(segments.slice(1), patterns.slice(1));
+}
+
+function matches(path: string, isDir: boolean, pattern: Pattern): boolean {
+  if (pattern.dirOnly && !isDir) return false;
+  return matchSegments(path.split('/'), pattern.segments);
+}
+
+function excludedByPatterns(path: string, isDir: boolean, patterns: Pattern[]): boolean {
+  const hits: Pattern[] = patterns.filter((pattern) => matches(path, isDir, pattern));
+  return hits.length > 0 && !hits[hits.length - 1].negative;
+}
+
+export function allowlistIgnored(path: string): boolean {
+  if (!path.startsWith('issues/')) return false;
+  const patterns: Pattern[] = ALLOWLIST_PATTERNS.map(parsePattern);
+  const parts: string[] = path.split('/');
+  for (let depth: number = 1; depth < parts.length; depth++)
+    if (excludedByPatterns(parts.slice(0, depth).join('/'), true, patterns)) return true;
+  return excludedByPatterns(path, false, patterns);
+}

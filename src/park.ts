@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { globalHome, readGlobal, requireRepo, within, type GlobalConfig, type Repo } from './config';
 import { readInventory, repoInventory, withLock, type Inventory, type Leaf, type LeafFailure } from './state';
+import { mergedSlugs } from './log';
 import { appendTiming } from './timing';
 
 export type ParkVerb = 'park' | 'unpark';
@@ -43,7 +44,7 @@ function running(root: string, issue: string): boolean {
 }
 
 /** Leaves that would sit under issues/open after the move, plus the closed ones next also resolves against. */
-function stranded(root: string, verb: ParkVerb, moving: string[]): string[] {
+function stranded(root: string, verb: ParkVerb, moving: string[], merged: Set<string>): string[] {
   const { from }: { from: string } = areas[verb];
   const openRoot: string = resolve(root, 'issues/open');
   const closedRoot: string = resolve(root, 'issues/closed');
@@ -54,7 +55,10 @@ function stranded(root: string, verb: ParkVerb, moving: string[]): string[] {
     verb === 'unpark' ? moving.map((issue) => readInventory(resolve(root, from, issue), resolve(root, from))) : [];
   const closed: Inventory = readInventory(closedRoot, closedRoot);
   const open: Leaf[] = [...staying, ...arriving].flatMap((inv) => inv.leaves);
+  // A slug whose folder prune cut is no dangling dependency: its to: merged row in log.jsonl
+  // keeps it resolved, as unmergedDeps and status labels treat it.
   const known: Set<string> = new Set([...open, ...closed.leaves].map((leaf) => leaf.state.slug));
+  for (const slug of merged) known.add(slug);
   // A bad leaf's folder basename is the only name it still answers to: a
   // dependency on it stays unmet but is not reported dangling.
   for (const inv of [...staying, ...arriving, closed])
@@ -79,8 +83,9 @@ export async function parkCommand(verb: ParkVerb, names: string[], all: boolean,
       ? present.filter((name) => !busy.includes(name) && !bad.includes(name))
       : [...new Set(names)];
     for (const name of candidates) if (busy.includes(name)) throw new Error(`Issue has a running leaf: ${name}`);
-    const moving: string[] = all && verb === 'park' ? settle(repo.root, candidates) : candidates;
-    const dangling: string[] = stranded(repo.root, verb, moving);
+    const merged: Set<string> = mergedSlugs(repo.root);
+    const moving: string[] = all && verb === 'park' ? settle(repo.root, candidates, merged) : candidates;
+    const dangling: string[] = stranded(repo.root, verb, moving, merged);
     if (dangling.length > 0) throw new Error(`Open leaves would depend on unavailable leaves: ${dangling.join(', ')}`);
     mkdirSync(resolve(repo.root, to), { recursive: true });
     for (const name of moving) {
@@ -100,10 +105,10 @@ export async function parkCommand(verb: ParkVerb, names: string[], all: boolean,
 }
 
 /** Drops candidates that a staying open leaf still depends on, until nothing is stranded. */
-function settle(root: string, candidates: string[]): string[] {
+function settle(root: string, candidates: string[], merged: Set<string>): string[] {
   let moving: string[] = candidates;
   for (;;) {
-    const dangling: string[] = stranded(root, 'park', moving);
+    const dangling: string[] = stranded(root, 'park', moving, merged);
     if (dangling.length === 0) return moving;
     const owners: string[] = moving.filter((issue) =>
       readInventory(resolve(root, 'issues/open', issue), resolve(root, 'issues/open')).leaves.some((leaf) =>

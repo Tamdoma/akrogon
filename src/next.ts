@@ -80,7 +80,7 @@ import { clearBlockedNotices, clearBusyNotices, commandMerged, commitMove, compl
 import { noticeId, noticeState, removeNotice, writeNotice } from './notice';
 import { landAlive, launchLand } from './land';
 import { appendAttempt, readPressure, resolveTools, type PressureSnapshot } from './attempts';
-import { readLog } from './log';
+import { mergedSlugs, readLog } from './log';
 import { isPaused, readPaused } from './pause';
 import { isStopped } from './stop';
 import { selfUpdate } from './self-update';
@@ -1397,10 +1397,14 @@ async function resumeRepos(
         .filter((slug) => !leaves.some((leaf) => leaf.state.slug === slug)),
     );
     // An unstarted leaf wakes when a blocked-by slug is no open leaf but has a closed folder; that walk runs only then.
+    // A slug whose folder prune cut wakes the same way through its surviving to: merged row in log.jsonl.
     const closed: Set<string> =
       unlisted.size === 0
         ? new Set()
-        : new Set(leafFolders(resolve(repo.root, 'issues/closed')).map((path) => basename(path)));
+        : new Set([
+            ...leafFolders(resolve(repo.root, 'issues/closed')).map((path) => basename(path)),
+            ...mergedSlugs(repo.root),
+          ]);
     await sweep(
       global,
       repo,

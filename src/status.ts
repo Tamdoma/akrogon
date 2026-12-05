@@ -31,7 +31,7 @@ import {
   type SeatRef,
   type State,
 } from './state';
-import { readLog, type LogRecord } from './log';
+import { mergedSlugs, readLog, type LogRecord } from './log';
 import { seedFiles } from './pull';
 import { readTimings, type TimingEvent } from './timing';
 import { mergeQueue, type QueueEntry } from './turn';
@@ -636,13 +636,20 @@ function seatJson(global: GlobalConfig, seat: SlotConfig, source: string): JsonL
 }
 
 // Every raw blocked-by slug labelled the way unmergedDeps labels its blockers,
-// plus 'merged' for an already satisfied dependency.
+// plus 'merged' for an already satisfied dependency. A slug whose folder prune
+// cut resolves as merged through its surviving to: merged row in log.jsonl.
 function blockedBy(repo: Repo, state: State, leaves: Leaf[]): JsonLeaf['blocked_by'] {
+  let merged: Set<string> | undefined;
+  const byLog = (slug: string): boolean => {
+    merged ??= mergedSlugs(repo.root);
+    return merged.has(slug);
+  };
   return state['blocked-by'].map((slug) => {
     const dependency: Leaf | undefined = leaves.find((leaf) => leaf.state.slug === slug);
     if (dependency !== undefined) return { slug, label: dependency.state.phase };
     if (isParked(repo, slug)) return { slug, label: 'parked' };
     if (hasLeafFolder(repo, slug)) return { slug, label: 'unreadable' };
+    if (byLog(slug)) return { slug, label: 'merged' };
     return { slug, label: 'missing' };
   });
 }

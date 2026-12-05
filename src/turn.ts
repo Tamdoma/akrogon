@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import { type GlobalConfig, type Repo, within } from './config';
-import { type LogRecord } from './log';
+import { mergedSlugs, type LogRecord } from './log';
 import { type Gap, gaps, readReadiness, type Readiness } from './readiness';
 import { closedLeaf, hasLeafFolder, isParked, type Leaf } from './state';
 import { isStopped } from './stop';
@@ -24,12 +24,20 @@ export function twinConflict(repo: Repo, leafPath: string): { open: string; conf
 }
 
 export function unmergedDeps(repo: Repo, leaf: Leaf, leaves: Leaf[]): DepDetail[] {
+  // A slug whose folder prune cut stays satisfied through its to: merged row in log.jsonl;
+  // folder evidence outranks the row, so the row is read only for a slug with no folder at all.
+  let merged: Set<string> | undefined;
+  const byLog = (slug: string): boolean => {
+    merged ??= mergedSlugs(repo.root);
+    return merged.has(slug);
+  };
   return leaf.state['blocked-by'].flatMap((slug: string): DepDetail[] => {
     const dependency: Leaf | undefined = leaves.find((item) => item.state.slug === slug) ?? closedLeaf(repo, slug);
     if (dependency !== undefined && dependency.state.phase === 'merged') return [];
     if (dependency !== undefined) return [{ slug, label: dependency.state.phase }];
     if (isParked(repo, slug)) return [{ slug, label: 'parked' }];
     if (hasLeafFolder(repo, slug)) return [{ slug, label: 'unreadable' }];
+    if (byLog(slug)) return [];
     return [{ slug, label: 'missing' }];
   });
 }

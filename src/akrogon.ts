@@ -327,6 +327,11 @@ switch (verb) {
     z.tuple([]).parse(positionals);
     await (await import('./flaky')).flakyCommand(process.cwd());
     break;
+  case 'prune': {
+    const [name]: [string] = z.tuple([z.string()]).parse(positionals);
+    await (await import('./prune')).pruneCommand(name, values.apply === true, values.paths === true);
+    break;
+  }
   case 'log': {
     const [recorded]: [string] = z.tuple([z.string()]).parse(positionals);
     const global: GlobalConfig = readGlobal();

@@ -39,6 +39,7 @@ export const VERB_OPTIONS: Record<string, Record<string, FlagSpec>> = {
   leftovers: {},
   timing: { cohort: { type: 'boolean' }, flow: { type: 'boolean' }, since: { type: 'string' } },
   flaky: {},
+  prune: { apply: { type: 'boolean' }, paths: { type: 'boolean' } },
   log: {},
   'run-check': {
     name: { type: 'string' },

@@ -20,6 +20,7 @@ const contracts: Record<string, string> = {
   pull: '[--all]',
   close: '<owner/repo#n> --by <text>',
   sync: '',
+  prune: '<repo> [--apply] [--paths]',
   park: '<issue>... | --all',
   unpark: '<issue>... | --all',
   pause: '',

@@ -64,7 +64,7 @@ The files below sit in the leaf folder in the registered checkout; the owner-lev
 
 ## Repo records
 
-Each record file is one JSON object per line. Only `log.jsonl` is tracked by Git; the other ledgers stay local to the checkout.
+Each record file is one JSON object per line. Only `log.jsonl` is tracked by Git; the other ledgers stay local to the checkout. `akrogon prune <repo> --apply` trims `timings.jsonl` and `timings-kill.jsonl` to rows whose slug still has a leaf folder in open, parked or closed plus `checkout` run rows younger than 60 days (rows of the repo itself, like `repo_pause`, are kept), and `merge-attempts.jsonl` to rows whose holder or a member still has a folder, each file replaced by rename; `verify-runs.jsonl` is never trimmed. Rows of a cut leaf disappear, so a leaf's timing rows outlive its folder only while the folder lasts.
 
 | File                   | Written by                           | One line per                                                                                                                                                         |
 | ---------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
