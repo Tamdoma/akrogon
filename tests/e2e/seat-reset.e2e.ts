@@ -172,15 +172,22 @@ test('implement seat reset: each kind runs the implement prompt in a new transcr
         lost,
       });
       tier.record(`${kind}-screen.txt`, screen);
+      const prompt: string = `implement-issue ${slug} slot=A phase=implement`;
+      const holds = (file: string): boolean =>
+        transcriptRecords(file, 0).some((record: { text: string }) => record.text.includes(prompt));
+      // The harness writes the delivered prompt into its transcript a moment after the send returns
+      // (claude wrote it after the move returned); A is stopped once it shows, or at the bound.
+      let shown: boolean = false;
+      for (let attempt: number = 0; attempt < 120 && implemented !== null && !shown; attempt += 1) {
+        shown = holds(implemented);
+        if (!shown) await Bun.sleep(500);
+      }
       for (const t of live) await tier.hc(['kill', t.address]);
       expect(live).toHaveLength(1);
       expect(prompts).toHaveLength(1);
       expect(implemented).toMatch(spec.transcript);
       expect(implemented).not.toBe(planned);
-      const prompt: string = `implement-issue ${slug} slot=A phase=implement`;
-      const holds = (file: string): boolean =>
-        transcriptRecords(file, 0).some((record: { text: string }) => record.text.includes(prompt));
-      expect(holds(z.string().parse(implemented))).toBe(true);
+      expect(shown).toBe(true);
       expect(holds(z.string().parse(planned))).toBe(false);
       expect(state.reset).toBeUndefined();
       expect(state.attempts).toEqual({ A: 0, B: 0 });
