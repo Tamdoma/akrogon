@@ -22,7 +22,7 @@ For leaf work, read `akrogon config` once, locate the unique slug in the registe
 
 Pass artifacts are written under the `leaf=` folder while code is read and edited only in the leaf worktree and its worker worktrees, and a manual prompt naming a slug without `leaf=` falls back to locating the slug under the registered repo's `issues/open/`. Standalone keeps its no-config, local-artifact behavior.
 
-Temp files and logs go under `$TMPDIR`, never a fixed `/tmp/<name>`; the full check set runs only through `akrogon verify`; anything needed later goes in the leaf folder.
+Temp files, scratch repos and repo copies go under `$TMPDIR`, never a fixed `/tmp/<name>`, never `~/.akrogon` or `issues/`; they are rebuilt per seat, never carried between seats; the full check set runs only through `akrogon verify`; anything needed later goes in the leaf folder.
 
 The rules A shares with the other lifecycle seats — grant reuse and paid sessions, `.env` handling and the producer key save, kept command output and the red-check judgment — live in [lifecycle-rules.md](lifecycle-rules.md). A's record file for kept output and paid-test budgets is `implementation/report.md`, its known-red command form is `akrogon verify --known-red`, its operator-blocker stop is the `failed` stop the Shared context seat-stop rule states, and a `gh` failure while filing a base red is not an operator blocker. At most a short excerpt of kept output is pasted into Markdown. Standalone implement-issue has no registered repo and is outside the command-output rule.
 

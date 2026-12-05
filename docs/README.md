@@ -42,7 +42,7 @@ Occasional tools and maintenance commands live directly on the reference shelf.
 | Report an observation | `/seed-issue`, `akrogon pull` | [seed-issue](reference/skills.md#seed-issue) and [Commands (Run work)](reference/commands.md#run-work) |
 | Learn from work | `/learn-issues` | [learn-issues](reference/skills.md#learn-issues) |
 | Roll back a release | `akrogon rollback` | [Roll back a release](reference/roll-back-a-release.md) |
-| Pack logs, timing, flaky tests, leftovers | `akrogon pack`, `timing`, `flaky`, `leftovers` | [Commands (Inspect)](reference/commands.md#inspect), [Commands (Records)](reference/commands.md#records-and-releases), [Timing report](reference/files.md#timing-report), and [Flaky report](reference/files.md#flaky-report) |
+| Timing, flaky tests, leftovers | `timing`, `flaky`, `leftovers` | [Commands (Inspect)](reference/commands.md#inspect), [Commands (Records)](reference/commands.md#records-and-releases), [Timing report](reference/files.md#timing-report), and [Flaky report](reference/files.md#flaky-report) |
 
 ## Reference
 

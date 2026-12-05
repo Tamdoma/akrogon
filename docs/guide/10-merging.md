@@ -97,7 +97,7 @@ Watch what happens across both leaves of `weekly-client-report`:
 1. **When `csv-export` lands**: `csv-export` moves to `merged`. Because `scheduled-email` is still open under `issues/open/weekly-client-report/`, the issue stays open. Akrogon immediately wakes **`scheduled-email`** (whose `blocked-by: [csv-export]` is now satisfied), closes `csv-export`'s herdr tab, and removes `csv-export`'s finished worktree and slice.
 2. **When `scheduled-email` lands**: Because `scheduled-email` is the last leaf of `weekly-client-report`, Akrogon completes the whole issue automatically:
    - Closes every linked GitHub issue recorded in `sources` with a delivery note.
-   - Deletes plain `*.log` files inside `issues/open/weekly-client-report/` (each run's failing test names remain stored on its row in `issues/verify-runs.jsonl`, and `akrogon log` still reads older logs packed into `evidence.tar.zst`).
+   - Deletes every file inside `issues/open/weekly-client-report/` the repo's Git does not track that is not `*.md` or `*.yaml` — plain logs, screenshots and scratch checkouts alike (each run's failing test names remain stored on its row in `issues/verify-runs.jsonl`, and `akrogon log` still reads a log from an older `evidence.tar.zst` tracked in Git).
    - Moves `issues/open/weekly-client-report/` to `issues/closed/weekly-client-report/`.
    - Prints one completion line:
 
