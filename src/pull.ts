@@ -14,7 +14,7 @@ const issueSchema = z.object({
 });
 type GitHubIssue = z.infer<typeof issueSchema>;
 
-function parseListing(output: string): GitHubIssue[] {
+export function parseListing(output: string): GitHubIssue[] {
   try {
     return z
       .array(z.array(issueSchema))
@@ -51,7 +51,7 @@ export async function originSource(repo: Repo): Promise<string> {
 }
 
 // Pull and close share one lock per checkout, so a pull's open listing never lands after a close removed its seed.
-async function seedLock(root: string): Promise<string> {
+export async function seedLock(root: string): Promise<string> {
   return resolve(root, await command(['git', 'rev-parse', '--git-common-dir'], root), 'akrogon-seeds.lock');
 }
 

@@ -15,7 +15,7 @@ import { initialize } from './init';
 import { sourcePattern } from './state';
 import { slotSchema, type Phase } from './routing';
 import { migrateStateHome } from './state-home';
-import { helpText, optionsFor, verbFlags, STOP_USAGE, TIMING_USAGE, VERB_OPTIONS, VERB_USAGE } from './usage';
+import { helpText, optionsFor, verbFlags, STOP_USAGE, TIMING_USAGE, FLAKY_USAGE, VERB_OPTIONS, VERB_USAGE } from './usage';
 import type { SpaceResolution } from './hc';
 import type { Started } from './seat';
 
@@ -44,6 +44,12 @@ try {
     console.error('akrogon ' + (verb ?? '') + ' ' + verbFlags(verb ?? '').join(' ') + ': unknown flag ' + flag);
     process.exit(1);
   }
+  if (verb === 'flaky' && error instanceof TypeError) {
+    // A missing or malformed --since value is refused with the flaky usage before
+    // any state-home work, exactly as the parsed validation below does.
+    console.error(FLAKY_USAGE);
+    process.exit(1);
+  }
   throw error;
 }
 
@@ -67,6 +73,19 @@ if (verb === 'tool-kill-helper') {
 // lock, migration, record or capture: a kill that lands after this move never
 // ends the process inside the killable t-. A failed move throws loudly here.
 (await import('./tool-cgroup')).relocateFromToolCgroup();
+
+// `flaky` validates its flag before any state-home work, so a bad date never
+// touches the state home; the parsed window reaches the dispatch below.
+let flakySince: string | undefined;
+if (verb === 'flaky') {
+  const since: string | undefined = values.since as string | undefined;
+  const parsed: boolean = since !== undefined && z.iso.date().safeParse(since).success;
+  if (positionals.length !== 0 || (since !== undefined && !parsed) || (since === undefined && 'since' in values)) {
+    console.error(FLAKY_USAGE);
+    process.exit(1);
+  }
+  if (parsed) flakySince = since;
+}
 
 if (verb !== 'timing') await migrateStateHome();
 
@@ -336,8 +355,7 @@ switch (verb) {
     break;
   }
   case 'flaky':
-    z.tuple([]).parse(positionals);
-    await (await import('./flaky')).flakyCommand(process.cwd());
+    await (await import('./flaky')).flakyCommand(process.cwd(), flakySince);
     break;
   case 'prune': {
     const [name]: [string] = z.tuple([z.string()]).parse(positionals);

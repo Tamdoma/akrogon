@@ -526,7 +526,7 @@ test('flaky --since keeps flips whose green run ends at or after the UTC midnigh
     writeFileSync(redLog, '(fail) alpha\n(fail) beta\n');
     const green: string = resolve(f.root, 'issues/open/issue/leaf/green.log');
     const steps: Step[] = [
-      // alpha: out-of-window pair (green end before the date), then two in-window pairs.
+      // alpha: out-of-window pair (green end before the date), a second pair also ending before the edge, then one in-window pair.
       { tree: 'A', command: 'bun test', exit: 1, log: redLog, end: '2026-10-14T20:00:00.000Z', failures: ['alpha'] },
       { tree: 'A', command: 'bun test', exit: 0, log: green, end: '2026-10-14T21:00:00.000Z' },
       { tree: 'A', command: 'bun test', exit: 1, log: redLog, end: '2026-10-15T20:00:00.000Z', failures: ['alpha'] },
@@ -542,7 +542,7 @@ test('flaky --since keeps flips whose green run ends at or after the UTC midnigh
     const result: Awaited<ReturnType<typeof cli>> = await cli(f, ['flaky', '--since', '2026-10-16']);
     expect(result.code).toBe(0);
     expect(result.stdout).toBe(
-      '2 2026-10-16T01:00:00.000Z test alpha\n1 2026-10-16T00:00:00.000Z test beta',
+      '1 2026-10-16T01:00:00.000Z test alpha\n1 2026-10-16T00:00:00.000Z test beta',
     );
     const bare: Awaited<ReturnType<typeof cli>> = await cli(f, ['flaky']);
     expect(bare.code).toBe(0);

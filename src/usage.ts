@@ -44,7 +44,7 @@ export const VERB_OPTIONS: Record<string, Record<string, FlagSpec>> = {
     since: { type: 'string' },
     until: { type: 'string' },
   },
-  flaky: {},
+  flaky: { since: { type: 'string' } },
   prune: { apply: { type: 'boolean' }, paths: { type: 'boolean' } },
   log: {},
   'run-check': {
@@ -67,6 +67,7 @@ export const VERB_USAGE: string = `Usage: akrogon <${Object.keys(VERB_OPTIONS).j
 export const STOP_USAGE: string = 'Usage: akrogon stop <slug> | --all';
 export const TIMING_USAGE: string =
   'Usage: akrogon timing <slug> | --cohort --since <iso> | --flow --since <YYYY-MM-DD> | --suite --since <YYYY-MM-DD> [--until <YYYY-MM-DD>]';
+export const FLAKY_USAGE: string = 'Usage: akrogon flaky [--since <YYYY-MM-DD>]';
 export const GUARD_USAGE: string = 'Usage: akrogon guard <ancestors|own-modules>';
 export const RUN_CHECK_USAGE: string =
   'Usage: akrogon run-check [--name <n>] [--leaf <path>] [--holder <dir>] -- <argv>...';
@@ -74,6 +75,7 @@ export const RUN_CHECK_USAGE: string =
 export const USAGE_LINES: Record<string, string> = {
   stop: STOP_USAGE,
   timing: TIMING_USAGE,
+  flaky: FLAKY_USAGE,
   guard: GUARD_USAGE,
   'run-check': RUN_CHECK_USAGE,
 };

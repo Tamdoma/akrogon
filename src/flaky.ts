@@ -169,7 +169,7 @@ export async function failedTests(repo: Repo, recorded: string): Promise<string[
 type Pending = { item: Red; run: VerifyRun };
 
 // Nameless names say nothing about which unit failed, so only real titles flip across trees.
-function nameless(test: string): boolean {
+export function nameless(test: string): boolean {
   return (
     test === '(no test name)' || test === '(log gone)' || test.startsWith('(script) ') || test.startsWith('(unnamed)')
   );
@@ -275,9 +275,13 @@ export async function flips(repo: Repo, runs: VerifyRun[]): Promise<Flip[]> {
   return out;
 }
 
-export async function flakyLines(repo: Repo, runs: VerifyRun[]): Promise<Line[]> {
+// `since` is one YYYY-MM-DD: pairs still run over all history and the filter drops every
+// flip whose green run ended before that UTC midnight, counts included.
+export async function flakyLines(repo: Repo, runs: VerifyRun[], since?: string): Promise<Line[]> {
+  const edge: number | undefined = since === undefined ? undefined : Date.parse(`${since}T00:00:00.000Z`);
   const grouped: Map<string, Line> = new Map();
   for (const flip of await flips(repo, runs)) {
+    if (edge !== undefined && Date.parse(flip.end) < edge) continue;
     const key: string = `${flip.command}\0${flip.test}`;
     const line: Line | undefined = grouped.get(key);
     grouped.set(
@@ -290,8 +294,8 @@ export async function flakyLines(repo: Repo, runs: VerifyRun[]): Promise<Line[]>
   return [...grouped.values()].sort((a: Line, b: Line) => b.last.localeCompare(a.last));
 }
 
-export async function flakyCommand(cwd: string): Promise<void> {
+export async function flakyCommand(cwd: string, since?: string): Promise<void> {
   const repo: Repo = await requireRepo(readGlobal(), cwd);
-  for (const line of await flakyLines(repo, readVerifyRuns(repo)))
+  for (const line of await flakyLines(repo, readVerifyRuns(repo), since))
     console.log(`${line.count} ${line.last} ${line.name} ${line.test}`);
 }

@@ -44,7 +44,7 @@ const initial: Store = storeSchema.parse(JSON.parse(readFileSync(path, 'utf8')))
 if (initial.config.hang) for (;;) await Bun.sleep(1000);
 
 async function mutate<T>(fn: (store: Store) => Promise<T> | T): Promise<T> {
-  const held: Bun.Subprocess = Bun.spawn(['flock', '-x', `${path}.lock`, 'sh', '-c', 'printf locked; cat >/dev/null'], {
+  const held: Bun.Subprocess<'pipe', 'pipe', 'ignore'> = Bun.spawn(['flock', '-x', `${path}.lock`, 'sh', '-c', 'printf locked; cat >/dev/null'], {
     stdin: 'pipe',
     stdout: 'pipe',
     stderr: 'ignore',

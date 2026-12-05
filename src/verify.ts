@@ -27,7 +27,7 @@ import { checkLocation } from './guard';
 import { createSparseWorktree, emitEnvFile } from './next';
 import { trackingRef } from './preflight';
 import { checkedRun, displayEnv, leafFields, leafTarget, refuse, type LeafTarget } from './run-check';
-import { command, CommandError, run, spawnCaptured, type Result, type SpawnResult } from './shell';
+import { command, CommandError, finishCaptured, run, spawnCaptured, spawnFiles, type Result, type SpawnResult } from './shell';
 import { repoSpace, type SpaceResolution } from './hc';
 import { noticeFolder, noticeId, noticeState, writeNotice, type Notice } from './notice';
 import { allLeaves, withLock, worktreeLock, type Leaf } from './state';
@@ -1076,6 +1076,7 @@ const passForwarded: readonly string[] = [
   'FAKE_SYSTEMD_RUN_LOG',
   'FAKE_SYSTEMCTL_DB',
   'FAKE_SYSTEMCTL_LOG',
+  'AKROGON_RESCUE_DEADLINE_MS',
 ];
 
 async function launchPass(repo: Repo, record: PassRecord, dir: string): Promise<void> {
@@ -1259,7 +1260,26 @@ export async function verifyPassCommand(dir: string): Promise<void> {
   patch(process.stderr, resolve(dir, 'err'));
   let status: number = 2;
   try {
-    status = reportRun(record.scope, await runOnce(readRepo(record.repo, record.root), record));
+    const repo: Repo = readRepo(record.repo, record.root);
+    const finished: VerifyRun = await runOnce(repo, record);
+    status = reportRun(record.scope, finished);
+    // The rescue-seed filer runs after the verdict is set and the record lock is
+    // released, waited under one total bound covering its seeds-lock wait and every
+    // gh call. Its failure or timeout prints here and never changes the pass exit.
+    const { rescuedNames, TOTAL_MS } = await import('./rescue-seeds');
+    if (record.scope === 'merge' && rescuedNames(finished).length > 0) {
+      const { child, captured } = spawnFiles([process.execPath, resolve(toolRoot, 'src/rescue-seeds.ts'), repo.root, record.run], {
+        cwd: repo.root,
+        timeout: TOTAL_MS,
+        killSignal: 'SIGKILL',
+      });
+      const result: SpawnResult = await finishCaptured(child, captured);
+      process.stdout.write(result.stdout);
+      process.stderr.write(result.stderr);
+      if (child.signalCode !== null || child.killed)
+        process.stdout.write(`verify rescue: filer killed past the ${TOTAL_MS}ms deadline; seeds left for the next rescue\n`);
+      else if (result.code !== 0) process.stdout.write(`verify rescue: filer exited ${result.code}\n`);
+    }
   } catch (error) {
     // The service's own uncaught-error print reaches only the journal; the waiter replays the tee.
     process.stderr.write(`${Bun.inspect(error)}\n`);
