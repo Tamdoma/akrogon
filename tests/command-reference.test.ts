@@ -32,6 +32,7 @@ const contracts: Record<string, string> = {
   timing:
     '<slug>|--cohort --since <iso>|--flow --since <YYYY-MM-DD>|--suite --since <YYYY-MM-DD> [--until <YYYY-MM-DD>]',
   flaky: '[--since <YYYY-MM-DD>]',
+  scoreboard: '--since <YYYY-MM-DD> [--until <YYYY-MM-DD>]',
   log: '<path>',
   'run-check': '[--name <n>] [--leaf <path>] [--holder <dir>] -- <argv>...',
   verify: '[--sha <rev>] [--attempt <id>] [--holder <dir>] [--known-red]',
