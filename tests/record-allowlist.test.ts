@@ -60,10 +60,10 @@ test('init allowlist stages exactly the allowlisted files of criterion 1', async
     const expected: string[] = [
       'issues/chart/ch/CHART.md',
       'issues/chart/ch/INTAKE.md',
+      'issues/chart/ch/USAGE.md',
       'issues/chart/ch/direct/report.md',
       'issues/chart/ch/forks/f1.md',
       'issues/chart/ch/seats.yaml',
-      'issues/chart/ch/USAGE.md',
       'issues/chart/sources/notes.pdf',
       'issues/config.yaml',
       'issues/log.jsonl',

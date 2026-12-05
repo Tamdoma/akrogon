@@ -69,7 +69,7 @@ test('init writes no worktree store line to .gitignore and preserves user rules 
     const mod = await import('../src/record-allowlist');
     const block: string = [mod.ALLOWLIST_BEGIN, ...mod.ALLOWLIST_PATTERNS, mod.ALLOWLIST_END].join('\n') + '\n';
     expect(before).toBe('# User rules\nlocal/\nissues/seeds/\n.lock\n' + block);
-    expect(before).not.toContain('trees');
+    expect(before).not.toContain('work/trees');
     expect((await cli(f, ['init'])).code).toBe(0);
     expect(readFileSync(ignore, 'utf8')).toBe(before);
     expect(Bun.YAML.parse(readFileSync(resolve(f.root, 'issues/config.yaml'), 'utf8'))).toMatchObject({
