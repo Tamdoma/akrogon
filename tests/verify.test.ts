@@ -30,7 +30,7 @@ import {
   WAIT_MS,
   type Fixture,
 } from './helpers';
-import { command, finishCaptured, spawnFiles, type Result, type SpawnResult } from '../src/shell';
+import { command, finishCaptured, spawnCaptured, spawnFiles, type Result, type SpawnResult } from '../src/shell';
 import { readRepo, setupCommand, type Repo } from '../src/config';
 import { readState, saveState } from '../src/state';
 import { requireGreenReceipt, readVerifyRuns, verifyCommands, verifyRunSchema, type VerifyRun } from '../src/verify';
@@ -3547,6 +3547,324 @@ test('suite counts: a merge verify on a tree with doubled test files passes with
     await command(['git', 'commit', '-m', 'double the test files'], worktree);
     expect((await verify(f, ['--attempt', 'att-double'], worktree)).code).toBe(0);
     expect(records(f).at(-1)!.test_files).toBe(2);
+  } finally {
+    f.clean();
+  }
+});
+
+// Rescue-seed filing: a merge-scope verify pass that rescues named tests files GitHub seeds
+// through its filer child, against the `tests/fake-gh-issues.ts` issue store on PATH.
+
+function ghIssues(f: Fixture): { store: string; bin: string; env: NodeJS.ProcessEnv } {
+  const bin: string = resolve(f.home, 'gh-issues-bin');
+  mkdirSync(bin, { recursive: true });
+  symlinkSync(resolve(import.meta.dir, 'fake-gh-issues.ts'), resolve(bin, 'gh'));
+  const store: string = resolve(f.home, 'gh-issues.json');
+  writeFileSync(store, JSON.stringify({ issues: [], next: 1, config: {} }));
+  return { store, bin, env: { PATH: `${bin}:${process.env.PATH}`, FAKE_GH_ISSUES: store } };
+}
+
+type GhCall = { args: string[]; title?: string; body?: string };
+
+function ghCalls(f: Fixture, store: string): GhCall[] {
+  const file: string = `${store}.calls`;
+  if (!existsSync(file)) return [];
+  return readFileSync(file, 'utf8')
+    .trim()
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => JSON.parse(line) as GhCall);
+}
+
+function createsOf(f: Fixture, store: string): { title: string; body: string; repo: string }[] {
+  return ghCalls(f, store)
+    .filter((call) => call.args[0] === 'issue' && call.args[1] === 'create')
+    .map((call) => ({ title: call.title!, body: call.body!, repo: call.args[call.args.indexOf('-R') + 1] }));
+}
+
+function listsOf(f: Fixture, store: string): GhCall[] {
+  return ghCalls(f, store).filter((call) => call.args[0] === 'api');
+}
+
+function writeGhStore(store: string, change: (draft: { issues: { state: string }[]; config: Record<string, unknown> }) => void): void {
+  const parsed: { issues: { state: string }[]; next: number; config: Record<string, unknown> } = JSON.parse(
+    readFileSync(store, 'utf8'),
+  );
+  change(parsed);
+  writeFileSync(store, JSON.stringify(parsed));
+}
+
+function markerOf(name: string): string {
+  return `<!-- akrogon-rescued-test: ${JSON.stringify(name).replace(/</g, '\\u003c').replace(/>/g, '\\u003e')} -->`;
+}
+
+function rescueConfig(f: Fixture, rerunExit: string): void {
+  config(f, {
+    checks: {
+      unit: `echo '(fail) alpha'\necho '(fail) beta'\necho 'z| (fail) (unnamed)'\nexit 7\n`,
+    },
+    rerun: { unit: `echo rescued\n${rerunExit}` },
+  });
+}
+
+function rescueEnv(f: Fixture, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  let base: NodeJS.ProcessEnv | undefined = akEnv.get(f);
+  if (base === undefined) {
+    base = fakeAkrogon(f).env;
+    akEnv.set(f, base);
+  }
+  return {
+    ...base,
+    PATH: `${resolve(f.home, 'gh-issues-bin')}:${base.PATH}`,
+    FAKE_GH_ISSUES: resolve(f.home, 'gh-issues.json'),
+    ...extra,
+  };
+}
+
+test('rescue filing: a merge pass rescuing named tests files one seed each and skips nameless and open duplicates', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const gh: { store: string; bin: string; env: NodeJS.ProcessEnv } = ghIssues(f);
+    await command(['git', 'remote', 'set-url', 'origin', 'https://github.com/acme/project.git'], f.root);
+    rescueConfig(f, 'exit 0');
+    const { worktree } = await callerWorktree(f, 'caller', mergeLeaf('att-rescue'));
+    await commitIn(worktree, 'code.ts');
+    const env: NodeJS.ProcessEnv = rescueEnv(f);
+    const first: Result = await cli(f, ['verify', '--attempt', 'att-rescue'], worktree, env);
+    expect(first.code).toBe(0);
+    const creates: { title: string; body: string; repo: string }[] = createsOf(f, gh.store);
+    expect(creates.map((create) => create.title).sort()).toEqual([
+      'Test rescued by rerun: alpha',
+      'Test rescued by rerun: beta',
+    ]);
+    expect(creates.every((create) => create.repo === 'acme/project')).toBe(true);
+    for (const name of ['alpha', 'beta']) {
+      const body: string = creates.find((create) => create.title === `Test rescued by rerun: ${name}`)!.body;
+      expect(body).toContain(markerOf(name));
+      expect(body).toContain('Unverified intake.');
+      expect(body).toContain('Origin repo: acme/project');
+      expect(body).toContain('## Observation');
+      expect(body).toContain('## Location');
+      expect(body).toContain('## Reproduction');
+    }
+    expect(ghCalls(f, gh.store).some((call) => (call.title ?? '').includes('(unnamed)'))).toBe(false);
+    expect(listsOf(f, gh.store)).toHaveLength(1);
+
+    await commitIn(worktree, 'second.ts');
+    expect((await cli(f, ['verify', '--attempt', 'att-rescue'], worktree, env)).code).toBe(0);
+    expect(createsOf(f, gh.store)).toHaveLength(2);
+    expect(listsOf(f, gh.store)).toHaveLength(2);
+
+    writeGhStore(gh.store, (draft) => {
+      draft.issues[0].state = 'CLOSED';
+    });
+    await commitIn(worktree, 'third.ts');
+    expect((await cli(f, ['verify', '--attempt', 'att-rescue'], worktree, env)).code).toBe(0);
+    const after: { title: string; body: string; repo: string }[] = createsOf(f, gh.store);
+    expect(after).toHaveLength(3);
+    expect(after.at(-1)!.title).toBe('Test rescued by rerun: alpha');
+  } finally {
+    f.clean();
+  }
+});
+
+test('rescue filing: two concurrent filers under the seeds lock create one issue', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const gh: { store: string; bin: string; env: NodeJS.ProcessEnv } = ghIssues(f);
+    writeGhStore(gh.store, (draft) => {
+      draft.config.delayMs = 300;
+    });
+    await command(['git', 'remote', 'set-url', 'origin', 'https://github.com/acme/project.git'], f.root);
+    seedRun(f, {
+      scope: 'merge',
+      sha: 'rescued',
+      tree: 'rescued-tree',
+      commands: [
+        {
+          name: 'unit',
+          command: 'sh check.sh',
+          exit: 0,
+          log: resolve(f.home, 'rerun.log'),
+          rerun: { exit: 7, log: resolve(f.home, 'first.log'), failures: ['alpha'] },
+        },
+      ],
+    });
+    const runId: string = readVerifyRuns(readRepo(f.repo, f.root)).at(-1)!.run;
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      AKROGON_HOME: f.home,
+      HOME: f.home,
+      PATH: `${gh.bin}:${process.env.PATH}`,
+      FAKE_GH_ISSUES: gh.store,
+    };
+    const module: string[] = [process.execPath, resolve(import.meta.dir, '../src/rescue-seeds.ts'), f.root, runId];
+    const results: SpawnResult[] = await Promise.all([
+      spawnCaptured(module, { cwd: f.root, env, timeout: WAIT_MS }),
+      spawnCaptured(module, { cwd: f.root, env, timeout: WAIT_MS }),
+    ]);
+    expect(results.some((result) => result.code === 0)).toBe(true);
+    expect(createsOf(f, gh.store)).toHaveLength(1);
+    expect(listsOf(f, gh.store)).toHaveLength(2);
+  } finally {
+    f.clean();
+  }
+});
+
+test('rescue filing: a failing gh never changes the pass verdict and prints the failure', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const gh: { store: string; bin: string; env: NodeJS.ProcessEnv } = ghIssues(f);
+    writeGhStore(gh.store, (draft) => {
+      draft.config.listCode = 1;
+    });
+    await command(['git', 'remote', 'set-url', 'origin', 'https://github.com/acme/project.git'], f.root);
+    rescueConfig(f, 'exit 0');
+    const { worktree } = await callerWorktree(f, 'caller', mergeLeaf('att-rescue-fail'));
+    await commitIn(worktree, 'code.ts');
+    const env: NodeJS.ProcessEnv = rescueEnv(f);
+    const green: Result = await cli(f, ['verify', '--attempt', 'att-rescue-fail'], worktree, env);
+    expect(green.code).toBe(0);
+    expect(green.stdout + green.stderr).toMatch(/rescue/);
+    expect(createsOf(f, gh.store)).toHaveLength(0);
+
+    rescueConfig(f, 'echo "(fail) alpha"\nexit 7');
+    await commitIn(worktree, 'red.ts');
+    const red: Result = await cli(f, ['verify', '--attempt', 'att-rescue-fail'], worktree, env);
+    expect(red.code).toBe(1);
+    expect(createsOf(f, gh.store)).toHaveLength(0);
+  } finally {
+    f.clean();
+  }
+});
+
+test('rescue filing: a hanging gh and a held seeds lock are killed past the bound, verdicts unchanged', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const gh: { store: string; bin: string; env: NodeJS.ProcessEnv } = ghIssues(f);
+    writeGhStore(gh.store, (draft) => {
+      draft.config.hang = true;
+    });
+    await command(['git', 'remote', 'set-url', 'origin', 'https://github.com/acme/project.git'], f.root);
+    rescueConfig(f, 'exit 0');
+    const { worktree } = await callerWorktree(f, 'caller', mergeLeaf('att-rescue-hang'));
+    await commitIn(worktree, 'code.ts');
+    const env: NodeJS.ProcessEnv = rescueEnv(f, { AKROGON_RESCUE_DEADLINE_MS: '1500' });
+    const hung: Result = await cli(f, ['verify', '--attempt', 'att-rescue-hang'], worktree, env, WAIT_MS);
+    expect(hung.code).toBe(0);
+    expect(hung.stdout + hung.stderr).toMatch(/rescue/);
+    expect(createsOf(f, gh.store)).toHaveLength(0);
+
+    writeGhStore(gh.store, (draft) => {
+      draft.config.hang = false;
+    });
+    rescueConfig(f, 'echo "(fail) alpha"\nexit 7');
+    await commitIn(worktree, 'red.ts');
+    const lockPath: string = resolve(f.root, '.git', 'akrogon-seeds.lock');
+    writeFileSync(lockPath, '');
+    const held: Bun.Subprocess<'pipe', 'pipe', 'ignore'> = Bun.spawn(['flock', '-x', lockPath, 'sh', '-c', 'printf locked; cat >/dev/null'], {
+      stdin: 'pipe',
+      stdout: 'pipe',
+      stderr: 'ignore',
+    });
+    const lockReader: ReadableStreamDefaultReader<Uint8Array> = held.stdout.getReader();
+    await lockReader.read();
+    lockReader.releaseLock();
+    const red: Result = await cli(f, ['verify', '--attempt', 'att-rescue-hang'], worktree, env, WAIT_MS);
+    expect(red.code).toBe(1);
+    expect(red.stdout + red.stderr).toMatch(/rescue/);
+    expect(createsOf(f, gh.store)).toHaveLength(0);
+    held.stdin.end();
+    await held.exited;
+  } finally {
+    f.clean();
+  }
+}, 30000);
+
+test('rescue filing: issues_repo wins over origin, an invalid file files nothing, a non-GitHub origin prints one skip line', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const gh: { store: string; bin: string; env: NodeJS.ProcessEnv } = ghIssues(f);
+    await command(['git', 'remote', 'set-url', 'origin', 'https://github.com/acme/other.git'], f.root);
+    writeFileSync(resolve(f.root, 'akrogon.yaml'), 'issues_repo: acme/dest\n');
+    rescueConfig(f, 'exit 0');
+    const { worktree } = await callerWorktree(f, 'caller', mergeLeaf('att-rescue-dest'));
+    await commitIn(worktree, 'code.ts');
+    const env: NodeJS.ProcessEnv = rescueEnv(f);
+    expect((await cli(f, ['verify', '--attempt', 'att-rescue-dest'], worktree, env)).code).toBe(0);
+    const creates: { title: string; body: string; repo: string }[] = createsOf(f, gh.store);
+    expect(creates).toHaveLength(2);
+    expect(creates.every((create) => create.repo === 'acme/dest')).toBe(true);
+    expect(creates.every((create) => create.body.includes('Origin repo: acme/other'))).toBe(true);
+
+    writeFileSync(resolve(f.root, 'akrogon.yaml'), 'issues_repo: https://github.com/acme/dest\n');
+    await commitIn(worktree, 'invalid.ts');
+    const invalid: Result = await cli(f, ['verify', '--attempt', 'att-rescue-dest'], worktree, env);
+    expect(invalid.code).toBe(0);
+    expect(invalid.stdout + invalid.stderr).toMatch(/akrogon\.yaml/);
+    expect(createsOf(f, gh.store)).toHaveLength(2);
+
+    rmSync(resolve(f.root, 'akrogon.yaml'));
+    await command(['git', 'remote', 'set-url', 'origin', `file://${resolve(f.home, 'remote.git')}`], f.root);
+    await commitIn(worktree, 'skip.ts');
+    const skipped: Result = await cli(f, ['verify', '--attempt', 'att-rescue-dest'], worktree, env);
+    expect(skipped.code).toBe(0);
+    expect((skipped.stdout + skipped.stderr).match(/rescue[^\n]*skip|skip[^\n]*rescue/gi)).toHaveLength(1);
+    expect(createsOf(f, gh.store)).toHaveLength(2);
+    expect(listsOf(f, gh.store)).toHaveLength(1);
+  } finally {
+    f.clean();
+  }
+});
+
+test('rescue filing: a long newline name fits the title cap and round-trips in one marker line', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const gh: { store: string; bin: string; env: NodeJS.ProcessEnv } = ghIssues(f);
+    await command(['git', 'remote', 'set-url', 'origin', 'https://github.com/acme/project.git'], f.root);
+    const name: string = `${'n'.repeat(150)}\n-->${'x'.repeat(66)}`;
+    expect(name.length).toBe(220);
+    seedRun(f, {
+      scope: 'merge',
+      sha: 'long-name',
+      tree: 'long-tree',
+      commands: [
+        {
+          name: 'unit',
+          command: 'sh check.sh',
+          exit: 0,
+          log: resolve(f.home, 'rerun.log'),
+          rerun: { exit: 7, log: resolve(f.home, 'first.log'), failures: [name] },
+        },
+      ],
+    });
+    const runId: string = readVerifyRuns(readRepo(f.repo, f.root)).at(-1)!.run;
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      AKROGON_HOME: f.home,
+      HOME: f.home,
+      PATH: `${gh.bin}:${process.env.PATH}`,
+      FAKE_GH_ISSUES: gh.store,
+    };
+    const result: SpawnResult = await spawnCaptured(
+      [process.execPath, resolve(import.meta.dir, '../src/rescue-seeds.ts'), f.root, runId],
+      { cwd: f.root, env, timeout: WAIT_MS },
+    );
+    expect(result.code).toBe(0);
+    const creates: { title: string; body: string; repo: string }[] = createsOf(f, gh.store);
+    expect(creates).toHaveLength(1);
+    const [{ title, body }] = creates;
+    expect(title.startsWith('Test rescued by rerun: ')).toBe(true);
+    expect(title.length).toBeLessThanOrEqual(200);
+    expect(title).not.toMatch(/[\n\r\t]/);
+    expect(title).toContain(' ');
+    const lines: string[] = body.split('\n');
+    const markers: string[] = lines.filter((line) => line.includes('akrogon-rescued-test'));
+    expect(markers).toHaveLength(1);
+    expect(markers[0]).toBe(markerOf(name));
+    expect(markers[0]).toMatch(/^<!-- .* -->$/);
+    const parsed: string = JSON.parse(/^<!-- akrogon-rescued-test: (.*) -->$/.exec(markers[0])![1].replace(/\\u003c/g, '<').replace(/\\u003e/g, '>'));
+    expect(parsed).toBe(name);
   } finally {
     f.clean();
   }
