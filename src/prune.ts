@@ -107,10 +107,12 @@ function ownerCuts(root: string, merged: Map<string, number>, now: number): Owne
       cuts.push({ path: owner, rel: `issues/closed/${entry.name}`, ...sized, slugs: whole.slugs });
       continue;
     }
-    // A mixed-age epic: its child issue folders evaluate on their own. A child of a plain
-    // owner is the owner's own leaf and evaluates to the same answer, so no guard is needed.
+    // A mixed-age epic: its child issue folders evaluate on their own. A child that is itself
+    // a leaf folder is a leaf of a standalone issue, never a child issue: cutting it on its own
+    // would split an owner the whole-owner evaluation just retained, so it is skipped.
     for (const child of readdirSync(owner, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
       const childPath: string = resolve(owner, child.name);
+      if (leafFolders(childPath).includes(childPath)) continue;
       const part = folderCuttable(childPath, closedRoot, merged, now);
       if (!part.cut || part.leafCount === 0) continue;
       const sized = measure(walkFiles(childPath));
@@ -125,11 +127,13 @@ type ChartEnd = { stage: 'handed off' | 'closed'; date: number | null } | null;
 // The last end marker of a chart, with the UTC midnight its date names; a marker without a
 // parseable date ends the chart but proves no age, so the chart itself is never cut on it.
 function chartEnd(markdown: string): ChartEnd {
+  // The door's contract makes the last marker of all three kinds authoritative: a Held that
+  // follows an end marker re-holds the chart, so the end kind yields to it.
   const matches: RegExpMatchArray[] = [
-    ...markdown.matchAll(/^(Handed off|Closed)(?:[^\S\r\n]+(\d{4})-(\d{2})-(\d{2}))?[^\S\r\n]*$/gm),
+    ...markdown.matchAll(/^(Handed off|Closed|Held)(?:[^\S\r\n]+(\d{4})-(\d{2})-(\d{2}))?[^\S\r\n]*$/gm),
   ];
   const last: RegExpMatchArray | undefined = matches.at(-1);
-  if (last === undefined) return null;
+  if (last === undefined || last[1] === 'Held') return null;
   return {
     stage: last[1] === 'Closed' ? 'closed' : 'handed off',
     date: last[2] === undefined ? null : Date.UTC(Number(last[2]), Number(last[3]) - 1, Number(last[4])),
@@ -397,6 +401,12 @@ function report(plan: Plan, paths: boolean, applied: boolean): string[] {
 // repo, a live tab or merge batch on unfinished work, and the remote-tip equality the untrack
 // push needs. A tab or batch on a merged or failed leaf is dead or inspect-only, never live.
 async function refusal(repo: Repo): Promise<string | null> {
+  // The branch invariant runs before every other check: adoption commits and pushes HEAD, so a
+  // checkout on any other branch would publish that branch's work as the default branch. The
+  // same guard inside integrate stays as the seam's own invariant.
+  const branch: string = await command(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], repo.root);
+  if (branch !== repo.config.default_branch)
+    return `akrogon prune --apply refuses: the checkout is on ${branch}, not ${repo.config.default_branch}; prune commits and pushes the default branch`;
   if (!isPaused(repo.name))
     return `akrogon prune --apply refuses: dispatch is not paused for ${repo.name}; run akrogon pause first`;
   const live = liveRuns().find((record) => record.repo === repo.name);
