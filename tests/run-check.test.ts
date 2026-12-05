@@ -1173,3 +1173,143 @@ test('a --holder run-check is never refused for a leaf phase', async () => {
     f.clean();
   }
 });
+
+// The leaf worktree seeded with a passing `a.test.ts` and `dir/b.test.ts`,
+// the temporary repo the bun-test path refusal is proven in.
+async function bunTestWorktree(f: Fixture, slug: string): Promise<{ leafPath: string; worktree: string }> {
+  const pair: { leafPath: string; worktree: string } = await leafWorktree(f, slug);
+  writeFileSync(
+    resolve(pair.worktree, 'a.test.ts'),
+    `import { test, expect } from 'bun:test';\ntest('a passes', () => { expect(1).toBe(1); });\n`,
+  );
+  mkdirSync(resolve(pair.worktree, 'dir'));
+  writeFileSync(
+    resolve(pair.worktree, 'dir/b.test.ts'),
+    `import { test, expect } from 'bun:test';\ntest('b passes', () => { expect(2).toBe(2); });\n`,
+  );
+  return pair;
+}
+
+function expectNoSpawn(f: Fixture, leafPath: string, result: Result): void {
+  expect(result.stderr).not.toMatch(/^capture /m);
+  const folder: string = resolve(leafPath, 'implementation');
+  if (existsSync(folder))
+    expect(readdirSync(folder).every((name) => !name.startsWith('check-') && !name.startsWith('capture-'))).toBe(true);
+}
+
+test('run-check refuses a bun test argv whose path arguments bun would skip, before spawning', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const { leafPath, worktree } = await bunTestWorktree(f, 'bun-refusal');
+    // A bare existing path beside a ./ one: bun silently drops it; the refusal
+    // names it with its ./ form.
+    const bare: Result = await cli(
+      f,
+      ['run-check', '--', 'bun', 'test', './a.test.ts', 'dir/b.test.ts'],
+      worktree,
+      baseEnv(f),
+    );
+    expect(bare.code).toBe(1);
+    expect(bare.stderr).toContain('dir/b.test.ts');
+    expect(bare.stderr).toContain('./dir/b.test.ts');
+    expect(bare.stderr).toContain('--flag=value');
+    expectNoSpawn(f, leafPath, bare);
+    // A ./ path that names nothing is refused even beside one that exists.
+    const missing: Result = await cli(
+      f,
+      ['run-check', '--', 'bun', 'test', './a.test.ts', './dir/missing.test.ts'],
+      worktree,
+      baseEnv(f),
+    );
+    expect(missing.code).toBe(1);
+    expect(missing.stderr).toContain('./dir/missing.test.ts');
+    expectNoSpawn(f, leafPath, missing);
+    // An optional-value flag cannot hide the positional after it.
+    const parallel: Result = await cli(
+      f,
+      ['run-check', '--', 'bun', 'test', '--parallel', 'dir/b.test.ts'],
+      worktree,
+      baseEnv(f),
+    );
+    expect(parallel.code).toBe(1);
+    expect(parallel.stderr).toContain('dir/b.test.ts');
+    expectNoSpawn(f, leafPath, parallel);
+    // Every violating argument is named in one refusal.
+    const both: Result = await cli(
+      f,
+      ['run-check', '--', 'bun', 'test', 'a.test.ts', './dir/missing.test.ts'],
+      worktree,
+      baseEnv(f),
+    );
+    expect(both.code).toBe(1);
+    expect(both.stderr).toContain('./a.test.ts');
+    expect(both.stderr).toContain('./dir/missing.test.ts');
+    expectNoSpawn(f, leafPath, both);
+    // A bare filename in test-file name form is path-looking without any slash.
+    const bareFile: Result = await cli(f, ['run-check', '--', 'bun', 'test', 'a.test.ts'], worktree, baseEnv(f));
+    expect(bareFile.code).toBe(1);
+    expect(bareFile.stderr).toContain('./a.test.ts');
+    expectNoSpawn(f, leafPath, bareFile);
+    // argv[0] ending in /bun is the same command; ../ is not an admitted prefix.
+    const absoluteBun: Result = await cli(
+      f,
+      ['run-check', '--', '/usr/bin/bun', 'test', '../a.test.ts'],
+      worktree,
+      baseEnv(f),
+    );
+    expect(absoluteBun.code).toBe(1);
+    expect(absoluteBun.stderr).toContain('../a.test.ts');
+    expectNoSpawn(f, leafPath, absoluteBun);
+  } finally {
+    f.clean();
+  }
+});
+
+test('run-check admits bun test argv forms whose path arguments are well-formed and returns the child exit code', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const { worktree } = await bunTestWorktree(f, 'bun-admission');
+    for (const argv of [
+      ['bun', 'test', './a.test.ts', './dir/b.test.ts'],
+      ['bun', 'test', '--parallel', '4', './a.test.ts'],
+      ['bun', 'test', '--timeout', '5000', './dir/'],
+      // ./cov does not exist: the = form is never judged.
+      ['bun', 'test', '--coverage-dir=./cov', './a.test.ts'],
+      ['bun', 'test'],
+      ['ls', 'dir/b.test.ts'],
+    ]) {
+      const result: Result = await cli(f, ['run-check', '--', ...argv], worktree, baseEnv(f));
+      expect(result.code, `${argv.join(' ')}: ${result.stderr}`).toBe(0);
+      expect(result.stderr).toMatch(/^capture /m);
+    }
+    // A -t pattern holding / is never judged in = form, and bun's own exit for
+    // zero matches propagates: admission returns the command's own exit code.
+    const named: Result = await cli(
+      f,
+      ['run-check', '--', 'bun', 'test', '-t=some/name', './a.test.ts'],
+      worktree,
+      baseEnv(f),
+    );
+    expect(named.code).toBe(1);
+    expect(named.stderr).toMatch(/^capture /m);
+  } finally {
+    f.clean();
+  }
+});
+
+test('docs/reference/checks.md states the bun test path refusal rule and its limits', () => {
+  const page: string = readFileSync(resolve(import.meta.dir, '../docs/reference/checks.md'), 'utf8');
+  expect(page).toContain('--flag=value');
+  expect(page).toContain('sh -c');
+  expect(page).toContain('--cwd');
+  expect(page).toMatch(/bun test[^\n]*\.\//);
+  expect(page).toMatch(/bun test[^\n]*existent|exist/);
+});
+
+test('area docs write bun test paths with ./', () => {
+  for (const area of ['../skills/AREA.md', '../tests/AREA.md']) {
+    const page: string = readFileSync(resolve(import.meta.dir, area), 'utf8');
+    expect(page, `${area} holds no bare bun test tests/`).not.toContain('bun test tests/');
+    expect(page, `${area} writes bun test ./tests/`).toContain('bun test ./tests/');
+  }
+});
