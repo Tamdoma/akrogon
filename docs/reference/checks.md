@@ -104,7 +104,7 @@ Phase moves protect tests. A file counts as a test file by the path rule in [src
 
 Two checks run on each phase move from a leaf worktree, and again on the merge attempt. A recovery from `failed` back into work skips them, because the seat's next move runs them on the same diff. A recovery straight into `check.review` or `merge` still runs them.
 
-1. Changed, deleted and added test files. A test file that existed on the base and was changed or deleted on the branch is refused. So is a test file the branch adds, except under a `fixture`, `fixtures`, `__fixtures__`, `__snapshots__`, `testdata`, `golden` or `goldens` folder or with a `.snap` name (`namedTestFile`). A moved test file needs one trailer, naming its old path.
+1. Changed, deleted and added test files. A test file that existed on the base and was changed or deleted on the branch is refused. So is a test file the branch adds, except under a `fixture`, `fixtures`, `__fixtures__`, `__snapshots__`, `testdata`, `golden` or `goldens` folder or with a `.snap` name (`namedTestFile`). For a rename detected against the base, this check needs the old-path trailer. After planning, the drift check can also require the new-path trailer.
 2. Drift from the plan. At the `plan.synthesis` to `implement` move, akrogon records every path changed on the branch and its content. Later, a recorded path that changed or vanished is refused, and so is a new test file that is not in the record.
 
 A refused path passes when a commit carries this trailer in its final trailer block:
