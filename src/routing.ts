@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { Repo } from './config';
+import type { State } from './state';
 export const phaseSchema = z.enum([
   'plan.synthesis',
   'implement',
@@ -57,9 +59,17 @@ const directSlots: Partial<Record<Phase, readonly Slot[]>> = {
   failed: ['A'],
 };
 
-export function requiredSlots(phase: Phase, rounds: number, direct: boolean = false): readonly Slot[] {
-  if (direct) return directSlots[phase] ?? routing[phase].slots;
-  return phase === 'check.review' && rounds > 0 ? ['B'] : routing[phase].slots;
+// How a leaf's seats are routed: a direct leaf's own table, or the repo's `implement` setting, under
+// which `inline` reviews with B alone from round 0.
+export type LeafRoute = 'direct' | Repo['config']['implement'];
+
+export function leafRoute(repo: Repo, state: State): LeafRoute {
+  return state.direct === true ? 'direct' : repo.config.implement;
+}
+
+export function requiredSlots(phase: Phase, rounds: number, route: LeafRoute): readonly Slot[] {
+  if (route === 'direct') return directSlots[phase] ?? routing[phase].slots;
+  return phase === 'check.review' && (rounds > 0 || route === 'inline') ? ['B'] : routing[phase].slots;
 }
 
 const retiredSlots: Record<RetiredPhase, readonly Slot[]> = {
@@ -67,8 +77,8 @@ const retiredSlots: Record<RetiredPhase, readonly Slot[]> = {
   'plan.rebuttal': ['A', 'B'],
 };
 
-export function historicalSlots(phase: HistoricalPhase, rounds: number, direct: boolean = false): readonly Slot[] {
+export function historicalSlots(phase: HistoricalPhase, rounds: number, route: LeafRoute): readonly Slot[] {
   return phase === 'plan.positions' || phase === 'plan.rebuttal'
     ? retiredSlots[phase]
-    : requiredSlots(phase, rounds, direct);
+    : requiredSlots(phase, rounds, route);
 }

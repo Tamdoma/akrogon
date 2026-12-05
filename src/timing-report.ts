@@ -5,7 +5,7 @@ import { attemptRecordSchema } from './attempts';
 import { readGlobal, requireRepo, type Repo } from './config';
 import { readLog, type LogRecord } from './log';
 import { originSource } from './pull';
-import { historicalSlots, type HistoricalPhase, type Slot } from './routing';
+import { historicalSlots, type HistoricalPhase, type LeafRoute, type Slot } from './routing';
 import { retryCommand } from './shell';
 import {
   repoInventory,
@@ -174,10 +174,11 @@ function checkPairs(
 
 // Direct seats are never prompted and never record seat_done, so those gap kinds are
 // meaningless for a direct leaf and suppressed by kind (plan D12); check_end pairing is untouched.
-function visitGaps(events: TimingEvent[], slug: string, visit: Visit, direct: boolean): string[] {
+function visitGaps(events: TimingEvent[], slug: string, visit: Visit, route: LeafRoute): string[] {
   if (visit.end === null || visit.failed) return [];
   const missing: string[] = [];
-  const slots: readonly Slot[] = visit.seatless ? [] : historicalSlots(visit.phase, visit.rounds, direct);
+  const direct: boolean = route === 'direct';
+  const slots: readonly Slot[] = visit.seatless ? [] : historicalSlots(visit.phase, visit.rounds, route);
   if (!direct) {
     const present: Slot[] = slots.filter((slot) => delivered(events, slug, visit, slot));
     if (slots.length > 0 && present.length === 0) missing.push('prompt');
@@ -186,7 +187,7 @@ function visitGaps(events: TimingEvent[], slug: string, visit: Visit, direct: bo
   if (
     !direct &&
     visit.phase === 'check.review' &&
-    visit.rounds === 0 &&
+    slots.length > 1 &&
     !events.some(
       (event) =>
         event.kind === 'seat_done' &&
@@ -224,7 +225,7 @@ function duration(msValue: number): string {
   return parts.join('');
 }
 
-function visitLines(events: TimingEvent[], slug: string, visit: Visit, direct: boolean): string[] {
+function visitLines(events: TimingEvent[], slug: string, visit: Visit, route: LeafRoute): string[] {
   if (visit.end === null) return [`${visit.phase} #${visit.visit} open`];
   const waits: Map<WaitKind | 'none', number> = waitTotals(events, slug, visit.start, visit.end);
   const prompted: number = promptedTotal(events, slug, visit);
@@ -240,7 +241,7 @@ function visitLines(events: TimingEvent[], slug: string, visit: Visit, direct: b
     );
   const none: number = Math.max(0, (waits.get('none') ?? 0) - prompted);
   if (none > 0) lines.push(`  wait none ${duration(none)}`);
-  for (const name of visitGaps(events, slug, visit, direct)) lines.push(`  incomplete ${name}`);
+  for (const name of visitGaps(events, slug, visit, route)) lines.push(`  incomplete ${name}`);
   return lines;
 }
 
@@ -256,10 +257,10 @@ function directStates(repo: Repo): Map<string, State> {
 function slugReport(repo: Repo, slug: string): void {
   const timings: TimingEvent[] = readTimings(repo.root);
   const log: LogRecord[] = readLog(repo.root);
-  const direct: boolean = directStates(repo).has(slug);
+  const route: LeafRoute = directStates(repo).has(slug) ? 'direct' : repo.config.implement;
   console.log(
     visitsOf(slug, timings, log)
-      .flatMap((visit) => visitLines(timings, slug, visit, direct))
+      .flatMap((visit) => visitLines(timings, slug, visit, route))
       .join('\n'),
   );
 }
@@ -290,7 +291,7 @@ function memberOf(
   timings: TimingEvent[],
   log: LogRecord[],
   now: number,
-  direct: boolean,
+  route: LeafRoute,
 ): Member {
   const moves: Move[] = movesOf(log, slug);
   const merge: Move | undefined = moves.find((record) => record.to === 'merged');
@@ -313,7 +314,7 @@ function memberOf(
     f: merged === null ? null : merged - joined - implPrompted,
     waits: waitTotals(timings, slug, joined, Math.max(outcome, joined)),
     gaps: visits.flatMap((visit) =>
-      visitGaps(timings, slug, visit, direct).map((name) => `${visit.phase}#${visit.visit} ${name}`),
+      visitGaps(timings, slug, visit, route).map((name) => `${visit.phase}#${visit.visit} ${name}`),
     ),
   };
 }
@@ -392,7 +393,7 @@ function cohortReport(repo: Repo, since: string): void {
     .filter((attempt) => memberSet.has(attempt.holder)).length;
   const now: number = Date.now();
   const members: Member[] = joiners.map(([slug, joined]) =>
-    memberOf(slug, joined, timings, log, now, direct.has(slug)),
+    memberOf(slug, joined, timings, log, now, direct.has(slug) ? 'direct' : repo.config.implement),
   );
   console.log(verdict(members, ejections));
   for (const member of members) console.log(memberLine(member));

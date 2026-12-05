@@ -47,7 +47,7 @@ import {
   type Inventory,
   worktreeLock,
 } from './state';
-import { requiredSlots, routing, type Phase, type Slot } from './routing';
+import { leafRoute, requiredSlots, routing, type Phase, type Slot } from './routing';
 import { command, quote, run, spawnCaptured, CommandError, type Result } from './shell';
 import {
   docGet,
@@ -265,7 +265,7 @@ async function observeBusy(
 // a non-required slot's busy_since is cleared even while its terminal works, and clearing needs no
 // observation. Blocked and stall notices are never written: direct seats are shared terminals.
 async function observeDirectSeats(path: string, state: State): Promise<State> {
-  const required: readonly Slot[] = requiredSlots(state.phase, state.fix_rounds, true);
+  const required: readonly Slot[] = requiredSlots(state.phase, state.fix_rounds, 'direct');
   const writes: Partial<Record<Slot, string | undefined>> = {};
   for (const seat of ['A', 'B'] as const) {
     const ref: SeatRef | undefined = state.seat[seat];
@@ -1125,7 +1125,7 @@ async function dispatchLeaf(
     for (const slot of requiredSlots(
       allocated.state.phase,
       allocated.state.fix_rounds,
-      allocated.state.direct === true,
+      leafRoute(repo, allocated.state),
     )) {
       const delivery: string = `${repo.name}/${slug}/${allocated.state.phase}/${slot}`;
       if (invocation.dispatched.has(delivery)) continue;

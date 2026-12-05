@@ -33,6 +33,7 @@ import {
   slotSchema,
   verdictSchema,
   routing,
+  leafRoute,
   requiredSlots,
   type Phase,
   type Slot,
@@ -189,7 +190,7 @@ function refuseEnclosingCompletion(
       failure: {
         cause: 'blocked',
         phase: recorded.phase,
-        slot: slot ?? requiredSlots(recorded.phase, recorded.fix_rounds, recorded.direct === true)[0],
+        slot: slot ?? requiredSlots(recorded.phase, recorded.fix_rounds, leafRoute(repo, recorded))[0],
         reason,
       },
     });
@@ -482,7 +483,7 @@ export async function transition(
     );
   if (requested === 'failed' && reason === undefined) throw new Error('Failed requires --reason');
   if (requested !== 'failed' && reason !== undefined) throw new Error('--reason is only valid for failed');
-  const required: readonly Slot[] = requiredSlots(state.phase, state.fix_rounds, state.direct === true);
+  const required: readonly Slot[] = requiredSlots(state.phase, state.fix_rounds, leafRoute(repo, state));
   const slot: Slot | undefined = explicitSlot ?? (required.length === 1 ? required[0] : undefined);
   if (state.phase !== 'failed' && required.length === 0 && explicitSlot !== undefined)
     throw new Error(`A seat cannot make ${state.phase} calls: ${requested} --slot ${explicitSlot}`);

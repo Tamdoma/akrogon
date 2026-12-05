@@ -42,7 +42,7 @@ import { readStopped } from './stop';
 import { readHostKept, readKept, type KeptEntry } from './reconcile';
 import { currentLink, currentReleaseCommit, deployRecordPath, readDeployRecord } from './release';
 import { landAlive, landUnit } from './land';
-import { requiredSlots } from './routing';
+import { leafRoute, requiredSlots } from './routing';
 import { lineRuns, type RunRecord } from './admission';
 import { readVerifyRuns, type VerifyRun } from './verify';
 import { docGet, repoSpace, type SpaceResolution } from './hc';
@@ -706,7 +706,7 @@ async function leafJson(
     stopped: stopped.has(`${scan.repo.name}/${state.slug}`),
     blocked_by: deps,
     attention,
-    waits_on: requiredSlots(state.phase, state.fix_rounds, state.direct === true).filter(
+    waits_on: requiredSlots(state.phase, state.fix_rounds, leafRoute(scan.repo, state)).filter(
       (seat) => !state.done.includes(seat) && state.busy_since[seat] === undefined,
     ),
     broadcast_pending: broadcastPending(state),
