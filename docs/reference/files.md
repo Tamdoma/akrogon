@@ -32,7 +32,7 @@ The registered checkout's `issues/` folder holds the record folders and logs lai
 
 `akrogon sync` commits eligible files under `issues/` (see [Saving records with akrogon sync](#saving-records-with-akrogon-sync)). It skips `seeds/`, `.lock`, `.closing`, `*.tar.zst.tmp`, and the worktree store if it sits inside the checkout, and never commits leaf code. See [sync.ts](../../src/sync.ts) `eligibleRecord`.
 
-The `.gitignore` block `akrogon init` writes decides what Git tracks under `issues/` at all: `config.yaml`, `log.jsonl`, owner `ISSUE.md` and `EPIC.md`, each leaf's `brief.md`, `design.md`, `readiness.yaml`, `state.yaml` and `implementation/report.md`, the chart files (`CHART.md`, `INTAKE.md`, `seats.yaml`, `USAGE.md`, `forks/*.md`) and everything under `chart/sources/`. Everything else — plans, reviews, capture and check logs, the other ledgers — stays local to the checkout. See [record-allowlist.ts](../../src/record-allowlist.ts).
+The `.gitignore` block `akrogon init` writes decides what Git tracks under `issues/` at all: `config.yaml`, `log.jsonl`, owner `ISSUE.md` and `EPIC.md`, each leaf's `brief.md`, `design.md`, `readiness.yaml`, `state.yaml` and `implementation/report.md`, the chart files (`CHART.md`, `INTAKE.md`, `seats.yaml`, `USAGE.md`, `forks/*.md`) and everything under `chart/sources/`. Everything else, such as plans, reviews, capture and check logs and the other ledgers, stays local to the checkout. See [record-allowlist.ts](../../src/record-allowlist.ts).
 
 ## Issue and epic files
 
