@@ -366,3 +366,85 @@ test('prune-records: the state-home report lists unowned worktrees and flags scr
     f.clean();
   }
 });
+
+// F1 of review-B: the branch invariant must refuse before adoption publishes HEAD, never after.
+test('prune-records: --apply refuses a checkout on another branch before any mutation or publication', async () => {
+  const f: Fixture = await fixture();
+  try {
+    seedMatrix(f);
+    writeFile(resolve(f.root, 'issues/open/g/l/plan.md'), '# plan\n');
+    await command(['git', 'add', 'issues/open/g/l/plan.md'], f.root);
+    await command(['git', 'commit', '-m', 'seed tracked plan'], f.root);
+    await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
+    await command(['git', 'checkout', '-b', 'unfinished-feature'], f.root);
+    writeFile(resolve(f.root, 'feature.ts'), 'export const x: number = 1;\n');
+    await command(['git', 'add', 'feature.ts'], f.root);
+    await command(['git', 'commit', '-m', 'unreviewed feature work'], f.root);
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    const remote: string = resolve(f.home, 'remote.git');
+    const remoteBefore: string = await command(['git', 'rev-parse', 'main'], remote);
+    const headBefore: string = await command(['git', 'rev-parse', 'HEAD'], f.root);
+    const frozen = await treeState(f);
+    const refused: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(refused.code, refused.stderr).not.toBe(0);
+    expect(refused.stderr).toMatch(/branch/i);
+    expect(await command(['git', 'rev-parse', 'main'], remote)).toBe(remoteBefore);
+    expect(await command(['git', 'rev-parse', 'HEAD'], f.root)).toBe(headBefore);
+    expect(await treeState(f)).toEqual(frozen);
+    expect(existsSync(resolve(f.root, 'issues/closed/old-owner'))).toBe(true);
+  } finally {
+    f.clean();
+  }
+});
+
+// F2 of review-B: the last marker of CHART.md is authoritative across all three kinds,
+// so a Held that follows an end marker protects the chart and its captures at any age.
+test('prune-records: a Held marker after an end marker protects the chart and its direct captures', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const path: string = resolve(f.root, 'issues/chart/held-after-close');
+    mkdirSync(resolve(path, 'direct'), { recursive: true });
+    writeFileSync(resolve(path, 'CHART.md'), `# held-after-close\n\nClosed ${chartDate(61)}\n\nHeld ${chartDate(1)}\n`);
+    writeFile(resolve(path, 'direct/report.md'));
+    writeFile(resolve(path, 'direct/shot.png'), 'png-bytes');
+    const dry: Result = await cli(f, ['prune', f.repo]);
+    expect(dry.code, dry.stderr).toBe(0);
+    expect(dry.stdout).not.toContain('held-after-close');
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    const applied: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(applied.code, applied.stderr).toBe(0);
+    expect(existsSync(resolve(path, 'CHART.md'))).toBe(true);
+    expect(existsSync(resolve(path, 'direct/report.md'))).toBe(true);
+    expect(existsSync(resolve(path, 'direct/shot.png'))).toBe(true);
+  } finally {
+    f.clean();
+  }
+});
+
+// F3 of review-B: a standalone issue's leaves are never cut individually; only an epic's
+// child issues evaluate independently. Both shapes share one fixture and one apply.
+test('prune-records: a multi-leaf standalone issue is retained whole while a mixed-age epic still cuts by child', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const now: number = Date.now();
+    closedLeaf(f, 'multi-issue', 'old-leaf');
+    closedLeaf(f, 'multi-issue', 'recent-leaf');
+    closedLeaf(f, 'mixed-epic/old-child', 'epic-old-leaf');
+    closedLeaf(f, 'mixed-epic/recent-child', 'epic-recent-leaf');
+    writeLog(f, [
+      event(f, 'old-leaf', 'merged', 61 * DAY_MINUTES, '', now),
+      event(f, 'recent-leaf', 'merged', 59 * DAY_MINUTES, '', now),
+      event(f, 'epic-old-leaf', 'merged', 61 * DAY_MINUTES, '', now),
+      event(f, 'epic-recent-leaf', 'merged', 59 * DAY_MINUTES, '', now),
+    ]);
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    const applied: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(applied.code, applied.stderr).toBe(0);
+    expect(existsSync(resolve(f.root, 'issues/closed/multi-issue/old-leaf/state.yaml'))).toBe(true);
+    expect(existsSync(resolve(f.root, 'issues/closed/multi-issue/recent-leaf/state.yaml'))).toBe(true);
+    expect(existsSync(resolve(f.root, 'issues/closed/mixed-epic/old-child'))).toBe(false);
+    expect(existsSync(resolve(f.root, 'issues/closed/mixed-epic/recent-child/epic-recent-leaf/state.yaml'))).toBe(true);
+  } finally {
+    f.clean();
+  }
+});
