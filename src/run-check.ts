@@ -252,9 +252,9 @@ function bunTestRefusal(argv: string[], cwd: string): string | undefined {
     const prefixed: boolean = token.startsWith('./') || token.startsWith('/');
     const exists: boolean = existsSync(resolve(cwd, token));
     if (prefixed && exists) continue;
-    if (!prefixed && exists) lines.push(`  ${token} — write it as ./${token}`);
-    else if (!prefixed && !exists) lines.push(`  ${token} — no ./ or / prefix and nothing exists there`);
-    else lines.push(`  ${token} — nothing exists there`);
+    if (!prefixed && exists) lines.push(`  ${token}: write it as ./${token}`);
+    else if (!prefixed && !exists) lines.push(`  ${token}: no ./ or / prefix and nothing exists there`);
+    else lines.push(`  ${token}: nothing exists there`);
   }
   if (lines.length === 0) return undefined;
   return (
