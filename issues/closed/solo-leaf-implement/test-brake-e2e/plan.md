@@ -53,3 +53,9 @@ Grant: readiness `grants[0]` (standing, kinds tier harness sessions in `akr-e2e-
 `akrogon run-check --name criteria-red -- env AKROGON_SESSIONS=3 AKROGON_SESSION_MINUTES=30 AKROGON_E2E=brake AKROGON_E2E_ROOT=/tmp/akr-brake/r AKROGON_E2E_OUT=<leaf>/implementation/brake-tier bun test --timeout=4200000 ./tests/e2e/brake.e2e.ts` at base `0bd22afd`.
 
 Result: `check criteria-red: 1 /home/ivan/Work/infra/akrogon/issues/open/solo-leaf-implement/test-brake-e2e/implementation/check-criteria-red-1796486426111-2608522.log` (`Test filter "./tests/e2e/brake.e2e.ts" had no matches`). The case is missing, so no paid launch ran.
+
+## Implementation notes (2026-12-05)
+
+- G5 refined: `akrogon seat <slug> A` runs the real allocation, which creates the sample leaf's worktree under `worktree_root` and records `worktree:`, so the case creates none itself. With no `--task`, the seat gets the real phase prompt from `promptFor`.
+- G6 refined: the case waits on hc's turn end (process state from the terminal, bounded by the turn's minutes) and then requires the phase to have moved. It never reads model wording. The implement prompt is sent with `hc send`, and the repo is paused with `akrogon pause` so the phase moves dispatch nothing and B never starts.
+- Model-choice reading: whether the sample planner chose well is read by B from `implementation/brake-tier/`. The case holds no expected value for that choice.

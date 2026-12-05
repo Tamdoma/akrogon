@@ -1,11 +1,11 @@
 slug: record-allowlist
-phase: implement
+phase: check.fix
 created: 2026-12-05
 repo: akrogon
 blocked-by: []
 sources: []
 busy_since:
-  A: 2026-12-05T15:00:07.084Z
+  A: 2026-12-05T18:13:40.538Z
 busy_notified: {}
 blocked_notified: {}
 attempts:
@@ -14,22 +14,28 @@ attempts:
 lost:
   A: 0
   B: 0
+errored:
+  A: 0
+  B: 0
 done: []
-fix_rounds: 0
+fix_rounds: 3
 verdict: {}
 tab: ak6a754e1cf72612180ea7eb464efa7e
 worktree: /home/ivan/.akrogon/worktrees/akrogon/record-allowlist
 env_names: []
-env_generation: 0
+env_generation: 1
 pane: {}
 seat:
   A:
     session: infra
-    address: t5c7
+    address: t5dh
+  B:
+    session: infra
+    address: t5dn
 prompted:
   A:
-    turn: 1
-    address: t5c7
+    turn: 6
+    address: t5dh
 prompted_at: {}
 delivery_error: {}
 frozen:

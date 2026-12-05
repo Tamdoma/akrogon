@@ -105,3 +105,18 @@ Nine tests pass, zero failures, 48 assertions. This runs all six refusal cases, 
 Both repair commits carry a Test-Change trailer naming tests/run-check.test.ts, the finding, its source and why the test changed. The trailer for F1 cites the brief's per-case base-first result. F2 cites the standing-design boundary rather than inventing a required prose spelling.
 
 B holds no reusable Nit after repair. The command-table row makes no completeness claim and points readers to the authoritative checks page. The current Bun exit behavior is verified at the actual CLI boundary, and A's possible future upgrade is not a present defect. No separate work is taken for those observations. No operator actions, paid calls, live fixtures, new machinery or temporary helper files. Handed to A: none.
+
+### Resumed check.repair, 2026-12-05: final verification
+
+Resumed at unchanged, clean head `d0e9a61ddfd0f954ea93fd2ebe2d5233f3426996`. Re-read the leaf artifacts and both reviews, inspected the two repair commits against reviewed head `3a9964a8ac66a0fa04faef15114763a2cd33ad2e`, and read the retained F1 base/green, F2 literal red/green and final criterion-proof logs with `akrogon log`. F1 and F2 are resolved by the recorded commits and evidence above. No new branch edit or proof rerun was needed. No reusable Nit, operator action or item handed to A remains.
+
+The earlier verify attempt `0be281e8-162b-4f83-9b97-ae8257bc205d` has no completed receipt and is not accepted as verification. No abandoned capture pair remained in the leaf's implementation folder. Ran `akrogon verify` on the committed head to obtain the missing completed leaf receipt:
+
+- Receipt: `4847ad5d-8b52-430d-98ce-42ac19891848`, leaf scope, setup 0 and format/typecheck/test all 0. Result: `verify leaf d0e9a61ddfd0f954ea93fd2ebe2d5233f3426996: green`.
+- Format: `check-format-1796488077148-723876.log`.
+- Typecheck: `check-typecheck-1796488080001-723876.log`.
+- Test: `check-test-1796488196246-723876.log`, read with `akrogon log`: 1583 pass / 0 fail across 108 files, then 235 pass / 0 fail across five reruns of the changed test file. No check was blocked or skipped. Wall time: 122 seconds.
+
+All three logs are under this leaf's `implementation/` folder. `git diff --check` passes and the worktree remains clean. Final verdict: **ready**. Request merge with no handoff to A.
+
+Phase result: `akrogon phase bun-test-path-refusal merge --slot B` exited 0 and printed `moved merge`. The command owns the merge run.

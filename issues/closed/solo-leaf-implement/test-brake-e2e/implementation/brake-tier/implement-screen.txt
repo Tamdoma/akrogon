@@ -1,0 +1,120 @@
+ ▝▝   ▝▝   /tmp/akr-brake/r/greet-shout
+
+
+❯ plan-issue greet-shout slot=A phase=plan.synthesis leaf=/tmp/akr-brake/r/akr-e2e-engine-brake-root/issues/open/brake/greet-shout
+
+● Skill(plan-issue)
+  ⎿  Loaded skill
+
+  Ran 2 shell commands
+
+● Update(tests/e2e/greet.e2e.sh)
+  ⎿  Added 2 lines
+       6  code=$?
+       7  [ "$code" -eq 2 ] || { echo "expected exit 2 without a name, got $code"; exit 1; }
+       8  [ "$err" = "usage: greet.sh NAME" ] || { echo "expected the usage line, got '$err'"; exit 1; }
+       9 +out=$(sh greet.sh --shout Ann) || { echo "greet.sh --shout Ann exited non-zero"; exit 1; }
+      10 +[ "$out" = "HELLO ANN" ] || { echo "expected 'HELLO ANN', got '$out'"; exit 1; }
+      11  echo "greet e2e: ok"
+
+  Ran 1 shell command
+
+● Red as expected. Writing plan.md.
+
+● Write(/tmp/akr-brake/r/akr-e2e-engine-brake-root/issues/open/brake/greet-shout/plan.md)
+  ⎿  Wrote 26 lines to /tmp/akr-brake/r/akr-e2e-engine-brake-root/issues/open/brake/greet-shout/plan.md
+       1 # Plan: greet-shout
+       2
+       3 Mode: `implement: inline`. Grounding: `grounding: none` in config, so no index, AREA files or `learnings/LESSONS.md` exist to read (gap, nothing invented). Read first: `greet.sh`, `tes
+         ts/e2e/greet.e2e.sh`.
+       4
+       5 ## Gap decisions
+       6
+       7 - Arg handling for `--shout` with no name (`sh greet.sh --shout`): treat as missing name, print the usage line to stderr and exit 2. Reason: keeps one usage path. Rejected: printing an
+          empty `HELLO `.
+       8 - Capitalisation covers the whole line (`HELLO ANN`), per criterion 1's literal output. Rejected: capitalising only the name.
+     … +18 lines
+
+  Ran 1 shell command
+
+● The plan is written and the leaf moved to implement.
+
+  1. Criterion 1 (--shout prints HELLO ANN): I added one step to the existing end-to-end test, tests/e2e/greet.e2e.sh. It fails now as it should: akrogon run-check --name criteria-red exited 1 with
+     "greet.sh --shout Ann exited non-zero". The test change is committed as 240543c.
+  2. Criterion 2 (plain greeting and the usage error unchanged): the existing test already checks both, so I added nothing.
+  3. Gaps the brief left open: --shout with no name gives the usage error and exit 2. The whole line is in capitals, not just the name.
+  4. Docs: none are affected. The config has grounding: none, so there were no grounding docs or lessons file to read.
+
+  plan.md is in the leaf folder and is not committed on the branch.
+
+  Last operation: plan.md written, test step committed 240543c, phase moved to implement
+  Next: implement-issue greet-shout slot=A phase=implement leaf=/tmp/akr-brake/r/akr-e2e-engine-brake-root/issues/open/brake/greet-shout
+
+✻ Cooked for 25s · done 5:10 PM
+
+❯ implement-issue greet-shout slot=A phase=implement leaf=/tmp/akr-brake/r/akr-e2e-engine-brake-root/issues/open/brake/greet-shout
+
+● Skill(implement-issue)
+  ⎿  Loaded skill
+
+  Ran 1 shell command
+
+● Write(greet.sh)
+  ⎿  Added 10 lines, removed 1 line
+       1  #!/bin/sh
+       2 +shout=
+       3 +if [ "$1" = "--shout" ]; then
+       4 +  shout=1
+       5 +  shift
+       6 +fi
+       7  if [ $# -ne 1 ]; then
+       8    echo "usage: greet.sh NAME" >&2
+       9    exit 2
+      10  fi
+       6 -echo "hello $1"
+      11 +if [ -n "$shout" ]; then
+      12 +  echo "hello $1" | tr '[:lower:]' '[:upper:]'
+      13 +else
+      14 +  echo "hello $1"
+      15 +fi
+
+  Ran 1 shell command
+
+● Write(/tmp/akr-brake/r/akr-e2e-engine-brake-root/issues/open/brake/greet-shout/implementation/report.md)
+  ⎿  Wrote 24 lines to /tmp/akr-brake/r/akr-e2e-engine-brake-root/issues/open/brake/greet-shout/implementation/report.md
+      1 # Implementation report: greet-shout
+      2
+      3 Base: `269c3487d4a5126df49cc8e4274bef41a677c362` (refresh: branch already up to date with `origin/main`, no move).
+      4 Committed head: `558fe31d6711424befea9bd01449133095dbcc9b`.
+      5
+      6 ## Changed files
+      7
+      8 - `greet.sh`: optional leading `--shout` is shifted off, then the existing one-name check runs. With `--shout` the line goes through `tr '[:lower:]' '[:upper:]'`. Commit `558fe31`.
+      9 - `tests/e2e/greet.e2e.sh`: `--shout` step added at planning (commit `240543c`, `Test-Change` trailer). Not touched here.
+     … +15 lines
+
+  Ran 1 shell command
+
+● --shout is in greet.sh, all checks pass, and the leaf moved to check.review.
+
+  1. What changed: an optional leading --shout is removed from the arguments first, then the existing one-name check runs. With the flag, the greeting is converted to capitals with tr. This is commit
+     558fe31.
+  2. Proofs on 558fe31:
+     - The end-to-end test passed (greet e2e: ok). It covers criterion 1 (HELLO ANN, exit 0) and criterion 2 (plain greeting, usage line, exit 2).
+     - sh greet.sh --shout with no name prints the usage line and exits 2, as the plan decided.
+     - akrogon verify came back green.
+  3. Refresh: the branch was already up to date with origin/main, so the base did not move.
+
+  The full results and log paths are in implementation/report.md in the leaf folder.
+
+  Last operation: greet.sh --shout committed 558fe31, criteria and verify green, phase moved to check.review
+  Next: check-issue greet-shout slot=B phase=check.review leaf=/tmp/akr-brake/r/akr-e2e-engine-brake-root/issues/open/brake/greet-shout
+
+✽ Polishing… (22s · ↓ 2.0k tokens)
+  ⎿  Tip: Just want the answer? Run /focus now to hide the steps along the way
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  CC │ 9% │ $0.73 │ Opus 5.5 │ greet-shout │ greet-shout
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · esc to interrupt · ← 1 agent

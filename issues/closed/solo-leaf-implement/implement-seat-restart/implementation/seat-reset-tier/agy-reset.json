@@ -1,0 +1,87 @@
+{
+  "kind": "agy",
+  "path": "in place",
+  "planning": "t6",
+  "terminals": [
+    {
+      "address": "t6",
+      "state": "live",
+      "turn": 1,
+      "labels": {
+        "akrogon": "1",
+        "akrogon.leaf": "akr-e2e-reset-agy",
+        "akrogon.repo": "akre2e",
+        "akrogon.seat": "a",
+        "akrogon.transcript": "/home/ivan/.gemini/antigravity-cli/conversations/1452f7ce-dfec-4186-9c1b-bb61a5fdd0e3.db",
+        "herdr.space": "spakre2e",
+        "herdr.tab": "akf1f6b5f7013fccb1c2a3bbb61309e9"
+      },
+      "status": {
+        "state": "working",
+        "app": "antigravity"
+      }
+    }
+  ],
+  "planned": "/home/ivan/.gemini/antigravity-cli/conversations/4435da33-21f6-4236-9fe3-a1c67c2cbedf.db",
+  "implemented": "/home/ivan/.gemini/antigravity-cli/conversations/1452f7ce-dfec-4186-9c1b-bb61a5fdd0e3.db",
+  "prompts": [
+    {
+      "ts": "2026-12-05T16:16:52.844Z",
+      "repo": "akre2e",
+      "slug": "akr-e2e-reset-agy",
+      "kind": "prompt",
+      "slot": "A",
+      "phase": "implement",
+      "visit": 0,
+      "session": "/home/ivan/.gemini/antigravity-cli/conversations/1452f7ce-dfec-4186-9c1b-bb61a5fdd0e3.db",
+      "outcome": "delivered"
+    }
+  ],
+  "state": {
+    "attempts": {
+      "A": 0,
+      "B": 0
+    },
+    "lost": {
+      "A": 0,
+      "B": 0
+    },
+    "slug": "akr-e2e-reset-agy",
+    "phase": "implement",
+    "created": "2026-12-05",
+    "repo": "akre2e",
+    "blocked-by": [],
+    "busy_since": {},
+    "busy_notified": {},
+    "blocked_notified": {},
+    "errored": {
+      "A": 0,
+      "B": 0
+    },
+    "done": [],
+    "fix_rounds": 0,
+    "verdict": {},
+    "tab": "akf1f6b5f7013fccb1c2a3bbb61309e9",
+    "worktree": "/tmp/claude-1000/sr/r/akr-e2e-reset-agy",
+    "env_names": [],
+    "env_generation": 0,
+    "pane": {},
+    "seat": {
+      "A": {
+        "session": "akr-e2e-engine",
+        "address": "t6"
+      }
+    },
+    "prompted": {
+      "A": {
+        "turn": 1,
+        "address": "t6"
+      }
+    },
+    "prompted_at": {},
+    "delivery_error": {},
+    "frozen": {},
+    "frozen_cited": []
+  },
+  "lost": []
+}

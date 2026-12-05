@@ -1,11 +1,10 @@
 slug: close-drops-evidence
-phase: implement
+phase: merged
 created: 2026-12-05
 repo: akrogon
 blocked-by: []
 sources: []
-busy_since:
-  A: 2026-12-05T14:56:36.896Z
+busy_since: {}
 busy_notified: {}
 blocked_notified: {}
 attempts:
@@ -14,24 +13,27 @@ attempts:
 lost:
   A: 0
   B: 0
+errored:
+  A: 0
+  B: 0
 done: []
 fix_rounds: 0
 verdict: {}
 tab: ak923173b1e1617cf68987e512a07b1b
-worktree: /home/ivan/.akrogon/worktrees/akrogon/close-drops-evidence
 env_names: []
-env_generation: 0
+env_generation: 1
 pane: {}
 seat:
   A:
     session: infra
-    address: t5cb
-prompted:
-  A:
-    turn: 1
-    address: t5cb
+    address: t5dj
+  B:
+    session: infra
+    address: t5dm
+prompted: {}
 prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-12-05T16:43:26.154Z
 frozen:
   tests/cli-help.test.ts: ec0ef65600aef019bff457b02f50097a2ddde59f
   tests/close-pack.test.ts: null

@@ -1,5 +1,5 @@
 slug: test-brake-e2e
-phase: implement
+phase: merged
 created: 2026-12-05
 repo: akrogon
 blocked-by:
@@ -7,8 +7,7 @@ blocked-by:
   - added-test-gate
 sources:
   - "Tamdoma/akrogon#187"
-busy_since:
-  A: 2026-12-05T16:01:03.243Z
+busy_since: {}
 busy_notified: {}
 blocked_notified: {}
 attempts:
@@ -24,7 +23,6 @@ done: []
 fix_rounds: 0
 verdict: {}
 tab: ak4f491eb9b4b8d561a4708266260fd6
-worktree: /home/ivan/.akrogon/worktrees/akrogon/test-brake-e2e
 env_names: []
 env_generation: 0
 pane: {}
@@ -32,11 +30,12 @@ seat:
   A:
     session: infra
     address: t5dd
-prompted:
-  A:
-    turn: 1
-    address: t5dd
+  B:
+    session: infra
+    address: t5df
+prompted: {}
 prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-12-05T16:17:53.739Z
 frozen: {}
 frozen_cited: []

@@ -1,0 +1,15 @@
+17:10:28
+run 9e747ce6-4bd5-48db-8ccd-f44a02801850
+capture brake: /home/ivan/Work/infra/akrogon/issues/open/solo-leaf-implement/test-brake-e2e/implementation/capture-brake-9e747ce6-4bd5-48db-8ccd-f44a02801850-out.log /home/ivan/Work/infra/akrogon/issues/open/solo-leaf-implement/test-brake-e2e/implementation/capture-brake-9e747ce6-4bd5-48db-8ccd-f44a02801850-err.log
+bun test v1.4.5 (a7733435c)
+
+tests/e2e/brake.e2e.ts:
+(pass) brake tier: the planner proves an inline leaf without adding a test file [50688.98ms]
+
+ 1 pass
+ 0 fail
+ 8 expect() calls
+Ran 1 test across 1 file. [50.71s]
+check brake: 0 /home/ivan/Work/infra/akrogon/issues/open/solo-leaf-implement/test-brake-e2e/implementation/check-brake-1796487079216-3735454.log
+exit 0
+17:11:19

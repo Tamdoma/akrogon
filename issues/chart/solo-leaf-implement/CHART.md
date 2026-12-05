@@ -38,7 +38,7 @@ none
 
 ## Pending steps
 
-- After every solo-leaf-implement leaf lands (implement-seat-restart, test-step, b-only-review, added-test-gate, test-brake-e2e): start an agy seat with model neon, effort high (`akrogon seat --slot c --harness agy --model neon --effort high`), and have it update every human and agent doc the merged change makes stale (docs/, AREA.md files, README, skill references). Owner: the chart door. Operator instruction 2026-12-05: "when this is merged, you need to tell agy neon high to update the documentation where it needs to be updated based on this." Done when: agy's doc diff is committed on main and `akrogon status` shows all five leaves merged.
+- After every solo-leaf-implement leaf lands (implement-seat-restart, test-step, b-only-review, added-test-gate, test-brake-e2e): start an agy seat with model neon, effort high (`akrogon seat --slot c --harness agy --model neon --effort high`), and have it update every human and agent doc the merged change makes stale (docs/, AREA.md files, README, skill references). Owner: the chart door. Operator instruction 2026-12-05: "when this is merged, you need to tell agy neon high to update the documentation where it needs to be updated based on this." Done when: agy's doc diff is committed on main and `akrogon status` shows all five leaves merged. Done 2026-12-05: all five merged at 61a934e7; agy neon high (t5dk) doc commit 7f63eb96 pushed to main.
 
 ## Mode record
 

@@ -1,12 +1,11 @@
 slug: bun-test-path-refusal
-phase: check.repair
+phase: merged
 created: 2026-12-01
 repo: akrogon
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#723"
-busy_since:
-  B: 2026-12-05T14:56:36.879Z
+busy_since: {}
 busy_notified: {}
 blocked_notified: {}
 attempts:
@@ -15,13 +14,15 @@ attempts:
 lost:
   A: 0
   B: 0
+errored:
+  A: 0
+  B: 0
 done: []
 fix_rounds: 0
 verdict: {}
 tab: akb982de8f31e06ee55b15db87d1e2bd
-worktree: /home/ivan/.akrogon/worktrees/akrogon/bun-test-path-refusal
 env_names: []
-env_generation: 0
+env_generation: 1
 pane: {}
 seat:
   A:
@@ -29,13 +30,21 @@ seat:
     address: t5c8
   B:
     session: infra
-    address: t5cx
+    address: t5dg
 prompted:
   B:
     turn: 1
-    address: t5cx
+    address: t5dg
 prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-12-05T16:30:26.364Z
+broadcast:
+  kind: issue
+  name: bun-test-paths
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/bun-test-paths
+  pushed: 7bef1ea8a5a634d639c5b6efa481c321696cbf85
+  sources:
+    - "Tamdoma/tamdoma-framework#723"
 frozen:
   tests/run-check.test.ts: 8c2c7860481b5b6c4b0430533e534ecc9b08c424
 frozen_cited: []

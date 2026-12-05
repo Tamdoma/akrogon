@@ -1,0 +1,35 @@
+slug: greet-shout
+phase: check.review
+created: 2026-12-05
+repo: akre2e
+blocked-by: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak31fac76eb58ac6974299f95122d78e
+worktree: /tmp/akr-brake/r/greet-shout
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: akr-e2e-engine
+    address: t1
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+frozen:
+  tests/e2e/greet.e2e.sh: fa0ffdf3ced049010ea4800684db029c49c26153
+frozen_cited: []
