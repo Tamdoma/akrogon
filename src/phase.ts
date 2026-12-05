@@ -722,9 +722,10 @@ async function ledgerCuts(
     const shown: Result = await run(['git', 'cat-file', 'blob', `${base}:${ledger}`], worktree);
     if (shown.code !== 0)
       throw new Error(`Cut ledger ${ledger} is not a file at the base ${base}: ${shown.stderr.trim()}`);
-    // Git resolves the path at both ends, so any spelling of the same file compares the same content.
-    const head: Result = await run(['git', 'cat-file', 'blob', `${to}:${ledger}`], worktree);
-    if (head.code !== 0 || head.stdout !== shown.stdout)
+    // Git resolves the path at both ends and compares object ids, so any spelling or byte change of the file counts.
+    const ids: Result = await run(['git', 'rev-parse', `${base}:${ledger}`, `${to}:${ledger}`], worktree);
+    const [baseId, headId]: string[] = ids.stdout.split('\n');
+    if (ids.code !== 0 || baseId !== headId)
       throw new Error(`Cut ledger ${ledger} is changed on the branch; cite a ledger already on the base`);
     const listed: Set<string> = new Set(
       shown.stdout
