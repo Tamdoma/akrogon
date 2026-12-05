@@ -1,0 +1,41 @@
+slug: b-only-review
+phase: merged
+created: 2026-12-05
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#187"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak9ce387cd75a726d287ce3d6f853a02
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5cz
+  B:
+    session: infra
+    address: t5d7
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-05T15:32:24.416Z
+frozen:
+  tests/b-error-restart.test.ts: f5761aa7137d0957c82e08d4b3cbca30cdbd25d3
+  tests/review-seats.test.ts: 4ceede763fc1096387c39c152dc6187e71d2d772
+frozen_cited: []

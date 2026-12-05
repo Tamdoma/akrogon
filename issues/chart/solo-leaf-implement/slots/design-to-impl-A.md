@@ -1,0 +1,11 @@
+# Design to implementation, slot A (written before reading B, C, D)
+
+- A1. Tests are the plan. The planner's real output is the criterion tests (needed, locked by Test-Change) plus the decisions the design leaves open. With Q7 and Q9 taken, plan.md shrinks to: gap-filling decisions with reasons (for B, Q8), step order with files, and the one red-run command. The criterion → test map is the test names themselves. Removes: most of the plan.md writes (C: 11% of plan cost, 15% of plan time) and the restated design. Guard: the tests and the gap list, which B now checks against the brief. Risk: a fresh A that needs a reason the tests do not show; the gap list carries those.
+- A2. akrogon does the mechanical git and phase work. C measured git plus `akrogon phase` at 14.6% of plan time and 12–13% of plan cost (143 turns over 30 leaves): commit the plan and tests, move the phase. A command that already owns the phase can commit the declared files and advance in one step, as merge already is command-owned. Model-neutral: it removes turns, not thinking. Risk: a commit of the wrong file set; guard: akrogon commits only the paths the phase declares, and refuses a dirty tree outside them.
+- A3. Put brief, design and the phase's skill section into the prompt itself. They are small (brief plus design 3.6–7.5k characters per case) and frozen at dispatch, so a copy cannot go stale inside the phase. Removes the opening read turns (C: reads 23.8% of plan time, though most of that is source code, which stays a read). Risk: prompt grows on large designs; guard: inline below a size cap, pointer above it.
+- A4. Not better: one session for plan and implement (warm). The trial measured it: about 12% cheaper, same speed, fewer clean passes (2 against 4). Quality ranks first.
+- A5. Not better: the chart door writing the tests at handoff. It moves the work to the most expensive seat and writes tests before the code they run against is current at dispatch.
+
+## Pick
+
+A1 with A2. A1 is the taken Q9 pushed to its end; A2 is the only cut that removes turns without touching what the model has to think about. Prove both in the Q10 rerun against run-3 fresh: plan minutes and cost, first-review Fixes, hidden tests.

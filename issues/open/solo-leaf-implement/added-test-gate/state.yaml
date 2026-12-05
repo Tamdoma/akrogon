@@ -1,0 +1,42 @@
+slug: added-test-gate
+phase: merged
+created: 2026-12-05
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#187"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak6f5b1456e188d78915807b520f9f69
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5d0
+  B:
+    session: infra
+    address: t5d6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-05T15:53:14.225Z
+frozen:
+  tests/batch-dispatch.test.ts: 61cadfef1ab3989329b1044c6976e902ef04c9da
+  tests/merge-attempts.test.ts: fb6f06e824fadf250279d6da1ce11814c2285f2e
+  tests/phase.test.ts: 325d17a1ea3ffcbad21cb63cc910d494c94eff0c
+frozen_cited: []

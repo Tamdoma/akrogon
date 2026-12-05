@@ -1,0 +1,6 @@
+# Design-to-Impl Rebuttal — Slot C
+
+- **W3 mischaracterization (line 14):** Run 3 `warm` is not W3. `warm` ran 27m of bloated `plan.synthesis` (violation edits + 2,400-word `plan.md`) and carried that polluted context into `implement` — yet was still 12% cheaper and faster in `implement` (4.0m vs 5.6m Pi; 0.6m vs 1.5m Claude). W3 (no `plan.synthesis`, clean test-first commit before coding) is untested, not refuted. Keep it as fallback behind W2/W1.
+- **W4 (akrogon commits + moves phase): Support, with a strict allowlist guard.** Cuts the 14.6% time / 12–13% cost spent on git/phase turns and eliminates `git stash` mistakes. Guard: stage only explicitly declared/matched paths, fail loud on untracked or out-of-scope edits (never `git add -A`), and preserve the `Test-Change:` gate on existing tests.
+- **W5 (inline brief, design, skill in prompt): Split verdict.** **Yes** to inlining frozen `brief.md` + `design.md` (~750 words total, immutable after handoff, saves cold post-`/new` read turns with zero staleness risk). **No** to pasting skill prose into prompts: keep skills static on disk/harness so multi-phase or warm-B sessions don't suffer prefix-cache churn or duplicate skill copies.
+- **Tag note (line 17):** C agrees the chart door should not write tests.

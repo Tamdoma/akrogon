@@ -1,0 +1,45 @@
+slug: close-drops-evidence
+phase: implement
+created: 2026-12-05
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since:
+  A: 2026-12-05T14:56:36.896Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak923173b1e1617cf68987e512a07b1b
+worktree: /home/ivan/.akrogon/worktrees/akrogon/close-drops-evidence
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5cb
+prompted:
+  A:
+    turn: 1
+    address: t5cb
+prompted_at: {}
+delivery_error: {}
+frozen:
+  tests/cli-help.test.ts: ec0ef65600aef019bff457b02f50097a2ddde59f
+  tests/close-pack.test.ts: null
+  tests/command-reference.test.ts: 5cd69ee6f3f67d8312902ff956db8603c3fc525a
+  tests/docs-links.test.ts: a8d72691c314bde75cd6eecb3a124e07a9ba8c70
+  tests/folder-pack.test.ts: null
+  tests/owner-completion.test.ts: ec9292d07239a4eeee9ea8abbfab2a42c42e5e0e
+  tests/run-check-echo-lock.test.ts: 4b080481a9578b81571019bb3c791fb23eaf0352
+  tests/status-json.test.ts: c87850b7ca1e5645ef1fb4e68d050b509eb2dbaf
+  tests/status.test.ts: e868f1b9b693e267a4b75fe9fbec082db5fb313d
+frozen_cited: []

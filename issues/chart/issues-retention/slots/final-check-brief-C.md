@@ -1,0 +1,7 @@
+# Brief: focused final-shape check, slot C
+
+You are slot C. A recorded its Semi-autopilot picks for five forks: /home/ivan/Work/infra/akrogon/issues/chart/issues-retention/forks/release-history.md, growth-stop.md, evidence-at-close.md, cut-rule.md, one-rewrite.md (all under /home/ivan/Work/infra/akrogon/issues/chart/issues-retention/forks/). Read only their `## Taken` sections. Check one thing: does any pick break a concrete reader, writer or contract in the code (cite file:line), or contradict another pick or a signpost in /home/ivan/Work/infra/akrogon/issues/chart/issues-retention/forks/signposts.md `## Taken`? Report only breaks with evidence and the smallest fix. Preferences already recorded as dissent are not breaks. At most one screen. Change no files outside your return.
+
+Reading rule: read process text by named section for the step you answer. Locate the section before reading it, batch independent reads in one call with output bounded to those sections, and read content you already hold at most once per session. A section you have not read, content changed since you read it, and content lost to compaction stay readable, and the full source is allowed when the source is the subject of the work. Name sections, never line ranges.
+
+Return: write to /home/ivan/Work/infra/akrogon/issues/chart/issues-retention/slots/final-check-C.md, then run `hc send t57w "done C: /home/ivan/Work/infra/akrogon/issues/chart/issues-retention/slots/final-check-C.md"`.

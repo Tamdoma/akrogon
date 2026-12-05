@@ -1,0 +1,47 @@
+slug: implement-seat-restart
+phase: check.fix
+created: 2026-12-05
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#187"
+busy_since:
+  A: 2026-12-05T15:54:57.367Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: aka4673fefb4e95f96e60d719f23aa1a
+worktree: /home/ivan/.akrogon/worktrees/akrogon/implement-seat-restart
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5d1
+  B:
+    session: infra
+    address: t5dc
+prompted:
+  A:
+    turn: 2
+    address: t5d1
+prompted_at: {}
+delivery_error: {}
+frozen:
+  tests/door-agent.ts: 414b1edf1a9bd46f1d45d0d08dd088738d5398c4
+  tests/e2e/seat-reset.e2e.ts: 24a293589d1f2c16b39c545ea95f63ac8ffd987b
+  tests/seat-reset.sh: 15871ab0130ff87f15020b5391acb31e971055a8
+  tests/seat-reset.test.ts: f742723256c258be67beef53e1655f35310d3503
+frozen_cited: []

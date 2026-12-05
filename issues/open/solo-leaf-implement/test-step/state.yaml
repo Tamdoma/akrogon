@@ -1,0 +1,40 @@
+slug: test-step
+phase: merged
+created: 2026-12-05
+repo: akrogon
+blocked-by:
+  - b-only-review
+sources:
+  - "Tamdoma/akrogon#187"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak3654c69f62571dc7035a4d690bd380
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5d9
+  B:
+    session: infra
+    address: t5db
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-05T15:54:06.987Z
+frozen: {}
+frozen_cited: []

@@ -1,7 +1,41 @@
 slug: bun-test-path-refusal
-phase: plan.synthesis
-created: '2026-12-01'
+phase: check.repair
+created: 2026-12-01
 repo: akrogon
 blocked-by: []
 sources:
-  - Tamdoma/tamdoma-framework#723
+  - "Tamdoma/tamdoma-framework#723"
+busy_since:
+  B: 2026-12-05T14:56:36.879Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb982de8f31e06ee55b15db87d1e2bd
+worktree: /home/ivan/.akrogon/worktrees/akrogon/bun-test-path-refusal
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5c8
+  B:
+    session: infra
+    address: t5cx
+prompted:
+  B:
+    turn: 1
+    address: t5cx
+prompted_at: {}
+delivery_error: {}
+frozen:
+  tests/run-check.test.ts: 8c2c7860481b5b6c4b0430533e534ecc9b08c424
+frozen_cited: []

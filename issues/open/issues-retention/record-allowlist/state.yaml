@@ -1,0 +1,39 @@
+slug: record-allowlist
+phase: implement
+created: 2026-12-05
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since:
+  A: 2026-12-05T15:00:07.084Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak6a754e1cf72612180ea7eb464efa7e
+worktree: /home/ivan/.akrogon/worktrees/akrogon/record-allowlist
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5c7
+prompted:
+  A:
+    turn: 1
+    address: t5c7
+prompted_at: {}
+delivery_error: {}
+frozen:
+  tests/close-pack.test.ts: 46537db8f9143756b4f93d1b1334a38914aca0d3
+  tests/init.test.ts: 628f0894248650d76d22ac9365138e2eb6858f6c
+  tests/record-allowlist.test.ts: 770dd424c172663898e0aa6517a91639c5e66bff
+frozen_cited: []

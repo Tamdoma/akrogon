@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants:
+- approved:
+    by: standing
+    date: '2026-11-23'
+    answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+  principal: slot A and slot B seats of leaf test-brake-e2e
+  account: logged-in harness accounts in ~/.akrogon/config.yaml harnesses (claude, codex, pi, agy)
+  credential:
+    name: harness logins
+    holder: machine
+  targets:
+  - kinds tier harness sessions in the akr-e2e-engine hc session
+  fixtures: []
+  operations:
+  - paid kinds tier runs of tests/e2e through akrogon run-check with AKROGON_SESSIONS
+  effects: paid model sessions on the logged-in accounts; local writes under the run's root, cleaned by the tier; folder-trust entries for the tier's throwaway paths in ~/.claude.json, ~/.codex/config.toml
+    and ~/.gemini/antigravity-cli/settings.json, written by answerTrust
+  bounds: none
+  stop_line: no other account or provider; no outside write beyond the throwaway-path trust entries named in effects
+retained: []
+proofs:
+- operation: real seat start and first task on claude, codex, pi and agy through the start verb (kinds tier)
+  command: akrogon run-check --name charting-kinds-2 --holder issues/chart/solo-leaf-implement/direct -- env AKROGON_SESSIONS=8 AKROGON_E2E=kinds AKROGON_E2E_ROOT=/tmp/claude-1000/k/r AKROGON_E2E_OUT=/tmp/claude-1000/k/o
+    bun test --timeout=900000 ./tests/e2e/kinds.e2e.ts
+  identity: logged-in harness accounts on this machine
+  target: akr-e2e-engine hc session
+  version: akrogon main 7b8e06f5
+  date: '2026-12-05'
+  result: all four kinds started and took their first task (34 expects passed); the case then failed on the agy transcript expectation, conversation_summaries.db expected, conversations/<id>.db returned
+  cleanup: the tier's own stopTier; no outside write
+  limits: does not show a restart; the existing case's agy transcript expectation is stale on main, so the new case must pass by its own name; seats there start with `akrogon seat --task`, the path test-brake-e2e
+    uses, not through `akrogon next`
+  record: issues/chart/solo-leaf-implement/forks/wipe.md (log direct/check-charting-kinds-2-1796458231680-1127523.log)

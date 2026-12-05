@@ -1,0 +1,88 @@
+{
+  "kind": "pi",
+  "path": "in place",
+  "planning": "t5",
+  "terminals": [
+    {
+      "address": "t5",
+      "state": "live",
+      "turn": 1,
+      "labels": {
+        "akrogon": "1",
+        "akrogon.leaf": "akr-e2e-reset-pi",
+        "akrogon.repo": "akre2e",
+        "akrogon.seat": "a",
+        "akrogon.transcript": "/home/ivan/.pi/agent/sessions/--tmp-claude-1000-sr-r-akr-e2e-reset-pi--/2026-12-05T16-01-11-226Z_01a246f0-1e3a-7090-a92b-e3fc3e7f326d.jsonl",
+        "herdr.space": "spakre2e",
+        "herdr.tab": "akfd5d70e04e06572a90181453c598e1",
+        "pi.session": "/home/ivan/.pi/agent/sessions/--tmp-claude-1000-sr-r-akr-e2e-reset-pi--/2026-12-05T16-01-11-226Z_01a246f0-1e3a-7090-a92b-e3fc3e7f326d.jsonl"
+      },
+      "status": {
+        "state": "working",
+        "app": "pi"
+      }
+    }
+  ],
+  "planned": "/home/ivan/.pi/agent/sessions/--tmp-claude-1000-sr-r-akr-e2e-reset-pi--/2026-12-05T16-01-05-939Z_21561bf7-206f-4a61-b314-190e1558a5cf.jsonl",
+  "implemented": "/home/ivan/.pi/agent/sessions/--tmp-claude-1000-sr-r-akr-e2e-reset-pi--/2026-12-05T16-01-11-226Z_01a246f0-1e3a-7090-a92b-e3fc3e7f326d.jsonl",
+  "prompts": [
+    {
+      "ts": "2026-12-05T16:01:12.615Z",
+      "repo": "akre2e",
+      "slug": "akr-e2e-reset-pi",
+      "kind": "prompt",
+      "slot": "A",
+      "phase": "implement",
+      "visit": 0,
+      "session": "/home/ivan/.pi/agent/sessions/--tmp-claude-1000-sr-r-akr-e2e-reset-pi--/2026-12-05T16-01-11-226Z_01a246f0-1e3a-7090-a92b-e3fc3e7f326d.jsonl",
+      "outcome": "delivered"
+    }
+  ],
+  "state": {
+    "attempts": {
+      "A": 0,
+      "B": 0
+    },
+    "lost": {
+      "A": 0,
+      "B": 0
+    },
+    "slug": "akr-e2e-reset-pi",
+    "phase": "implement",
+    "created": "2026-12-05",
+    "repo": "akre2e",
+    "blocked-by": [],
+    "busy_since": {},
+    "busy_notified": {},
+    "blocked_notified": {},
+    "errored": {
+      "A": 0,
+      "B": 0
+    },
+    "done": [],
+    "fix_rounds": 0,
+    "verdict": {},
+    "tab": "akfd5d70e04e06572a90181453c598e1",
+    "worktree": "/tmp/claude-1000/sr/r/akr-e2e-reset-pi",
+    "env_names": [],
+    "env_generation": 0,
+    "pane": {},
+    "seat": {
+      "A": {
+        "session": "akr-e2e-engine",
+        "address": "t5"
+      }
+    },
+    "prompted": {
+      "A": {
+        "turn": 1,
+        "address": "t5"
+      }
+    },
+    "prompted_at": {},
+    "delivery_error": {},
+    "frozen": {},
+    "frozen_cited": []
+  },
+  "lost": []
+}

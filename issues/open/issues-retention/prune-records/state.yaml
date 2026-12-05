@@ -1,0 +1,6 @@
+slug: prune-records
+phase: plan.synthesis
+created: '2026-12-05'
+repo: akrogon
+blocked-by: [record-allowlist]
+sources: []

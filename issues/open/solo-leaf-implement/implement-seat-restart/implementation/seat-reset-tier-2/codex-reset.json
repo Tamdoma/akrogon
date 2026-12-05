@@ -1,0 +1,83 @@
+{
+  "kind": "codex",
+  "path": "same-pane start",
+  "planning": "t3",
+  "terminals": [
+    {
+      "address": "t4",
+      "state": "live",
+      "turn": 0,
+      "labels": {
+        "akrogon": "1",
+        "akrogon.leaf": "akr-e2e-reset-codex",
+        "akrogon.repo": "akre2e",
+        "akrogon.seat": "a",
+        "akrogon.transcript": "/home/ivan/.codex/sessions/2026/12/05/rollout-2026-12-05T16-35-45-01a246d8-d72a-7c02-a5ec-9286a2a1da20.jsonl",
+        "herdr.space": "spakre2e",
+        "herdr.tab": "ak09823a64587546067b78e19d217662"
+      },
+      "status": {
+        "state": "working",
+        "app": "codex"
+      }
+    }
+  ],
+  "planned": "/home/ivan/.codex/sessions/2026/12/05/rollout-2026-12-05T16-35-38-01a246d8-ba9d-7a51-92f3-88743582c486.jsonl",
+  "implemented": "/home/ivan/.codex/sessions/2026/12/05/rollout-2026-12-05T16-35-45-01a246d8-d72a-7c02-a5ec-9286a2a1da20.jsonl",
+  "prompts": [
+    {
+      "ts": "2026-12-05T15:35:45.850Z",
+      "repo": "akre2e",
+      "slug": "akr-e2e-reset-codex",
+      "kind": "prompt",
+      "slot": "A",
+      "phase": "implement",
+      "visit": 0,
+      "session": "/home/ivan/.codex/sessions/2026/12/05/rollout-2026-12-05T16-35-45-01a246d8-d72a-7c02-a5ec-9286a2a1da20.jsonl",
+      "outcome": "delivered"
+    }
+  ],
+  "state": {
+    "attempts": {
+      "A": 0,
+      "B": 0
+    },
+    "lost": {
+      "A": 0,
+      "B": 0
+    },
+    "slug": "akr-e2e-reset-codex",
+    "phase": "implement",
+    "created": "2026-12-05",
+    "repo": "akre2e",
+    "blocked-by": [],
+    "busy_since": {},
+    "busy_notified": {},
+    "blocked_notified": {},
+    "done": [],
+    "fix_rounds": 0,
+    "verdict": {},
+    "tab": "ak09823a64587546067b78e19d217662",
+    "worktree": "/tmp/claude-1000/sr/r/akr-e2e-reset-codex",
+    "env_names": [],
+    "env_generation": 0,
+    "pane": {},
+    "seat": {
+      "A": {
+        "session": "akr-e2e-engine",
+        "address": "t4"
+      }
+    },
+    "prompted": {
+      "A": {
+        "turn": 0,
+        "address": "t4"
+      }
+    },
+    "prompted_at": {},
+    "delivery_error": {},
+    "frozen": {},
+    "frozen_cited": []
+  },
+  "lost": []
+}

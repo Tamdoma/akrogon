@@ -1,0 +1,16 @@
+# Test step fit, slot A (written before reading B, C, D)
+
+- A1. The proof order fits the test step per criterion, and Q7's two red rules map onto it without conflict:
+  1. Recorded run: the criterion's red-before is captured at plan in the one red command; green-after is captured at implement; no lasting test. Default for a fixed bug and one-off conditions (#187 "A fixed bug gets no new test file by default").
+  2. A kept end-to-end test already catches the failure: add nothing, name it in plan.md. It passes at plan, so it is never-red under Q7 and implement proves it by one deliberate break of the real code.
+  3. A step added to a kept end-to-end test: in the red command, with the `Test-Change` trailer the trailer rule already requires for an added case.
+  4. A new test file, last, only for an objective check, with a run showing the kept tests stay green under the break it catches.
+  plan.md (Q11) gains one line per criterion naming which of the four it took and why, the planner's decision under #187 ("The planner keeps the decision whether a result gets a permanent test"). That is the only plan.md growth.
+- A2. Text that contradicts the lock today:
+  - plan-issue/SKILL.md:55 "writes a test for each done-criterion no existing test or `checks` command already proves ... at the smallest real boundary": a test per criterion by default, and smallest boundary over end-to-end.
+  - implement-issue/SKILL.md:56 and chart-issues/assets/standing-design.md:8 "or as the red-first reproduction of a proven bug": a new test per bug.
+  - check-issue/SKILL.md:53 "a missing or bad test blocks only when a done-criterion has no test that would catch its failure": a recorded run must count as the proof, or B blocks every leaf that follows #187.
+  - akrogon code: the `Test-Change` trailer gate covers changed files only (src/test-files.ts path rule, src/phase.ts trailer check); #187 makes an added test file need a cited reason too, and lets one line cite a cut-ledger glob. That is code, not text.
+- A3. `Done when:` brake test: a sample leaf run through the lifecycle with the planner reusing a kept test instead of adding a file, deterministic part checked by code. It needs a driver that dispatches through akrogon and hc and a check over the leaf's diff (no added test file, plan.md names a reused test). This chart's trial harness (driver plus scoring) is the shape, but ad hoc; the leaf builds it inside akrogon's tests with the recorded-model-output rule for the model part.
+- A4. Leaf split by dependency: (a) skill text for the test step (plan-issue, implement-issue, check-issue, standing-design) carries Q7, Q11 and #187 together, since #187's planner rule is written into the test-step paragraph that Q11 rewrites; (b) akrogon code for the added-file trailer and ledger glob, independent of (a); (c) the brake end-to-end test, blocked by (a) and (b) because it proves both.
+- A5. Pitfalls: a recorded run as proof leaves no regression guard, so a later change can break the behavior silently; the guard #187 names is the kept end-to-end test plus the recorded run, and B must check a recorded run is real (log path, red then green). A planner that always picks "existing test catches it" without proof is the stacking problem inverted; the Q7 deliberate break at implement is that proof.

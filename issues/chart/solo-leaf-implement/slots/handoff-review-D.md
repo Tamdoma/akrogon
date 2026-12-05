@@ -1,0 +1,11 @@
+F1. **Missing binding decisions.** `added-test-gate/design.md:5–13`, `test-brake-e2e/design.md:5–13`, and `test-step/design.md:19–27` contain an empty #187 lock and a fragment from Q15’s “Carries,” not its decision. Copy the whole seed Taken section, including its nested heading, and Q15’s actual Taken section including both corrections. Shapes requires the seed decision verbatim (shapes.md:311).
+
+F2. **Fixture criterion changes an existing protection.** `added-test-gate/brief.md:14` exempts re-recordings “as today.” Today an edited golden or snapshot needs a citation, and adding one after planning can trip the frozen guard (`src/test-files.ts:5–14,19–25`; `src/phase.ts:646–655,698–704`). Exempt additions from the **new** filename gate only. Keep existing edit and frozen checks.
+
+F3. **Ledger approval has no owner.** `added-test-gate/brief.md:15` and `design.md:39` make an existing file listing a deletion sufficient. A leaf could write its own ledger and excuse the deletion. Require evidence that the cited ledger/version was approved independently of the deletion; reject a newly authored or altered, unapproved entry.
+
+F4. **Delegated instructions contradict #187.** `test-step/brief.md:5,17` promises the proof order in every mode but leaves worker text unchanged; `skills/implement-issue/brief-template.md:13` says planned tests live in the diff, excluding unchanged kept tests. Give that non-trailer sentence to test-step; preserve delegation mechanics, not the old proof obligation.
+
+F5. **The brake criterion prescribes the planner’s answer.** `test-brake-e2e/brief.md:13` requires a particular added step and names script assertions; `design.md:37` also permits skipping the required review. Require real review of the sample through review, accepting reuse by sufficient record, unchanged test or justified step. Move mechanical checks to design. State the paid run’s repair boundary and final-proof trigger in the brief (shapes.md:427–429).
+
+F6. **The two paid proofs can collide.** `implement-seat-restart/brief.md:22` serializes its four harnesses, but `test-brake-e2e/brief.md:13` uses that same engine concurrently if restart is still running. `tests/e2e/tier.ts:127–131` refuses an occupied session. Reserve nonoverlapping engine run windows across both leaves; no implementation dependency is needed.

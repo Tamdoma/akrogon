@@ -1,0 +1,83 @@
+{
+  "kind": "claude",
+  "path": "in place",
+  "planning": "t2",
+  "terminals": [
+    {
+      "address": "t2",
+      "state": "live",
+      "turn": 1,
+      "labels": {
+        "akrogon": "1",
+        "akrogon.leaf": "akr-e2e-reset-claude",
+        "akrogon.repo": "akre2e",
+        "akrogon.seat": "a",
+        "akrogon.transcript": "/home/ivan/.claude/projects/-tmp-claude-1000-sr-r-akr-e2e-reset-claude/8a75d652-97bd-4f16-9643-0962fce0f03d.jsonl",
+        "herdr.space": "spakre2e",
+        "herdr.tab": "ak74c21f048c4bf420ab0b4ac00c0b5f"
+      },
+      "status": {
+        "state": "working",
+        "app": "claude-code"
+      }
+    }
+  ],
+  "planned": "/home/ivan/.claude/projects/-tmp-claude-1000-sr-r-akr-e2e-reset-claude/8a75d652-97bd-4f16-9643-0962fce0f03d.jsonl",
+  "implemented": "/home/ivan/.claude/projects/-tmp-claude-1000-sr-r-akr-e2e-reset-claude/8a75d652-97bd-4f16-9643-0962fce0f03d.jsonl",
+  "prompts": [
+    {
+      "ts": "2026-12-05T15:24:51.477Z",
+      "repo": "akre2e",
+      "slug": "akr-e2e-reset-claude",
+      "kind": "prompt",
+      "slot": "A",
+      "phase": "implement",
+      "visit": 0,
+      "session": "/home/ivan/.claude/projects/-tmp-claude-1000-sr-r-akr-e2e-reset-claude/8a75d652-97bd-4f16-9643-0962fce0f03d.jsonl",
+      "outcome": "delivered"
+    }
+  ],
+  "state": {
+    "attempts": {
+      "A": 0,
+      "B": 0
+    },
+    "lost": {
+      "A": 0,
+      "B": 0
+    },
+    "slug": "akr-e2e-reset-claude",
+    "phase": "implement",
+    "created": "2026-12-05",
+    "repo": "akre2e",
+    "blocked-by": [],
+    "busy_since": {},
+    "busy_notified": {},
+    "blocked_notified": {},
+    "done": [],
+    "fix_rounds": 0,
+    "verdict": {},
+    "tab": "ak74c21f048c4bf420ab0b4ac00c0b5f",
+    "worktree": "/tmp/claude-1000/sr/r/akr-e2e-reset-claude",
+    "env_names": [],
+    "env_generation": 0,
+    "pane": {},
+    "seat": {
+      "A": {
+        "session": "akr-e2e-engine",
+        "address": "t2"
+      }
+    },
+    "prompted": {
+      "A": {
+        "turn": 1,
+        "address": "t2"
+      }
+    },
+    "prompted_at": {},
+    "delivery_error": {},
+    "frozen": {},
+    "frozen_cited": []
+  },
+  "lost": []
+}
