@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Stand-in chart door A for the reset helper tests (criterion 3). Started in an hc terminal as
-// `door-agent.ts <claude|codex|pi|agy> <switch|noswitch> <out> [--session-id <id>] <first task>`, with HOME
+// `door-agent.ts <claude|codex|pi|agy> <switch|noswitch> <out> [--session-id <id>] [<first task>]`, with HOME
 // and TMPDIR pointing into the fixture. It reports OSC 7501 status, keeps its transcript where the
 // resolver looks for that kind, and changes transcript on the reset line as each harness did in P3:
 //   claude  keeps ~/.claude/sessions/<pid>.json naming its conversation and writes
@@ -9,7 +9,8 @@
 //   codex   holds ~/.codex/sessions/<date>/rollout-<ts>-<id>.jsonl open from its first prompt; after /new
 //           a second rollout opens only at the next prompt, the first stays open
 //   pi      holds nothing open; --session-id names ~/.pi/agent/sessions/--<cwd>--/<ts>_<id>.jsonl; after
-//           /new the next turn writes a new <ts>_<newid>.jsonl in the same folder
+//           /new it prints `✓ New session started` and the next turn writes a new <ts>_<newid>.jsonl in the
+//           same folder
 //   agy     writes steps (14 user input, 15 reply) into ~/.gemini/antigravity-cli/conversations/<id>.db
 //           (WAL) from its first prompt and locks presence/<id>.lock; /clear runs no turn, opens the new
 //           id's database and lock at once and keeps the earlier database open
@@ -33,7 +34,8 @@ const [kind, mode, out] = z
   .tuple([z.enum(['claude', 'codex', 'pi', 'agy']), z.enum(['switch', 'noswitch']), z.string()])
   .parse(args.slice(0, 3));
 const flag: number = args.indexOf('--session-id');
-const first: string = z.string().parse(args.at(-1));
+// With no first task (agy's seat start sends it later) the agent starts idle and waits for input.
+const first: string | null = args.length > (flag === -1 ? 3 : flag + 2) ? z.string().parse(args.at(-1)) : null;
 const home: string = z.string().parse(process.env.HOME);
 const cwd: string = process.cwd().replace(/[/.]/g, '-');
 const terminal: string = z.string().parse(process.env.HC_TERMINAL_ID);
@@ -213,6 +215,7 @@ function take(input: string): void {
       if (kind === 'claude') return clearTurn();
       if (mode === 'switch' && kind === 'agy') transcript = open(randomUUID());
       else if (mode === 'switch') pendingSwitch = true;
+      if (mode === 'switch' && kind === 'pi') process.stdout.write('✓ New session started\n');
     });
     return;
   }
@@ -220,5 +223,5 @@ function take(input: string): void {
 }
 
 status('idle');
-take(first);
+if (first !== null) take(first);
 for await (const line of console) take(line.trim());
