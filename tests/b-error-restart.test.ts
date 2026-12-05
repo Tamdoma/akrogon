@@ -14,8 +14,9 @@ stopCoresAfterFile();
 
 const BLOCK: string = 'cyber filter refused this turn';
 
-// Each B turn whose phase has no marker yet reports hc `error` and holds there while the hold file
-// stands, as a provider block refusing every turn does. `every` errors every B turn; otherwise only
+// Each B turn whose phase has no marker yet prints the block on screen, reports hc `error` (hc 0.1.23
+// keeps no kind or msg for it) and holds there while the hold file stands, as a provider block
+// refusing every turn does. `every` errors every B turn; otherwise only
 // the first B turn of each phase errors and later ones run through. A's turns always run through.
 function errorB(f: HcFixture, every: boolean): () => void {
   const hold: string = resolve(f.core.standin, 'hold');
@@ -26,7 +27,7 @@ function errorB(f: HcFixture, every: boolean): () => void {
     `#!/bin/sh
 case "$2" in *slot=B*) ;; *) exit 0 ;; esac
 m="${f.core.standin}/errored-$(printf '%s' "$2" | sed 's/.*phase=\\([^ ]*\\).*/\\1/')"
-${mark}printf '\\033]7501;state=error:msg=${BLOCK}\\007'
+${mark}printf '%s\\n\\033]7501;state=error\\007' '${BLOCK}'
 while [ -e '${hold}' ]; do sleep 0.05; done
 `,
   );
@@ -100,8 +101,8 @@ test('the error restart is counted per phase visit: an error in check.repair aft
     const moved = await cli(f, ['phase', slug, 'check.repair', '--slot', 'B', '--verdict', 'fix'], f.root, f.env);
     expect(moved.code).toBe(0);
     expect(readState(path).phase).toBe('check.repair');
-    // The repair prompt goes to the standing B, whose first repair turn errors.
-    expect((await cli(f, ['next', slug], f.root, f.env)).code).toBe(0);
+    // The move dispatches its own leaf once, so the repair prompt goes to the standing B, whose
+    // first repair turn errors.
     expect(await erroredB(f, path)).toBe(reviewSecond);
     expect((await cli(f, ['next', slug], f.root, f.env)).code).toBe(0);
     const repaired: State = readState(path);
