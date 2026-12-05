@@ -104,7 +104,7 @@ Phase moves protect tests. A file counts as a test file by the path rule in [src
 
 Two checks run on each phase move from a leaf worktree, and again on the merge attempt. A recovery from `failed` back into work skips them, because the seat's next move runs them on the same diff. A recovery straight into `check.review` or `merge` still runs them.
 
-1. Old test files. A test file that existed on the base and was changed or deleted on the branch is refused.
+1. Changed, deleted and added test files. A test file that existed on the base and was changed or deleted on the branch is refused. So is a test file the branch adds, except under a `fixture`, `fixtures`, `__fixtures__`, `__snapshots__`, `testdata`, `golden` or `goldens` folder or with a `.snap` name (`namedTestFile`). A moved test file needs one trailer, naming its old path.
 2. Drift from the plan. At the `plan.synthesis` to `implement` move, akrogon records every path changed on the branch and its content. Later, a recorded path that changed or vanished is refused, and so is a new test file that is not in the record.
 
 A refused path passes when a commit carries this trailer in its final trailer block:
@@ -113,11 +113,19 @@ A refused path passes when a commit carries this trailer in its final trailer bl
 Test-Change: <path> <source and reason>
 ```
 
-For an old test file, any commit on the branch may carry it. For drift, the trailer must sit in the last commit that touches the path or a later one. When no branch commit touches the path, a commit with no file changes made after the record must carry it. Such a commit works in every case:
+For check 1, any commit on the branch may carry it. For drift, the trailer must sit in the last commit that touches the path or a later one. When no branch commit touches the path, a commit with no file changes made after the record must carry it. Such a commit works in every case:
 
 ```sh
 git commit --allow-empty -m "<message>" -m "Test-Change: <path> <source and reason>"
 ```
+
+An approved cut ledger excuses deletions in one line:
+
+```text
+Test-Change: <glob> ledger:<ledger path> <reason>
+```
+
+It excuses each deleted test file the glob matches and the ledger lists, a ledger line listing the path it starts with. It never excuses an added or changed file. The ledger must exist at the branch's merge base and the branch must not add or change it, or the move is refused with `Cut ledger <path> ...`.
 
 The refusal starts with `Changed test files need a citation:` and lists one ready `Test-Change:` line per missing path. Source: `requireTestChangeCitations` and `requireFrozenCitations` in [src/phase.ts](../../src/phase.ts).
 

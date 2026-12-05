@@ -47,7 +47,7 @@ import { appendTiming, currentVisit } from './timing';
 import { appendAttempt, readPressure, type PressureSnapshot } from './attempts';
 import { mergeQueue } from './turn';
 import { closeSources } from './pull';
-import { testFile } from './test-files';
+import { namedTestFile, testFile } from './test-files';
 import { registeredWorktrees } from './reconcile';
 import { trackingRef } from './preflight';
 import { retiredLessonsPresent } from './lessons';
@@ -600,8 +600,16 @@ function trailerValues(values: string): string[] {
     .filter((value) => /^\S+\s+\S/.test(value));
 }
 
+function ledgerCitation(value: string): boolean {
+  return value.split(/\s+/)[1].startsWith('ledger:');
+}
+
 function trailerCitedPaths(values: string): Set<string> {
-  return new Set(trailerValues(values).map((value) => value.split(/\s/, 1)[0]));
+  return new Set(
+    trailerValues(values)
+      .filter((value) => !ledgerCitation(value))
+      .map((value) => value.split(/\s/, 1)[0]),
+  );
 }
 
 async function citedPaths(worktree: string, range: string): Promise<Set<string>> {
@@ -651,15 +659,77 @@ export async function requireTestChangeCitations(
   from: string = target(repo),
   to: string = 'HEAD',
 ): Promise<void> {
-  const changed: string[] = (await changedPaths(worktree, from, to))
-    .filter(([status]) => status === 'M' || status === 'D' || status === 'T')
+  const statuses: [string, string][] = await changedPaths(worktree, from, to);
+  const moved: Set<string> = await renameTargets(worktree, from, to);
+  const log: string = await command(
+    ['git', 'log', '--format=%(trailers:key=Test-Change,valueonly,unfold)', `${from}..${to}`],
+    worktree,
+  );
+  const cut: Set<string> = await ledgerCuts(worktree, from, to, statuses, trailerValues(log));
+  const cited: Set<string> = trailerCitedPaths(log);
+  const missing: string[] = statuses
+    .filter(([status, path]) =>
+      status === 'A'
+        ? namedTestFile(path) && !moved.has(path)
+        : (status === 'M' || status === 'T' || (status === 'D' && !cut.has(path))) && testFile(path),
+    )
     .map(([, path]) => path)
-    .filter((path) => testFile(path));
-  if (changed.length === 0) return;
-  const cited: Set<string> = await citedPaths(worktree, `${from}..${to}`);
-  const missing: string[] = changed.filter((path) => !cited.has(path));
+    .filter((path) => !cited.has(path));
   if (missing.length === 0) return;
   throw new Error(citationRefusal(missing));
+}
+
+// A rename's added path is excused when its source is a test file: the deletion's trailer covers the move.
+async function renameTargets(worktree: string, from: string, to: string): Promise<Set<string>> {
+  const status: string = await command(
+    ['git', 'diff', '--find-renames', '--diff-filter=R', '--name-status', `${from}...${to}`],
+    worktree,
+  );
+  return new Set(
+    status
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((line) => line.split('\t'))
+      .filter(([, source]) => testFile(source))
+      .map(([, , destination]) => destination),
+  );
+}
+
+// `<glob> ledger:<path> <reason>` excuses deleted files the glob matches and the ledger lists,
+// the ledger being on the merge base and untouched by the range; each ledger line names a path as its first token.
+async function ledgerCuts(
+  worktree: string,
+  from: string,
+  to: string,
+  statuses: [string, string][],
+  values: string[],
+): Promise<Set<string>> {
+  const lines: [string, string][] = values
+    .filter((value) => ledgerCitation(value))
+    .map((value): [string, string] => {
+      const [glob, ledger]: string[] = value.split(/\s+/);
+      return [glob, ledger.slice('ledger:'.length)];
+    });
+  if (lines.length === 0) return new Set();
+  const base: string = await command(['git', 'merge-base', from, to], worktree);
+  const touched: Set<string> = new Set(statuses.map(([, path]) => path));
+  const cut: Set<string> = new Set();
+  for (const [glob, ledger] of lines) {
+    if (touched.has(ledger))
+      throw new Error(`Cut ledger ${ledger} is added or changed on the branch; cite a ledger already on the base`);
+    const shown: Result = await run(['git', 'show', `${base}:${ledger}`], worktree);
+    if (shown.code !== 0)
+      throw new Error(`Cut ledger ${ledger} is missing at the base ${base}: ${shown.stderr.trim()}`);
+    const listed: Set<string> = new Set(
+      shown.stdout
+        .split('\n')
+        .map((line) => line.trim().split(/\s+/)[0])
+        .filter((path) => path !== ''),
+    );
+    const matcher: Bun.Glob = new Bun.Glob(glob);
+    for (const [status, path] of statuses) if (status === 'D' && listed.has(path) && matcher.match(path)) cut.add(path);
+  }
+  return cut;
 }
 
 function citationRefusal(missing: string[]): string {

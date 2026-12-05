@@ -109,7 +109,7 @@ Akrogon starts slot A with [plan-issue](../../skills/plan-issue/SKILL.md). Worki
 2. Writes red-first criterion tests in the `csv-export` worktree for any done-criterion not already covered by existing tests or `checks`, runs each through `akrogon run-check` to confirm it fails before product code exists, records the failing output in `plan.md`, and commits those tests on branch `csv-export`.
 3. Moves the leaf to `implement` with `akrogon phase csv-export implement --slot A`.
 
-At the `plan.synthesis` to `implement` transition, Akrogon snapshots every file changed on the branch into `state.yaml`'s `frozen` map. After that point, editing an existing test file, altering a planned test file, or adding a new test file requires a `Test-Change: <path> <source and reason>` commit trailer, so tests cannot be quietly weakened during building.
+At the `plan.synthesis` to `implement` transition, Akrogon snapshots every file changed on the branch into `state.yaml`'s `frozen` map. After that point, editing an existing test file, altering a planned test file, or adding a new test file requires a `Test-Change: <path> <source and reason>` commit trailer, so tests cannot be quietly weakened during building. Every move, planning included, also needs that trailer for an added test file, so a new test file always carries a reason.
 
 ### Building (`implement`)
 
