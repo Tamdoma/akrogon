@@ -314,6 +314,55 @@ test('cohort gate: pass applies membership, 600-line exit, stall and failure acc
   }
 });
 
+// Criterion 3 (attempt-cause): a ledger mixing rows written before the cause
+// change — no cause, one of them without start — with new rows parses, and the
+// cohort report prints the verdict and members the pre-change counting rules
+// produce: the red rows count as ejections regardless of cause, so three of
+// them fail the gate.
+test('cohort gate: a mixed old-and-new attempt ledger parses and counts ejections as before', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const log: Row[] = [];
+    const timings: Row[] = [];
+    const slugs: string[] = Array.from({ length: 20 }, (_, index) => `l${String(index + 1).padStart(2, '0')}`);
+    for (const [index, slug] of slugs.entries()) {
+      const part = member(f, slug, at(index + 1), 30);
+      log.push(...part.log);
+      timings.push(...part.timings);
+    }
+    const row = (slug: string, over: Row): Row => ({
+      attempt: `att-${slug}`,
+      repo: f.repo,
+      holder: slug,
+      built_on: 'a'.repeat(40),
+      outcome: 'red',
+      start: at(5),
+      end: at(40),
+      ...over,
+    });
+    cohortFixture(f, log, timings, [
+      // Written before the change: no cause; the second also has no start.
+      row('l01', {}),
+      row('l02', { start: undefined }),
+      // Written after: the verify shape carries run and base_run, push_refused has neither.
+      row('l03', { cause: 'verify_red', run: 'run-1', base_run: 'run-0', base_verdict: 'run-0' }),
+      row('l04', { cause: 'push_refused' }),
+    ]);
+    const result = await timing(f, ['--cohort', '--since', SINCE]);
+    expect(result.code).toBe(0);
+    const lines: string[] = result.stdout.split('\n');
+    // Red rows of cohort members exceed the ejection limit only when old and new
+    // rows count alike: causeless rows read exactly as before.
+    expect(lines[0]).toBe('fail');
+    const members: string[] = lines.slice(1);
+    expect(members).toHaveLength(20);
+    expect(members[0]).toBe('l01 F 30m');
+    expect(members[19]).toBe('l20 F 30m');
+  } finally {
+    f.clean();
+  }
+});
+
 test('cohort gate: fail when fewer than 18 members merge', async () => {
   const f: Fixture = await fixture();
   try {

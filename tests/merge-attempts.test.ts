@@ -403,6 +403,10 @@ test.serial('an unlanded candidate discards to exactly one red attempt line', as
     expect(lines[0].outcome).toBe('red');
     expect(lines[0].holder).toBe('hold');
     expect(lines[0].attempt).toBe(record.attempt);
+    // A dead land run reconciled with nothing landed is land_lost, distinct
+    // from pre-change rows that carry no cause at all.
+    expect(lines[0].cause).toBe('land_lost');
+    expect(lines[0].run).toBeUndefined();
   } finally {
     f.clean();
   }

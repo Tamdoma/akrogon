@@ -65,13 +65,24 @@ function holdTurns(f: GreenFixture, skill: string): () => void {
     Bun.spawnSync(['sh', '-c', `echo go > ${gate}`]);
   };
 }
-function attemptRows(f: Fixture): { outcome: string; attempt: string }[] {
+function attemptRows(f: Fixture): { outcome: string; attempt: string; cause?: string; run?: string; base_run?: string; base_verdict?: string }[] {
   const file: string = resolve(f.root, 'issues/merge-attempts.jsonl');
   return existsSync(file)
     ? readFileSync(file, 'utf8')
         .trim()
         .split('\n')
-        .map((line) => z.object({ outcome: z.string(), attempt: z.string() }).parse(JSON.parse(line)))
+        .map((line) =>
+          z
+            .object({
+              outcome: z.string(),
+              attempt: z.string(),
+              cause: z.string().optional(),
+              run: z.string().optional(),
+              base_run: z.string().optional(),
+              base_verdict: z.string().optional(),
+            })
+            .parse(JSON.parse(line)),
+        )
     : [];
 }
 function verifyRuns(f: Fixture): {
@@ -80,6 +91,7 @@ function verifyRuns(f: Fixture): {
   tree: string;
   compares?: string;
   scope: string;
+  end?: string;
   commands: { exit: number; failures?: string[] }[];
 }[] {
   const file: string = resolve(f.root, 'issues/verify-runs.jsonl');
@@ -161,6 +173,17 @@ test('a red land run exits to check.repair and the next holder launches in the s
     await commitIn(bb, 'bb-file', 'bb\n');
     toMerge(aa, '2026-10-19T00:00:00.000Z');
     toMerge(bb, '2026-10-20T00:00:00.000Z');
+    // An older red merge pass on the same tree: a second pass exists when the
+    // land runs its own, so the row's run is proven against the wrong pass.
+    const worktreeAa: string = z.string().parse(readState(aa).worktree);
+    const seeded = seedRun(f, {
+      sha: await command(['git', 'rev-parse', 'HEAD'], worktreeAa),
+      tree: await command(['git', 'rev-parse', 'HEAD^{tree}'], worktreeAa),
+      leaf: 'aa',
+      scope: 'merge',
+      commands: [{ name: 'bad', command: 'false', exit: 1, log: resolve(f.home, 'seeded-red.log'), failures: ['x'] }],
+    });
+    writeFileSync(resolve(f.home, 'seeded-red.log'), '(fail) x\n');
     const before: string = await remoteTip(f);
     const { attempt, top } = await claimed(f, aa);
     expect((await land(f, 'aa', attempt)).code).toBe(0);
@@ -171,7 +194,12 @@ test('a red land run exits to check.repair and the next holder launches in the s
     expect(state.merge_exit).toMatchObject({ reason: 'red', top });
     const red: string = z.string().parse(state.merge_exit?.run);
     expect(verifyRuns(f).find((run) => run.run === red)?.commands[0].exit).toBe(1);
-    expect(attemptRows(f).map((row) => row.outcome)).toEqual(['red']);
+    // Two passes on one tree: the seeded older red and the land pass. The row
+    // names verify_red with the pass that ran in this attempt, never the other one.
+    const rows = attemptRows(f);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ outcome: 'red', cause: 'verify_red', run: red });
+    expect(rows[0].run).not.toBe(seeded.run);
     expect(prompts(f, 'merge-issue')).toEqual([]);
     // The land run's wake claimed bb's turn and launched its land unit.
     expect(landLaunches(f).filter((line) => line.includes('land bb --attempt'))).toHaveLength(1);
@@ -285,7 +313,10 @@ test('a gate refusal exits to check.repair with the refusal and starts the next 
     expect(state.merge_exit?.reason).toBe('gate');
     expect(state.merge_exit?.refusal).toContain('tests/x.test.ts');
     expect(state.merge_exit?.top).toBe(top);
-    expect(attemptRows(f).map((row) => row.outcome)).toEqual(['red']);
+    const gateRows = attemptRows(f);
+    expect(gateRows).toHaveLength(1);
+    expect(gateRows[0]).toMatchObject({ outcome: 'red', cause: 'gate' });
+    expect(gateRows[0].run).toBeUndefined();
     expect(landLaunches(f).filter((line) => line.includes('land bb --attempt'))).toHaveLength(1);
   } finally {
     await f.clean();
@@ -314,7 +345,7 @@ test('a refused push whose restack conflicts exits to check.repair', async () =>
     expect(state.batch).toBeUndefined();
     expect(state.merge_exit?.reason).toBe('conflict');
     expect(state.merge_exit?.base).toBe(await remoteTip(g));
-    expect(attemptRows(g).map((row) => row.outcome)).toEqual(['red']);
+    expect(attemptRows(g)).toEqual([{ outcome: 'red', attempt, cause: 'conflict' }]);
   } finally {
     await g.clean();
   }
@@ -365,7 +396,7 @@ exec ${quote(git)} "$@"
     const latestBase: string = await remoteTip(g);
     expect(latestBase).not.toBe(firstBase);
     expect(readState(aa).merge_exit).toMatchObject({ reason: 'conflict', base: latestBase, top });
-    expect(attemptRows(g)).toEqual([{ outcome: 'red', attempt }]);
+    expect(attemptRows(g)).toEqual([{ outcome: 'red', attempt, cause: 'conflict' }]);
     expect(landLaunches(g).filter((line) => line.includes('land bb --attempt'))).toHaveLength(1);
   } finally {
     await g.clean();
@@ -398,7 +429,9 @@ test('an unrebaseable holder exits to check.repair without a land run', async ()
     expect(state.merge_exit?.reason).toBe('conflict');
     expect(state.merge_exit?.base).toBe(await remoteTip(f));
     expect(landLaunches(f).filter((line) => line.includes('land aa '))).toEqual([]);
-    expect(attemptRows(f).map((row) => row.outcome)).toEqual(['red']);
+    const unrebaseableRows = attemptRows(f);
+    expect(unrebaseableRows).toHaveLength(1);
+    expect(unrebaseableRows[0]).toMatchObject({ outcome: 'red', cause: 'conflict' });
     expect(prompts(f, 'check-issue')).toHaveLength(1);
     expect(landLaunches(f).filter((line) => line.includes('land bb --attempt'))).toHaveLength(1);
   } finally {
@@ -427,7 +460,9 @@ test('a dirty holder worktree exits to check.repair keeping the edit', async () 
     expect(state.merge_exit?.reason).toBe('dirty');
     expect(readFileSync(resolve(worktree, 'forgotten'), 'utf8')).toBe('never committed\n');
     expect(landLaunches(f).filter((line) => line.includes('land aa '))).toEqual([]);
-    expect(attemptRows(f).map((row) => row.outcome)).toEqual(['red']);
+    const dirtyRows = attemptRows(f);
+    expect(dirtyRows).toHaveLength(1);
+    expect(dirtyRows[0]).toMatchObject({ outcome: 'red', cause: 'dirty' });
     // The same pass freed the line: bb's land unit launched.
     expect(landLaunches(f).filter((line) => line.includes('land bb --attempt'))).toHaveLength(1);
   } finally {
@@ -451,7 +486,7 @@ test('a second non-fast-forward refusal clears the batch and keeps the leaf in m
     const state: State = readState(aa);
     expect(state.phase).toBe('merge');
     expect(state.merge_stamp).toBe('2026-10-19T00:00:00.000Z');
-    expect(attemptRows(g)).toEqual([{ outcome: 'red', attempt }]);
+    expect(attemptRows(g)).toEqual([{ outcome: 'red', attempt, cause: 'push_refused' }]);
     expect(prompts(g, 'merge-issue')).toEqual([]);
     // The land wake kept aa's place and rebuilt one batch on the fetched base:
     // a fresh attempt, not a parallel one.
@@ -489,7 +524,9 @@ test('a conflict after the second push refusal belongs to a fresh turn', async (
     const rows = attemptRows(g);
     expect(rows.map((row) => row.outcome)).toEqual(['red', 'red']);
     expect(rows[0].attempt).toBe(attempt);
+    expect(rows[0].cause).toBe('push_refused');
     expect(rows[1].attempt).not.toBe(attempt);
+    expect(rows[1].cause).toBe('conflict');
   } finally {
     await g.clean();
   }
@@ -513,7 +550,10 @@ test('a push error moves the leaf to failed with git stderr and frees the line',
     expect(state.phase).toBe('failed');
     expect(state.batch).toBeUndefined();
     expect(state.failure?.reason).toContain('blocked by hook');
-    expect(attemptRows(f).map((row) => row.outcome)).toEqual(['red']);
+    const pushRows = attemptRows(f);
+    expect(pushRows).toHaveLength(1);
+    expect(pushRows[0]).toMatchObject({ outcome: 'red', cause: 'push_error' });
+    expect(pushRows[0].run).toBeUndefined();
     expect(prompts(f, 'merge-issue')).toEqual([]);
     expect(landLaunches(f).filter((line) => line.includes('land bb --attempt'))).toHaveLength(1);
   } finally {
@@ -980,6 +1020,13 @@ test('a base pass green on a failing unit exits to check.repair naming the base 
     const compares = verifyRuns(f).filter((run) => run.compares !== undefined);
     expect(compares).toHaveLength(1);
     expect(state.merge_exit?.base_verdict).toBe(compares[0].run);
+    // The known-red comparison row: verify_red with the head pass id as run and
+    // the comparison pass id as base_run, and base_verdict when the exit holds it.
+    const headRun: string = z.string().parse(state.merge_exit?.run);
+    expect(headRun).not.toBe(compares[0].run);
+    expect(attemptRows(f)).toEqual([
+      { outcome: 'red', attempt, cause: 'verify_red', run: headRun, base_run: compares[0].run, base_verdict: compares[0].run },
+    ]);
   } finally {
     await f.clean();
   }
@@ -1064,6 +1111,72 @@ test('a previous run that names no real test runs no base pass', async () => {
     expect(state.phase).toBe('check.repair');
     expect(state.merge_exit?.base_verdict).toBeUndefined();
     expect(verifyRuns(f).filter((run) => run.compares !== undefined)).toHaveLength(0);
+  } finally {
+    await f.clean();
+  }
+});
+
+// Criterion 1 (verify_error): a verify pass that throws ends with code 2 and its
+// receipt row never completed. The exit names verify_error with the pass's own id
+// — here no completed merge run exists on the tree at all, so redRunId could not
+// supply one — and the leaf moves to check.repair with that id in merge_exit.run.
+test('a verify pass that throws exits with cause verify_error and its own pass id', async () => {
+  const f: GreenFixture = await greenFixture({ ok: 'true' });
+  try {
+    const aa: string = await allocated(f, 'aa', 'issue-aa');
+    await commitIn(aa, 'aa-file', 'aa\n');
+    toMerge(aa);
+    const { attempt } = await claimed(f, aa);
+    // Declaring an env name the checkout's .env lacks makes the pass body throw
+    // writing the verify worktree's .env, after the receipt row was appended and
+    // before any command or end was written.
+    yaml(resolve(f.root, 'issues/config.yaml'), {
+      checks: { ok: 'true' },
+      grounding: 'none',
+      env: ['AKROGON_MISSING_NAME'],
+    });
+    expect((await land(f, 'aa', attempt)).code).toBe(0);
+    const state: State = readState(aa);
+    expect(state.phase).toBe('check.repair');
+    expect(state.batch).toBeUndefined();
+    expect(state.merge_exit?.reason).toBe('red');
+    const passId: string = z.string().parse(state.merge_exit?.run);
+    const runs = verifyRuns(f);
+    expect(runs.filter((run) => run.scope === 'merge')).toHaveLength(1);
+    expect(runs[0].run).toBe(passId);
+    // The pass threw before writing end: the row's run names an unfinished row,
+    // and no completed merge run exists on the tree.
+    expect(runs[0].end).toBeUndefined();
+    expect(runs.filter((run) => run.end !== undefined)).toHaveLength(0);
+    expect(attemptRows(f)).toEqual([{ outcome: 'red', attempt, cause: 'verify_error', run: passId }]);
+    // The repair prompt carries the pass id.
+    const repairs: string[] = prompts(f, 'check-issue');
+    expect(repairs).toHaveLength(1);
+    expect(repairs[0]).toContain(`run=${passId}`);
+  } finally {
+    await f.clean();
+  }
+});
+
+// Criterion 1 (legacy conflict): a leaf holding an applied batch with no top —
+// the legacy solo handoff — exits in the merge turn itself with reason conflict
+// and a red row whose cause is conflict.
+test('a legacy applied batch with no top exits in the turn with cause conflict', async () => {
+  const f: GreenFixture = await greenFixture({ ok: 'true' });
+  try {
+    const aa: string = await allocated(f, 'aa', 'issue-aa');
+    await commitIn(aa, 'aa-file', 'aa\n');
+    toMerge(aa);
+    const { attempt } = await claimed(f, aa);
+    // Rewrite the batch into the legacy handoff shape: applied, no top.
+    const { top: _dropped, ...legacy } = readState(aa).batch!;
+    saveState(aa, { ...readState(aa), batch: legacy });
+    expect((await next(f)).code).toBe(0);
+    const state: State = readState(aa);
+    expect(state.phase).toBe('check.repair');
+    expect(state.merge_exit?.reason).toBe('conflict');
+    expect(attemptRows(f)).toEqual([{ outcome: 'red', attempt, cause: 'conflict' }]);
+    expect(landLaunches(f).filter((line) => line.includes('land aa '))).toEqual([]);
   } finally {
     await f.clean();
   }
