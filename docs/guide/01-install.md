@@ -17,9 +17,10 @@ Before installing, run these checks in a terminal. Each row shows the command an
 | `herdr-core` (`hc`, Herdr's background terminal controller) | `hc --version` | `hc` followed by a version number |
 | `herdr-app` (the Herdr terminal workspace window) | `herdr-app --version` | `herdr-app` followed by a version number |
 | One coding agent CLI (`claude`, `codex`, `agy`, or `pi`; the starter config below uses `claude`) | `claude --version` | A version number (or check `codex --version`, `agy --version`, or `pi --version`) |
+| `git-filter-repo` (Git's history-rewrite tool, used to remove old issue files from a repository's history) | `git filter-repo --version` | A short version hash, such as `a40bce548d2c` |
 | Optional: GitHub CLI (`gh`), only if you mirror or close GitHub issues | `gh auth status` | `Logged in to github.com account ...` |
 
-![A checklist for a ready machine: Linux with a systemd user manager, Bun, Git, flock, herdr-core, herdr-app and one agent CLI, each with its check command and what a ready machine prints, plus the optional GitHub CLI.](../pictures/machine-check.svg)
+![A checklist for a ready machine: Linux with a systemd user manager, Bun, Git, flock, herdr-core, herdr-app, one agent CLI and git-filter-repo, each with its check command and what a ready machine prints, plus the optional GitHub CLI.](../pictures/machine-check.svg)
 
 For `systemctl --user is-system-running`, `degraded` means an unrelated user service failed while the user manager itself is running, which is enough for Akrogon. Any other output or an error means no `systemd` user manager is running.
 
