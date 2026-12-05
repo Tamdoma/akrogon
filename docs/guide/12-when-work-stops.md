@@ -16,7 +16,7 @@ A seat stops a leaf whenever it hits something only a person can supply or decid
 akrogon phase scheduled-email failed --slot A --reason "<what blocks the work>"
 ```
 
-and ends its pass without waiting in chat. (Akrogon itself can also move a leaf to `failed` if a seat ends 3 turns silently without reporting, is lost 3 times before ending a turn, or hits a non-refusal git push error during `akrogon land`.)
+and ends its pass without waiting in chat. (Akrogon itself can also move a leaf to `failed` if a seat ends 3 turns silently without reporting, is lost 3 times before ending a turn, has slot B reported in hc `error` twice in one review or repair phase (the first error restarts B with the same prompt), or hits a non-refusal git push error during `akrogon land`.)
 
 When a leaf moves to `failed`, Akrogon records the `failure` field in `state.yaml`, sends an attention desktop notice, and renames the leaf's herdr tab to `scheduled-email failed`. `akrogon next` gives it no further work until you recover it.
 

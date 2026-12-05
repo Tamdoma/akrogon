@@ -87,7 +87,7 @@ Every Lifecycle leaf moves through the same sequence of phases:
 | --- | --- | --- | --- | --- |
 | `plan.synthesis` | Slot A | `plan-issue` | `plan.md` + red-first tests | `implement`, `failed` |
 | `implement` | Slot A | `implement-issue` | code + `implementation/report.md` | `check.review`, `failed` |
-| `check.review` | Slot A and Slot B (Slot B only when `fix_rounds > 0`) | `check-issue` | `review-A.md`, `review-B.md` | `merge`, `check.repair`, `failed` |
+| `check.review` | Slot A and Slot B (Slot B only when `fix_rounds > 0` or `implement: inline`) | `check-issue` | `review-A.md`, `review-B.md` | `merge`, `check.repair`, `failed` |
 | `check.repair` | Slot B | `check-issue` | repair commits + `review-B.md` | `merge`, `check.fix`, `failed` |
 | `check.fix` | Slot A | `implement-issue` | repair commits + `implementation/report.md` | `check.review`, `failed` |
 | `merge` | None (command-owned) | None (see [Merging](10-merging.md)) | land batch + push | `merged`, `check.repair`, `failed` |
