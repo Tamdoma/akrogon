@@ -107,6 +107,7 @@ Leave these to the commands. Editing them by hand makes the file disagree with t
 | `broadcast`        | The completion update waiting for a broadcast seat after a command-run merge. See below.                                                                                                           | land run, `akrogon next`                             |
 | `frozen`           | Every path the branch changed at the plan.synthesis to implement move, with its git blob id. Later changes to them need a `Test-Change:` trailer.                                                  | `akrogon phase`                                      |
 | `frozen_cited`     | `Test-Change:` trailers already on empty commits at that move, so they do not count for later changes.                                                                                             | `akrogon phase`                                      |
+| `reset`            | Slot A's session reset record set at the plan.synthesis to implement move on a non-direct leaf in an `implement: inline` repo. See below. Cleared once the implement prompt is delivered and logged, or on any move to another phase. | `akrogon phase`, `akrogon next`                      |
 
 ### Nested records
 
@@ -157,3 +158,12 @@ The repair seat's prompt carries `merge-exit=<reason>` plus each present field. 
 - `sources` are the GitHub reports it delivered.
 
 `akrogon next` then prompts seat B with [broadcast-issue](../../skills/broadcast-issue/SKILL.md). A set `prompted.B` marks that prompt as sent.
+
+`reset` (`resetSchema`) is written for slot A at the `plan.synthesis` to `implement` move on a non-direct leaf in an `implement: inline` repository, and cleared once the post-reset implement prompt is delivered and logged (or on any move to another phase):
+
+- `address` is the hc terminal of slot A that the reset applies to.
+- `stage` tracks dispatch progress: `due` (set by the move), `keys` (reset keys typed in place), `confirmed` (fresh session seen), or `fallback` (same-pane restart in slot A's tab).
+- `retired` is the planning transcript path retired by the reset, or null if none was read.
+- `turn`, present once `stage` is `confirmed`, is slot A's hc turn just before the implement prompt is sent.
+
+Once slot A is idle, `akrogon next` types `/clear` for `claude` and `agy` or `/new` for `pi` through `hc keys`, waiting up to `AKROGON_RESET_CONFIRM_MS` (default 30 s) for a new transcript (or `New session started` on `pi`'s screen), then sends the implement prompt into the same terminal. `codex`, an unknown harness, or an unconfirmed reset reopens slot A in its tab with the implement prompt instead. Neither path charges `lost` or `attempts`.

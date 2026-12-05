@@ -25,6 +25,8 @@ Older releases require a `debate` field in each leaf's `state.yaml`. Leaf record
 
 Releases before the B error-restart counter reject the `errored` field. Before rolling back to one, stop active leaf work and remove the entire `errored` mapping from every saved leaf `state.yaml` across registered repositories, including closed and parked leaves. These files are read-only, so run `chmod u+w <path>` before editing. Finish the rollback before resuming work, since the current release writes the field again when saving a leaf.
 
+Releases before the inline seat reset reject the optional `reset` field. If any saved leaf `state.yaml` still holds a `reset` block (for a leaf stopped between planning and its post-reset implement prompt), stop active leaf work and remove that block (after running `chmod u+w <path>`) before rolling back to one.
+
 Source: [src/rollback.ts](../../src/rollback.ts), [src/release.ts](../../src/release.ts), [src/self-update.ts](../../src/self-update.ts) (`deployStage`).
 
 ## Roll back by hand
