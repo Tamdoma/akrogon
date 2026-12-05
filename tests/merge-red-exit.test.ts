@@ -65,7 +65,9 @@ function holdTurns(f: GreenFixture, skill: string): () => void {
     Bun.spawnSync(['sh', '-c', `echo go > ${gate}`]);
   };
 }
-function attemptRows(f: Fixture): { outcome: string; attempt: string; cause?: string; run?: string; base_run?: string; base_verdict?: string }[] {
+function attemptRows(
+  f: Fixture,
+): { outcome: string; attempt: string; cause?: string; run?: string; base_run?: string; base_verdict?: string }[] {
   const file: string = resolve(f.root, 'issues/merge-attempts.jsonl');
   return existsSync(file)
     ? readFileSync(file, 'utf8')
@@ -1025,7 +1027,14 @@ test('a base pass green on a failing unit exits to check.repair naming the base 
     const headRun: string = z.string().parse(state.merge_exit?.run);
     expect(headRun).not.toBe(compares[0].run);
     expect(attemptRows(f)).toEqual([
-      { outcome: 'red', attempt, cause: 'verify_red', run: headRun, base_run: compares[0].run, base_verdict: compares[0].run },
+      {
+        outcome: 'red',
+        attempt,
+        cause: 'verify_red',
+        run: headRun,
+        base_run: compares[0].run,
+        base_verdict: compares[0].run,
+      },
     ]);
   } finally {
     await f.clean();

@@ -22,7 +22,8 @@ export type Cause = z.infer<typeof attemptCauseSchema>;
 
 // The red-row write shape: a cause is required, `run` exactly for the two verify causes.
 type VerifyWrite = { cause: 'verify_red' | 'verify_error'; run: string; base_run?: string; base_verdict?: string };
-export type RedWrite = VerifyWrite | { cause: 'gate' | 'conflict' | 'dirty' | 'push_refused' | 'push_error' | 'land_lost' };
+export type RedWrite =
+  VerifyWrite | { cause: 'gate' | 'conflict' | 'dirty' | 'push_refused' | 'push_error' | 'land_lost' };
 
 // `cause` and the evidence fields write only on red rows; every other outcome carries none of them.
 type RedAppend = { outcome: 'red' } & RedWrite;
@@ -94,7 +95,13 @@ export async function resolveTools(repo: Repo): Promise<Tool[]> {
   );
 }
 
-export function appendAttempt(repo: Repo, holder: string, batch: Batch, write: AppendWrite, end?: PressureSnapshot): void {
+export function appendAttempt(
+  repo: Repo,
+  holder: string,
+  batch: Batch,
+  write: AppendWrite,
+  end?: PressureSnapshot,
+): void {
   const record: z.infer<typeof attemptRecordSchema> = attemptRecordSchema.parse({
     attempt: batch.attempt,
     repo: repo.name,
