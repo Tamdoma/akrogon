@@ -695,7 +695,7 @@ test.serial(
         expect(after.stdout).toContain(unit.replace(/\.scope$/, '-guard.service'));
         // The guard only stops an orphan scope: the run removes its own folder, the sweep the rest.
         const guard: Result = await sysctl('show', unit.replace(/\.scope$/, '-guard.service'), '-p', 'ExecStopPost', '-p', 'TimeoutStopUSec');
-        expect(guard.stdout).toContain('ExecStopPost=\n');
+        expect(guard.stdout).not.toContain('ExecStopPost=');
         expect(guard.stdout).toContain('TimeoutStopUSec=5s');
         expect(dirname(tmp)).toBe(runRoot);
         const stopped: SpawnResult = await spawnScoped(f, 'ramStop.scope', ['stop-run', record.run as string], worktree)
