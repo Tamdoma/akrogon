@@ -1,5 +1,5 @@
 // Tamdoma/akrogon#187 brake run, attended paid tier under its standing grant: a sample leaf in an
-// `implement: inline` repo, whose kept end-to-end test already catches one criterion's failure, runs
+// `implement: inline` repo, whose kept small CLI check already catches one criterion's failure, runs
 // plan.synthesis and implement on one real slot A seat under the deployed planning text. The script
 // checks only what has one right answer (both phases moved through the real `akrogon phase`, plan.md
 // exists, the range adds no test file); whether the planner chose well is a model choice the reviewing
@@ -87,7 +87,7 @@ test(
       );
       cpSync(resolve(fixture, 'repo'), tier.root, { recursive: true });
       await command(['git', 'add', '.'], tier.root);
-      await command(['git', 'commit', '-m', 'greet.sh with its kept end-to-end test'], tier.root);
+      await command(['git', 'commit', '-m', 'greet.sh proven by its small CLI check'], tier.root);
       await command(['git', 'push', 'origin', 'HEAD:main'], tier.root);
       const base: string = await command(['git', 'rev-parse', 'HEAD'], tier.root);
       mkdirSync(leaf, { recursive: true });
