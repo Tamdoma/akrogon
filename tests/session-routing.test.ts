@@ -93,7 +93,7 @@ function stallingHc(f: Fixture, core: HcCore, method: string, session: string | 
     `#!/bin/sh
 if [ "$1" = connect ]; then
   input=$(cat)
-  case "$input" in *'"${method}"'*) ${session === null ? '' : `[ "$HC_SESSION" = '${session}' ] &&`} exec sleep 12 ;; esac
+  case "$input" in *'"${method}"'*) ${session === null ? '' : `[ "$HC_SESSION" = '${session}' ] &&`} exec sleep 30 ;; esac
   printf '%s\\n' "$input" | exec '${shim}' "$@"
 fi
 exec '${shim}' "$@"
@@ -536,16 +536,36 @@ test('a stopped repo session suppresses the main-red notice but keeps the receip
 
 test('terminal discovery in the resolved session refuses at the ten-second deadline', async () => {
   const f: HcFixture = await hcFixture();
+  const saved: string | undefined = process.env.AKROGON_DISCOVERY_DEADLINE_MS;
+  delete process.env.AKROGON_DISCOVERY_DEADLINE_MS;
   try {
     leaf(f, 'pane-deadline', 'plan.synthesis');
-    const result: Result = await cli(f, ['next', 'pane-deadline'], f.root, {
-      ...f.env,
-      PATH: stallingHc(f, f.core, 'terminal.list', null),
-    });
+    const path: string = stallingHc(f, f.core, 'terminal.list', null);
+    // Unset: the refusal lands in the window of the unchanged ten-second default. The shim
+    // stalls 30 s, so a deadline past the bracket or none at all shows up far outside it.
+    const unsetAt: number = Date.now();
+    const result: Result = await cli(f, ['next', 'pane-deadline'], f.root, { ...f.env, PATH: path });
+    const unsetMs: number = Date.now() - unsetAt;
     expect(result.code).toBe(1);
     expect(result.stderr).toContain('terminal.list');
     expect(await f.core.terminals({ akrogon: '1' })).toEqual([]);
+    expect(unsetMs).toBeGreaterThanOrEqual(9_000);
+    expect(unsetMs).toBeLessThan(14_000);
+    // Set: the same discovery refuses at the override instead of the default.
+    const setAt: number = Date.now();
+    const overridden: Result = await cli(f, ['next', 'pane-deadline'], f.root, {
+      ...f.env,
+      PATH: path,
+      AKROGON_DISCOVERY_DEADLINE_MS: '1000',
+    });
+    const setMs: number = Date.now() - setAt;
+    expect(overridden.code).toBe(1);
+    expect(overridden.stderr).toContain('terminal.list');
+    expect(await f.core.terminals({ akrogon: '1' })).toEqual([]);
+    expect(setMs).toBeGreaterThanOrEqual(900);
+    expect(setMs).toBeLessThan(6_000);
   } finally {
+    if (saved !== undefined) process.env.AKROGON_DISCOVERY_DEADLINE_MS = saved;
     await f.clean();
   }
 });
