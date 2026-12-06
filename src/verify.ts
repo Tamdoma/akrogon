@@ -807,7 +807,23 @@ async function commandRow(
     };
   }
   const file: string = resolve(passesRoot(), record.run, `rerun-${encodeURIComponent(item.name)}.txt`);
-  writeFileSync(file, failures.map((name) => `${name}\n`).join(''));
+  // A failure whose final ` > ` segment is `(unnamed)` is written once per script it failed under
+  // as `(unnamed) <chain-final token>`, which the rerun script accepts where it throws on the raw
+  // describe-qualified title; the title itself joins only when it also failed on an unchained
+  // line, so a green script alone cannot rescue that leg. Every other name is verbatim. Selectors
+  // precede their title and every line is written once overall; row failure names never change.
+  const projected: string[] = [];
+  for (const name of failures) {
+    const selector: boolean = /(?:^| > )\(unnamed\)$/.test(name);
+    const site: { scripts: string[]; unchained: boolean } | undefined = scan.failedUnder.get(name);
+    if (!selector || site === undefined) {
+      projected.push(name);
+      continue;
+    }
+    for (const script of site.scripts) projected.push(`(unnamed) ${script}`);
+    if (site.unchained) projected.push(name);
+  }
+  writeFileSync(file, [...new Set(projected)].map((name) => `${name}\n`).join(''));
   const second: { code: number; log: string; output: string; duration_ms: number } = await checkedRun(
     repo,
     caller,

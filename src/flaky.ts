@@ -25,6 +25,7 @@ export type BunScan = {
   names: string[];
   timeouts: string[];
   durations: { name: string; ms: number }[];
+  failedUnder: Map<string, { scripts: string[]; unchained: boolean }>;
 };
 
 function streamKey(tokens: string[]): string {
@@ -46,17 +47,28 @@ function streamKey(tokens: string[]): string {
 // deduped entry per name keeping its largest rounded ms. An anchored line's duration title is
 // its whole remainder even when it holds `| (fail) `; a chained line reads the FIRST `| (pass) `
 // or `| (fail) ` scanning left-to-right as its result marker, so a wrapper chain passing a title
-// that itself holds `| (fail) ` keeps the full title, with `(unnamed)` normalization.
+// that itself holds `| (fail) ` keeps the full title, with `(unnamed)` normalization. `failedUnder`
+// maps each failing final name (a key of `names`) to the chain-final script tokens its `(fail)`
+// lines carried, deduped in first-appearance order, plus whether it also failed on an unchained
+// line; `(script)` names synthesized from an exited script hold no title line and no entry.
 export function scanBunOutput(text: string): BunScan {
   // Names: the legacy extraction verbatim. The multiline anchors already treat \r, U+2028 and
   // U+2029 as line boundaries, so no segmenter can diverge from them.
   const titles: string[] = [];
   const failedStreams: string[][] = [];
+  const failedUnder: Map<string, { scripts: string[]; unchained: boolean }> = new Map();
   for (const match of text.matchAll(/^(?:\(fail\) |(.+?)\| \(fail\) )(.+?)(?: \[[\d.]+m?s\])?$/gm)) {
     const title: string = match[2];
     const stream: string[] = match[1] === undefined ? [] : chain(match[1]);
     failedStreams.push(stream);
-    titles.push(title === '(unnamed)' && stream.length > 0 ? `(unnamed) ${stream[stream.length - 1]}` : title);
+    const name: string = title === '(unnamed)' && stream.length > 0 ? `(unnamed) ${stream[stream.length - 1]}` : title;
+    titles.push(name);
+    const site: { scripts: string[]; unchained: boolean } = failedUnder.get(name) ?? { scripts: [], unchained: false };
+    if (stream.length > 0) {
+      const script: string = stream[stream.length - 1];
+      if (!site.scripts.includes(script)) site.scripts.push(script);
+    } else site.unchained = true;
+    failedUnder.set(name, site);
   }
   const exited: string[][] = [...text.matchAll(/^.+\| Exited with code (?!0\b)\d+\s*$/gm)].map(
     (match: RegExpMatchArray) => chain(match[0].slice(0, match[0].lastIndexOf('|'))),
@@ -135,6 +147,7 @@ export function scanBunOutput(text: string): BunScan {
     names: all.length === 0 ? ['(no test name)'] : all,
     timeouts,
     durations: [...ms.entries()].map(([name, value]) => ({ name, ms: value })),
+    failedUnder,
   };
 }
 
