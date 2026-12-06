@@ -497,6 +497,37 @@ test('spans filter records, calls and minutes into their half-open windows', asy
     const md5: string = readFileSync(resolve(w.chart, 'USAGE.md'), 'utf8');
     expect(md5).toContain('calls 0');
     expect(md5).toContain('legacy window');
+
+    // a span whose to equals its from is an empty half-open window: accepted and counting nothing.
+    // alone, its instant equal to g5's final record (10:36, 180 output): exit 0, no calls or minutes,
+    // and the record at exactly the instant is not counted
+    w.putSeats(w.chart, [{ seat: 'A', harness: 'claude', session: 'claude-spans' }], '2026-10-06T09:30:00Z', [
+      { from: '2026-10-06T10:36:00Z', to: '2026-10-06T10:36:00Z' },
+    ]);
+    const r6: RunResult = await w.run(w.chart, '2026-10-06T12:00:00Z');
+    expect(r6.code).toBe(0);
+    const md6: string = readFileSync(resolve(w.chart, 'USAGE.md'), 'utf8');
+    expect(md6).toContain('calls 0');
+    expect(md6).toContain('working minutes 0.0');
+    expect(md6).toContain('output_tokens 0');
+    expect(md6).toContain('window 2026-10-06T10:36:00.000Z to 2026-10-06T10:36:00.000Z');
+
+    // trailing after a real span: totals equal the real span alone (g1+g2), and g5's final record at
+    // the empty span's instant is not counted (output would be 430, input 1200 were it in)
+    w.putSeats(w.chart, [{ seat: 'A', harness: 'claude', session: 'claude-spans' }], '2026-10-06T09:30:00Z', [
+      { from: '2026-10-06T10:00:00Z', to: '2026-10-06T10:20:00Z' },
+      { from: '2026-10-06T10:36:00Z', to: '2026-10-06T10:36:00Z' },
+    ]);
+    const r7: RunResult = await w.run(w.chart, '2026-10-06T12:00:00Z');
+    expect(r7.code).toBe(0);
+    const md7: string = readFileSync(resolve(w.chart, 'USAGE.md'), 'utf8');
+    expect(md7).toContain('calls 2');
+    expect(md7).toContain('output_tokens 250');
+    expect(md7).toContain('input_tokens 500');
+    expect(md7).toContain('working minutes 20.0');
+    expect(md7).toContain(
+      'window 2026-10-06T10:00:00.000Z to 2026-10-06T10:20:00.000Z, 2026-10-06T10:36:00.000Z to 2026-10-06T10:36:00.000Z',
+    );
   } finally {
     w.clean();
   }
@@ -561,9 +592,9 @@ test('invalid spans exit non-zero, name the field and write no USAGE.md', async 
     const seats: Seat[] = [{ seat: 'A', harness: 'claude', session: 'claude-spans' }];
     const cases: { name: string; spans: SpanEntry[]; field: RegExp }[] = [
       {
-        name: 'to not after from',
-        spans: [{ from: '2026-10-06T10:00:00Z', to: '2026-10-06T10:00:00Z' }],
-        field: /spans.*to|to.*from/i,
+        name: 'to before from',
+        spans: [{ from: '2026-10-06T10:30:00Z', to: '2026-10-06T10:20:00Z' }],
+        field: /spans\.0\.to: to must be at or after from/,
       },
       {
         name: 'out of order',
