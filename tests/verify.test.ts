@@ -2809,6 +2809,64 @@ test('no rerun runs for more than 3 names, a nameless red, a leaf verify or a ba
   }
 });
 
+// Failure titles whose last ` > ` segment is `(unnamed)` are projected into the rerun names file
+// as `(unnamed) <last chain token>` once per script, beside the failure's real title when the same
+// title also failed on an unchained line; `rerun.failures` keeps the unchanged first-leg names.
+test('the rerun names file projects chained describe-unnamed failures into script selectors', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const { worktree } = await callerWorktree(f, 'caller', mergeLeaf('att-selector'));
+    const keep = async (label: string, unit: string): Promise<{ path: string; run: VerifyRun }> => {
+      config(f, { checks: { unit }, rerun: { unit: `cp "$AKROGON_RERUN_NAMES" ${resolve(f.home, label)}` } });
+      await commitIn(worktree, `${label}.ts`);
+      expect((await verify(f, ['--attempt', 'att-selector'], worktree)).code).toBe(0);
+      return { path: resolve(f.home, label), run: records(f).at(-1)! };
+    };
+    const firstLeg = (run: VerifyRun): VerifyRun['commands'][number] =>
+      run.commands.find((item) => item.name === 'unit')!;
+
+    // C1: a chained `some describe > (unnamed)` failure is written as its script selector.
+    const c1 = await keep('c1', `echo 'test:x | (fail) some describe > (unnamed) [100.00ms]'; exit 1`);
+    expect(readFileSync(c1.path, 'utf8')).toBe('(unnamed) test:x\n');
+    expect(firstLeg(c1.run)).toMatchObject({ exit: 0, rerun: { exit: 1, failures: ['some describe > (unnamed)'] } });
+    expect(firstLeg(c1.run)).not.toHaveProperty('failures');
+
+    // C2: one script's bare `(unnamed)` and `a > (unnamed)` collapse to one line beside the named
+    // failure, and `a > (unnamed)` plus `b > (unnamed)` under one script write one line.
+    const c2a = await keep(
+      'c2a',
+      `echo 'test:x | (fail) a > (unnamed) [100.00ms]'; echo 'test:x | (fail) (unnamed) [100.00ms]'; echo 'test:x | (fail) named one [100.00ms]'; exit 1`,
+    );
+    expect(readFileSync(c2a.path, 'utf8')).toBe('(unnamed) test:x\nnamed one\n');
+    expect(firstLeg(c2a.run).rerun!.failures).toEqual(['a > (unnamed)', '(unnamed) test:x', 'named one']);
+    const c2b = await keep(
+      'c2b',
+      `echo 'test:x | (fail) a > (unnamed) [100.00ms]'; echo 'test:x | (fail) b > (unnamed) [100.00ms]'; exit 1`,
+    );
+    expect(readFileSync(c2b.path, 'utf8')).toBe('(unnamed) test:x\n');
+
+    // C3: one shared title failing under two scripts writes one selector per script.
+    const c3 = await keep(
+      'c3',
+      `echo 'test:x | (fail) shared > (unnamed) [100.00ms]'; echo 'test:y | (fail) shared > (unnamed) [100.00ms]'; exit 1`,
+    );
+    expect(readFileSync(c3.path, 'utf8')).toBe('(unnamed) test:x\n(unnamed) test:y\n');
+    expect(firstLeg(c3.run).rerun!.failures).toEqual(['shared > (unnamed)']);
+
+    // C4: an unchained `mixed > (unnamed)` failure keeps its title, and the same title failing on a
+    // chained line in the same run adds its script selector beside the title.
+    const c4a = await keep('c4a', `echo '(fail) mixed > (unnamed) [100.00ms]'; exit 1`);
+    expect(readFileSync(c4a.path, 'utf8')).toBe('mixed > (unnamed)\n');
+    const c4b = await keep(
+      'c4b',
+      `echo '(fail) mixed > (unnamed) [100.00ms]'; echo 'test:x | (fail) mixed > (unnamed) [100.00ms]'; exit 1`,
+    );
+    expect(readFileSync(c4b.path, 'utf8')).toBe('(unnamed) test:x\nmixed > (unnamed)\n');
+  } finally {
+    f.clean();
+  }
+});
+
 test('a landed row that saved a unit by rerun does not resolve its main red', async () => {
   const f: Fixture = await fixture();
   try {
