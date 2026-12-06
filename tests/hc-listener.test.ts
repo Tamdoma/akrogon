@@ -196,7 +196,14 @@ test('the listener runs reclaim-runs on its interval outside the pass queue and 
   const boot: string = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
   writeFileSync(
     `${folder}.claim`,
-    JSON.stringify({ boot_id: boot, pid: dead.pid, start_time: '1', slice: 'akrogon.slice', unit: 'akrogon-run-d8.scope', run: 'd8' }),
+    JSON.stringify({
+      boot_id: boot,
+      pid: dead.pid,
+      start_time: '1',
+      slice: 'akrogon.slice',
+      unit: 'akrogon-run-d8.scope',
+      run: 'd8',
+    }),
   );
   const list: string = resolve(f.home, 'run-roots');
   writeFileSync(list, `${root}\n`);

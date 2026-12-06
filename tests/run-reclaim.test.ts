@@ -1,7 +1,16 @@
 // run-folder-reclaim criteria 3, 5, 6 and 7: `akrogon reclaim-runs` over planted claims under a
 // fixture run_root, liveness read through a fake cgroup root, and the claim draw forced to collide.
 import { test, expect } from 'bun:test';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { resolve } from 'node:path';
 import { cgroupRoot, cli, fixture, yaml, type Fixture } from './helpers';
 import { liveStartTime } from '../src/admission';
@@ -58,7 +67,11 @@ const reclaim = (f: Fixture) => cli(f, ['reclaim-runs'], f.home, { AKROGON_CGROU
 test('reclaim-runs removes dead claims, keeps live, draining and unreadable ones, and touches nothing unclaimed', async () => {
   await withRoot(async (f: Fixture, root: string) => {
     const dead: string = plant(root, 'run-dead1', claimOf('d1', await deadPid(), '1'));
-    const oldBoot: string = plant(root, 'run-boot1', claimOf('b1', process.pid, liveStartTime(process.pid)!, 'other-boot'));
+    const oldBoot: string = plant(
+      root,
+      'run-boot1',
+      claimOf('b1', process.pid, liveStartTime(process.pid)!, 'other-boot'),
+    );
     const live: string = plant(root, 'run-live1', claimOf('l1', process.pid, liveStartTime(process.pid)!));
     const drain: string = plant(root, 'run-drn01', claimOf('r1', await deadPid(), '1'));
     populated(f, 'akrogon-run-r1.scope');

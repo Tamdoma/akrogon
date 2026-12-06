@@ -9,7 +9,14 @@ import { bootId, ownLive, recordSchema, unitsPopulated } from './admission';
 import { globalHome, readGlobal } from './config';
 import { withLock } from './state';
 
-const claimSchema = recordSchema.pick({ boot_id: true, pid: true, start_time: true, slice: true, unit: true, run: true });
+const claimSchema = recordSchema.pick({
+  boot_id: true,
+  pid: true,
+  start_time: true,
+  slice: true,
+  unit: true,
+  run: true,
+});
 export type RunClaim = ReturnType<typeof claimSchema.parse>;
 
 const BASE62: string = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
