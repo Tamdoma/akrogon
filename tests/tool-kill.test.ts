@@ -216,10 +216,14 @@ test.serial(
       const out: string = resolve(f.home, 'tk-out');
       mkdirSync(out, { recursive: true });
 
-      const cg1: string = `${sliceDir}/tk-s1.scope`;
-      const cg2: string = `${sliceDir}/tk-s2.scope`;
-      const cg3: string = `${sliceDir}/tk-s3.scope`;
-      const cg4: string = `${sliceDir}/tk-s4.scope`;
+      const unit1: string = `${f.repo}-tk-s1.scope`;
+      const unit2: string = `${f.repo}-tk-s2.scope`;
+      const unit3: string = `${f.repo}-tk-s3.scope`;
+      const unit4: string = `${f.repo}-tk-s4.scope`;
+      const cg1: string = `${sliceDir}/${unit1}`;
+      const cg2: string = `${sliceDir}/${unit2}`;
+      const cg3: string = `${sliceDir}/${unit3}`;
+      const cg4: string = `${sliceDir}/${unit4}`;
 
       // The lock is held before the akrogon children start so both are blocked on it when
       // the test releases: one winner commits while the loser waits, both in flight.
@@ -251,10 +255,10 @@ test.serial(
       const env: NodeJS.ProcessEnv = scopeEnv(f);
       const caps: Cap[] = [];
       try {
-        caps.push(await spawnScope(slice, 'tk-s1.scope', script1, env, f.root));
-        caps.push(await spawnScope(slice, 'tk-s2.scope', script2, env, f.root));
-        caps.push(await spawnScope(slice, 'tk-s3.scope', script3, env, f.root));
-        caps.push(await spawnScope(slice, 'tk-s4.scope', script4, env, f.root));
+        caps.push(await spawnScope(slice, unit1, script1, env, f.root));
+        caps.push(await spawnScope(slice, unit2, script2, env, f.root));
+        caps.push(await spawnScope(slice, unit3, script3, env, f.root));
+        caps.push(await spawnScope(slice, unit4, script4, env, f.root));
 
         await waitFor(
           () => existsSync(resolve(out, 'sh3.ready')) && existsSync(resolve(out, 'sh4.ready')),
@@ -368,13 +372,13 @@ test.serial(
         // One tool_kill row per enumerated scope carrying tools/, none for the absent slice.
         const kills = rows(f, 'tool_kill').filter((row) => row.slug === 'tk');
         const byUnit: Map<string, Record<string, unknown>> = new Map(kills.map((row) => [row.unit as string, row]));
-        expect(byUnit.get('tk-s1.scope')?.seen).toBe(1);
-        expect(byUnit.get('tk-s2.scope')?.seen).toBe(1);
-        expect(byUnit.get('tk-s3.scope')?.seen).toBe(t3.length);
-        expect(byUnit.get('tk-s1.scope')?.deferred).toEqual(t1);
-        expect(byUnit.get('tk-s2.scope')?.deferred).toEqual(t2);
-        expect(byUnit.get('tk-s1.scope')?.errors).toBe(0);
-        expect(byUnit.get('tk-s3.scope')?.errors).toBe(0);
+        expect(byUnit.get(unit1)?.seen).toBe(1);
+        expect(byUnit.get(unit2)?.seen).toBe(1);
+        expect(byUnit.get(unit3)?.seen).toBe(t3.length);
+        expect(byUnit.get(unit1)?.deferred).toEqual(t1);
+        expect(byUnit.get(unit2)?.deferred).toEqual(t2);
+        expect(byUnit.get(unit1)?.errors).toBe(0);
+        expect(byUnit.get(unit3)?.errors).toBe(0);
         expect(rows(f, 'tool_kill').some((row) => row.slug === 'tk-none')).toBe(false);
 
         // The detached helpers report their kills after the shells die.
@@ -393,13 +397,13 @@ test.serial(
         expect(rows(f, 'tool_kill').some((row) => row.slug === 'tk-none')).toBe(false);
 
         // Scope s4 carried an empty tools/: a row with seen 0 and no warning.
-        const s4row = rows(f, 'tool_kill').find((row) => row.unit === 'tk-s4.scope');
+        const s4row = rows(f, 'tool_kill').find((row) => row.unit === unit4);
         expect(s4row?.seen).toBe(0);
         const winnerErr: string =
           callerCode === '0'
             ? readFileSync(resolve(out, 'caller.err'), 'utf8')
             : readFileSync(resolve(out, 'sibling.err'), 'utf8');
-        expect(winnerErr).not.toContain('tk-s4.scope');
+        expect(winnerErr).not.toContain(unit4);
       } finally {
         releaseLock();
         await stopSliceNow(slice);
@@ -420,8 +424,8 @@ test.serial('the tool sweep follows the state save and reports only eligible sco
   const slug: string = 'tk-save';
   const slice: string = testSlice(f, slug);
   const sliceDir: string = sliceCgroup(slice);
-  const activeUnit: string = 'tk-active.scope';
-  const bareUnit: string = 'tk-bare.scope';
+  const activeUnit: string = `${f.repo}-tk-active.scope`;
+  const bareUnit: string = `${f.repo}-tk-bare.scope`;
   const active: string = resolve(sliceDir, activeUnit);
   const tools: string = resolve(active, 'tools');
   try {
