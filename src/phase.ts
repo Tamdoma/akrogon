@@ -259,7 +259,8 @@ export async function commitMove(
     merge_exit: to === 'check.repair' ? merge_exit : undefined,
     reset: to === 'implement' ? recorded.reset : undefined,
     fix_rounds:
-      to === 'check.fix' && (recorded.phase === 'check.repair' || recorded.phase === 'merge')
+      to === 'check.fix' &&
+      (recorded.phase === 'check.repair' || recorded.phase === 'merge' || recorded.phase === 'check.review')
         ? recorded.fix_rounds + 1
         : recorded.fix_rounds,
     // The first return to merge keeps the stamp it entered with, counted from
@@ -576,6 +577,13 @@ export async function transition(
   }
   if ((state.phase === 'check.review') !== (verdict !== undefined))
     throw new Error('Review requires --verdict; other phases forbid it');
+  if (state.phase === 'check.review' && requested === 'check.fix') {
+    const soleReviewerB: boolean = requiredSlots(state.phase, state.fix_rounds, leafRoute(repo, state)).length === 1;
+    if (verdict !== 'fix' || !soleReviewerB || state.direct === true)
+      throw new Error(
+        'A check.fix request from check.review needs a fix verdict, B as the sole required reviewer and a non-direct leaf',
+      );
+  }
   if (checkOnly) {
     console.log('ok');
     return;
@@ -601,7 +609,9 @@ export async function transition(
   const destination: Phase =
     state.phase === 'check.review'
       ? Object.values(recorded.verdict).includes('fix')
-        ? 'check.repair'
+        ? requested === 'check.fix'
+          ? 'check.fix'
+          : 'check.repair'
         : 'merge'
       : requested;
   await commitMove(
