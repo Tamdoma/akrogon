@@ -87,7 +87,7 @@ Every Lifecycle leaf moves through the same sequence of phases:
 | --- | --- | --- | --- | --- |
 | `plan.synthesis` | Slot A | `plan-issue` | `plan.md` + red-first tests | `implement`, `failed` |
 | `implement` | Slot A | `implement-issue` | code + `implementation/report.md` | `check.review`, `failed` |
-| `check.review` | Slot A and Slot B (Slot B only when `fix_rounds > 0` or `implement: inline`) | `check-issue` | `review-A.md`, `review-B.md` | `merge`, `check.repair`, `failed` |
+| `check.review` | Slot A and Slot B (Slot B only when `fix_rounds > 0` or `implement: inline`) | `check-issue` | `review-A.md`, `review-B.md` | `merge`, `check.repair`, `check.fix`, `failed` |
 | `check.repair` | Slot B | `check-issue` | repair commits + `review-B.md` | `merge`, `check.fix`, `failed` |
 | `check.fix` | Slot A | `implement-issue` | repair commits + `implementation/report.md` | `check.review`, `failed` |
 | `merge` | None (command-owned) | None (see [Merging](10-merging.md)) | land batch + push | `merged`, `check.repair`, `failed` |
@@ -149,7 +149,7 @@ Each seat checks the diff against `brief.md`, `design.md`, `plan.md`, `implement
 - `nits`: only minor non-blocking notes (reusable Nits are recorded as lessons before moving on).
 - `fix`: at least one concrete defect backed by a realistic source, a consequence today, and the criterion, check, or gap it breaks.
 
-Under `implement: inline`, B's verdict moves the leaf immediately: `fix` sends it to `check.repair`, while `ready` or `nits` sends it to `merge`. Under `implement: subagents`, the first seat to report gets `recorded` and waits. Once both seats have reported, either `fix` verdict sends the leaf to `check.repair`; otherwise it moves to `merge`.
+Under `implement: inline`, B's verdict moves the leaf immediately: `fix` sends it to `check.repair`, while `ready` or `nits` sends it to `merge`. Under `implement: subagents`, the first seat to report gets `recorded` and waits. Once both seats have reported, either `fix` verdict sends the leaf to `check.repair`; otherwise it moves to `merge`. When B is the sole required reviewer of a non-direct leaf and every Fix goes under `Handed to A`, B writes the list at review and requests `check.fix` instead, skipping the repair turn; any Fix that is B's own keeps the `check.repair` path.
 
 ### Repair (`check.repair`) and exceptions (`check.fix`)
 
