@@ -200,6 +200,101 @@ test('review fix routes to check.repair, B hands to A past the configured count,
   }
 });
 
+test('a fix verdict with check.fix requested moves a non-direct leaf with sole reviewer B straight to check.fix', async () => {
+  const f: Fixture = await fixture();
+  try {
+    yaml(resolve(f.root, 'issues/config.yaml'), { implement: 'inline', grounding: 'none' });
+    const path: string = leaf(f, 'direct-fix', 'check.review');
+    const moved: Result = await cli(f, ['phase', 'direct-fix', 'check.fix', '--slot', 'B', '--verdict', 'fix']);
+    expect(moved.stdout).toBe('moved check.fix');
+    expect(readState(path)).toMatchObject({ phase: 'check.fix', fix_rounds: 1 });
+    const row = JSON.parse(readFileSync(resolve(f.root, 'issues/log.jsonl'), 'utf8').trim());
+    expect(row).toMatchObject({ from: 'check.review', to: 'check.fix', slot: 'B', verdict: { B: 'fix' } });
+    const checkPath: string = leaf(f, 'check-ok', 'check.review');
+    const checkBefore: string = bytes(checkPath);
+    const ok: Result = await cli(f, ['phase', 'check-ok', 'check.fix', '--slot', 'B', '--verdict', 'fix', '--check']);
+    expect(ok.code).toBe(0);
+    expect(ok.stdout).toBe('ok');
+    expect(bytes(checkPath)).toBe(checkBefore);
+    yaml(resolve(f.root, 'issues/config.yaml'), { grounding: 'none' });
+    const subPath: string = leaf(f, 'sub-fix', 'check.review', { fix_rounds: 1 });
+    const sub: Result = await cli(f, ['phase', 'sub-fix', 'check.fix', '--slot', 'B', '--verdict', 'fix']);
+    expect(sub.stdout).toBe('moved check.fix');
+    expect(readState(subPath)).toMatchObject({ phase: 'check.fix', fix_rounds: 2 });
+  } finally {
+    f.clean();
+  }
+});
+
+test('a check.fix request from check.review is refused without a fix verdict, a sole required B or a non-direct leaf, and fix keeps the check.repair path', async () => {
+  const f: Fixture = await fixture();
+  try {
+    yaml(resolve(f.root, 'issues/config.yaml'), { implement: 'inline', grounding: 'none' });
+    const history: string = resolve(f.root, 'issues/log.jsonl');
+    const rows = (): number =>
+      existsSync(history) ? readFileSync(history, 'utf8').trim().split('\n').filter(Boolean).length : 0;
+    const notFixPath: string = leaf(f, 'rf-not-fix', 'check.review');
+    const notFixBefore: string = bytes(notFixPath);
+    const notFix: Result = await cli(f, ['phase', 'rf-not-fix', 'check.fix', '--slot', 'B', '--verdict', 'ready']);
+    expect(notFix.code).not.toBe(0);
+    expect(bytes(notFixPath)).toBe(notFixBefore);
+    const notFixCheck: Result = await cli(f, [
+      'phase',
+      'rf-not-fix',
+      'check.fix',
+      '--slot',
+      'B',
+      '--verdict',
+      'ready',
+      '--check',
+    ]);
+    expect(notFixCheck.code).not.toBe(0);
+    expect(bytes(notFixPath)).toBe(notFixBefore);
+    expect(rows()).toBe(0);
+    expect((await cli(f, ['phase', 'rf-not-fix', 'check.repair', '--slot', 'B', '--verdict', 'fix'])).stdout).toBe(
+      'moved check.repair',
+    );
+    expect(readState(notFixPath)).toMatchObject({ phase: 'check.repair', fix_rounds: 0 });
+    const directPath: string = leaf(f, 'rf-direct', 'check.review', { direct: true });
+    const directBefore: string = bytes(directPath);
+    const direct: Result = await cli(f, ['phase', 'rf-direct', 'check.fix', '--slot', 'B', '--verdict', 'fix']);
+    expect(direct.code).not.toBe(0);
+    expect(bytes(directPath)).toBe(directBefore);
+    expect(rows()).toBe(1);
+    expect((await cli(f, ['phase', 'rf-direct', 'check.repair', '--slot', 'B', '--verdict', 'fix'])).stdout).toBe(
+      'moved check.repair',
+    );
+    expect(readState(directPath)).toMatchObject({ phase: 'check.repair', fix_rounds: 0 });
+    yaml(resolve(f.root, 'issues/config.yaml'), { grounding: 'none' });
+    const blindPath: string = leaf(f, 'rf-blind', 'check.review');
+    const blindBefore: string = bytes(blindPath);
+    const blind: Result = await cli(f, ['phase', 'rf-blind', 'check.fix', '--slot', 'B', '--verdict', 'fix']);
+    expect(blind.code).not.toBe(0);
+    expect(bytes(blindPath)).toBe(blindBefore);
+    expect(rows()).toBe(2);
+    expect((await cli(f, ['phase', 'rf-blind', 'check.repair', '--slot', 'B', '--verdict', 'fix'])).stdout).toBe(
+      'recorded',
+    );
+    expect((await cli(f, ['phase', 'rf-blind', 'merge', '--slot', 'A', '--verdict', 'nits'])).stdout).toBe(
+      'moved check.repair',
+    );
+    expect(readState(blindPath)).toMatchObject({ phase: 'check.repair', fix_rounds: 0 });
+    yaml(resolve(f.root, 'issues/config.yaml'), { implement: 'inline', grounding: 'none' });
+    const repairPath: string = leaf(f, 'keep-repair', 'check.review');
+    expect((await cli(f, ['phase', 'keep-repair', 'check.repair', '--slot', 'B', '--verdict', 'fix'])).stdout).toBe(
+      'moved check.repair',
+    );
+    expect(readState(repairPath)).toMatchObject({ phase: 'check.repair', fix_rounds: 0 });
+    const mergePath: string = leaf(f, 'keep-merge', 'check.review');
+    expect((await cli(f, ['phase', 'keep-merge', 'merge', '--slot', 'B', '--verdict', 'fix'])).stdout).toBe(
+      'moved check.repair',
+    );
+    expect(readState(mergePath)).toMatchObject({ phase: 'check.repair', fix_rounds: 0 });
+  } finally {
+    f.clean();
+  }
+});
+
 test('a leaf whose state a command left read-only still moves through phase', async () => {
   const f: Fixture = await fixture();
   try {
