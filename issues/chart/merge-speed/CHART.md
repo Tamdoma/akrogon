@@ -11,7 +11,7 @@ To be set after the operator round. Working aim: framework leaves land faster th
 ## Open forks
 
 1. E1 emergency: run `verify-lane-split` first (pause, named next when a slot frees, unpause) — asked 2026-12-05
-2. Q2 land hold: light runs pass beside a land behind a static heavy fence — asked 2026-12-05
+2. Q2 land hold: light runs pass beside a land behind a static heavy fence — asked 2026-12-05; moved 2026-12-06 by the operator (door t126, reply "2a") to chart issues/chart/land-light-runs, charted there under Semi-autopilot; not asked here again
 3. Q3 test-trim re-cut into family leaves — asked 2026-12-05, A recommends drop (C: `implement: inline`, jumbo audits ran 8-18 h and were retired)
 
 ## Fog

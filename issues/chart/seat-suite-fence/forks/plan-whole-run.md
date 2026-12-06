@@ -1,0 +1,32 @@
+# plan-issue:53 and the chart audit line (#192)
+
+## Question
+
+1. How does plan-issue/SKILL.md:53 read after the change?
+2. Does chart-issues shapes.md:431 change in the same leaf?
+
+### Carries
+
+- Signposts 3a, 4a (lean-proofs rewords the same skill files). Framework seat-full-verify Taken: a seat never runs a full merge suite; a criterion asking for one is read as land runs.
+- Consolidation row #192 (rewriting :53 is a fork here).
+
+## Findings
+
+- :53 "a whole run the brief names stays" is the permission. implement-issue/SKILL.md:25 and check-issue/SKILL.md:20 carry the limit (A,B,C,D).
+- Rewrite :53 (A,B,C,D). D: a criterion that cannot be met from verify or land runs goes back to the door, never dropped silently.
+- shapes.md:431 allows a repo-wide `checks` command as proof when the chart names the property. `akrogon verify` reuses a green receipt per tree (src/verify.ts:1350-1354), so a criterion asking for repeated whole runs cannot be met from a seat after the guard (C R5). Same hold: lean-proof-rules owns both files (B R8, its design.md:131, :135).
+
+## Taken
+
+A's pick (semi-autopilot, 2026-12-06), signposts 3a and 6a, B and C:
+
+1. Replace :53's clause with: a whole-suite run the brief names runs only through `akrogon verify`; a `merge_checks` run, a merge-suite timing or a before/after full pair is never run in the seat and is read from land runs (before: the last green land on a matching base; after: the leaf's own land); a criterion that cannot be met that way stops the pass with `akrogon phase <slug> failed --reason` naming it, so the door rewrites it.
+2. shapes.md:431 also changes: a repo-wide `checks` criterion is proven by the leaf's own `akrogon verify` receipt; a criterion needing repeated or concurrent whole runs, or a merge-suite timing, is written as a land-run reading or a charting measurement, never a seat run.
+
+Reason: one rule at both ends, the brief writer and the planner, so a door does not write a criterion the planner must refuse (C R5, B R8). Same hold, no extra wait.
+
+Rejected: add implement-issue's line and keep "a whole run the brief names stays" (two sentences disagree). plan-issue only (each such brief becomes a fail round trip, B R8). Move the line to lifecycle-rules.md (edits more files lean-proof-rules owns, no gain).
+
+Standing dissent: none.
+
+Binding avoidance mechanisms for plan-whole-run: reviewing seat reads the two edited lines against framework verify-area-lanes brief.md:15 and suite-waits criterion 1 and records how each now reads; tests/docs-links.test.ts stays green. No wording assertion and no model session (7a).

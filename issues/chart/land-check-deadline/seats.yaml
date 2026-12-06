@@ -1,0 +1,35 @@
+opened: '2026-12-06T14:47:27Z'
+seats:
+- seat: A
+  address: t57w
+  name: null
+  recipe:
+    harness: claude
+  session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/4dace0c5-aa4d-487d-918e-f0f17e4c4469.jsonl
+- seat: B
+  address: t5k2
+  name: ak-slot-b-t57w
+  recipe:
+    harness: claude
+    model: claude-fable-5-2
+    effort: high
+  session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/c6ecc103-7730-4361-8721-0df9abec1547.jsonl
+- seat: C
+  address: t5k3
+  name: ak-slot-c-t57w
+  recipe:
+    harness: agy
+    model: neon
+    effort: xhigh
+  session: /home/ivan/.gemini/antigravity-cli/conversations/35fbe7e8-72b6-44d7-982d-62d86ebcf5d2.db
+- seat: D
+  address: t5k4
+  name: ak-slot-d-t57w
+  recipe:
+    harness: pi
+    model: openai/gpt-6.2-astra
+    effort: high
+  session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-06T14-48-16-181Z_76f4ad70-2189-4130-8125-49873316c78b.jsonl
+spans:
+- from: '2026-12-06T14:47:27Z'
+  to: '2026-12-06T15:19:03Z'

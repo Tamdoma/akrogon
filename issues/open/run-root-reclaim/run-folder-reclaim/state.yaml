@@ -1,0 +1,39 @@
+slug: run-folder-reclaim
+phase: implement
+created: 2026-12-06T19:00:40.617Z
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#195"
+busy_since:
+  A: 2026-12-06T19:00:58.554Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+worktree: /home/ivan/.akrogon/worktrees/akrogon/run-folder-reclaim
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t126
+  B:
+    session: infra
+    address: t5mh
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+direct: true
+frozen: {}

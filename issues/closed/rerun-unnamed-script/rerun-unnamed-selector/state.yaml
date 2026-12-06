@@ -1,0 +1,48 @@
+slug: rerun-unnamed-selector
+phase: merged
+created: 2026-12-06
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak37a1c2cda4a789ddc91686ecc97dae
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5k7
+  B:
+    session: infra
+    address: t5kg
+prompted:
+  B:
+    turn: 1
+    address: t5kg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T15:26:36.218Z
+broadcast:
+  kind: issue
+  name: rerun-unnamed-script
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/rerun-unnamed-script
+  pushed: 2f3fae207eb05bc169128d4581016261bf0bd508
+  sources: []
+frozen:
+  tests/verify.test.ts: 671779c6e90508fe09dcef3877c5d7452d8175cb
+frozen_cited: []

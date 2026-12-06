@@ -1,0 +1,48 @@
+slug: review-to-fix
+phase: merged
+created: 2026-12-06
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak754c1d5633cf3ed99a15ffbfae491a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5k6
+  B:
+    session: infra
+    address: t5kh
+prompted:
+  B:
+    turn: 1
+    address: t5kh
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T15:31:48.137Z
+broadcast:
+  kind: issue
+  name: review-skip-empty-repair
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/review-skip-empty-repair
+  pushed: 96d7175c3100ff248cac2b3894751f22250f081e
+  sources: []
+frozen:
+  tests/phase.test.ts: 2fc4c41c9236086a0faad6e58593a71ca5319e91
+frozen_cited: []

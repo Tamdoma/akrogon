@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: systemd scope RuntimeMaxSec stop of a process tree (stop mechanics of a user scope)
+    command: systemd-run --user --scope --quiet --slice=akrogon.slice -p RuntimeMaxSec=2 -p TimeoutStopSec=5 -- sh -c 'sleep 30 & sleep 30'
+    identity: local user ivan, user systemd manager
+    target: this host's user systemd manager
+    version: systemd 262, bun 1.4.5
+    date: '2026-12-06'
+    result: exit 143 after 2,097 ms; TERM-ignoring child exit 137 after 7,180 ms; no leftover process
+    cleanup: transient scopes end with the command
+    limits: proves a user scope stop ends the whole tree within TimeoutStopSec; does not prove akrogon's stopRunUnits path
+    record: issues/chart/land-check-deadline/forks/deadline.md
+  - operation: systemctl --user stop of a scope running bun run --parallel, and bun's output after it
+    command: systemd-run --user --scope (bun run --parallel fixture) then systemctl --user stop <scope>
+    identity: local user ivan, user systemd manager
+    target: this host's user systemd manager
+    version: bun 1.4.5
+    date: '2026-12-06'
+    result: all 4 processes ended, stop returned in 4 ms; no Exited with code or Signaled line for scripts in flight; finished chain printed Done in
+    cleanup: scope removed by the stop
+    limits: one bun version; framework runner output read from the kept 2026-12-05 log
+    record: issues/chart/land-check-deadline/forks/deadline.md (P2, slots/map-B.md F6)
+  - operation: replay of the bound over every registered repo's issues/timings.jsonl
+    command: python replay in issues/chart/land-check-deadline/forks/deadline.md P4
+    identity: local user ivan
+    target: registered repos' issues/timings.jsonl
+    version: records as of 2026-12-06
+    date: '2026-12-06'
+    result: one land leg past the bound since 2026-11-01 (framework verify 282.4 min against 43.2 min); no green leg past it; closest green 37%
+    cleanup: none needed
+    limits: history only
+    record: issues/chart/land-check-deadline/forks/deadline.md

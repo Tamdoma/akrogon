@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: akrogon full suite timing on this host (no external operation)
+    command: bun test --timeout=120000 --parallel=4 --max-concurrency=5 --no-isolate, scratch worktree, before and after three wait values changed
+    identity: local user
+    target: akrogon 0e4f8aa9 scratch worktree
+    version: bun 1.4.5
+    date: '2026-12-06'
+    result: 133.1 s before, 111.6 s after (three values), 1639 tests, one unrelated scratch-path failure in both
+    cleanup: scratch worktree removed
+    limits: one run each, no 3-concurrent probe; the leaf measures its own full set
+    record: issues/chart/akrogon-speed/forks/suite-sleeps.md

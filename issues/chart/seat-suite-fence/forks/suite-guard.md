@@ -1,0 +1,45 @@
+# akrogon's own whole-suite guard (Fog item)
+
+## Question
+
+1. Is akrogon's own refusal built, where, and under which caller value?
+2. What counts as a whole run?
+3. Its own leaf or folded into the code leaf?
+4. Also guard a seat's bare `bun test` through `AKROGON_SEAT_CGROUP`?
+
+### Carries
+
+- CHART.md Fog (A told the operator it folds this in unless the operator objects). Signpost 3a. Operator o1 (no akrogon suite trim chart): akrogon's suite stays in `checks`.
+- check-caller.md Taken: `AKROGON_CHECK_CALLER`.
+
+## Findings
+
+- Harm: suite-waits ran 26 whole-suite run-checks under names other than `test`, 101-564 s each, some three at once, outside the `full` line (issues/timings.jsonl, B). swf-bseq-1 about 13 of 32 cores for 25+ min (CHART.md Fog). The text rule exists (implement-issue/SKILL.md:25). Existing code point: the bunfig.toml preload tests/isolation.ts, run before every `bun test` that loads this repo's bunfig (A,B,C,D; D R5 on the scope of "any spelling").
+- Refuse only under `run-check`. Unset (operator hand run, the old release running this branch's preload) passes (C pitfall 1).
+- Whole-run rule: Bun reads a bare positional as a name filter and the guard has no flag table, so use run-check's existing rule (src/run-check.ts:231-265): narrow only when a token starts with `./` or `/` and names an existing regular file, and no such token names a directory (B R5, C R4).
+- Gap: `bun test ./tests/*.test.ts` names every file and passes. A count limit has no named source (B R6).
+- Under `--parallel=4` the refusal prints per worker and takes about 1.1 s. Done-criteria name no timing or single-line stderr (C R4).
+- Split: D R3, the consumer shares no file with the producer. The design rule for a `blocked-by` output the producer can merge with its own proof makes the producer a prerequisite leaf. Split, the guard is proven through the landed export (B R7).
+- `AKROGON_SEAT_CGROUP`: B R9 and C say it is present in a bare seat `bun test` and absent under run-check and verify. D: not proof of provenance. No harm from a bare seat `bun test` is recorded.
+- package.json:6's systemd-run service carries no caller value, so the guard passes it whether or not it starts from run-check (D R2). Outside coverage.
+
+## Charting proofs
+
+- Bun preload argv and early exit. Command: in a scratch folder with bunfig.toml `[test] root="tests" preload=["./tests/pre.ts"]`, a preload printing `/proc/self/cmdline` and, for `--test-worker`, `/proc/<ppid>/cmdline`, and two one-test files: `bun test --parallel=2`, `bun test --parallel=2 ./tests/a.test.ts`, `bun test --parallel=2 ./tests/a.test.ts ./tests/b.test.ts`, `sh -c 'exec bun test --parallel=2'`, `PROBE_REFUSE=1 bun test --parallel=2` (preload `process.exit(1)`). Identity: operator user, no secrets. Version: bun 1.4.5. Date: 2026-12-06. Result: one-file run is single-process with the real args in self cmdline; multi-file and whole runs use `--test-worker` children without selectors and the parent cmdline holds the real args, wrapped too; the refusing preload exits 1 in 45 ms with 0 test bodies. Cleanup: scratch folder in the session scratchpad, removed after the pass. Limits: does not prove akrogon's 113-file `--parallel=4 --no-isolate` timing (C: about 1.1 s, rc 1, 0 bodies), that run-check passes the caller value (L1's own criterion), or the package.json service route. C and D ran the same probe independently (slots/map-C.md, map-D.md).
+
+## Taken
+
+A's pick (semi-autopilot, 2026-12-06), signpost 3a and the evidence above:
+
+1. Build it. At the top of tests/isolation.ts, before the temp sweep: when `AKROGON_CHECK_CALLER` is `run-check` and the run is whole, exit non-zero with a message naming `akrogon verify` and the `./path` form. Any other value or unset passes.
+2. Whole means no token that starts with `./` or `/` and names an existing regular file, or any such token naming a directory. Tokens are read from `/proc/self/cmdline`, or the parent's when the process is a `--test-worker`. A bare filter and a space-separated flag value count as whole.
+3. Its own leaf `suite-guard`, owning tests/isolation.ts (and tests/AREA.md if it describes the preload), `blocked-by: [run-fence]`.
+4. No `AKROGON_SEAT_CGROUP` condition. Stated gaps: a bare seat `bun test`, the package.json service and a glob naming every file pass.
+
+Reason: real harm, an existing text rule that did not stop it, and an existing code point every spelling passes through (3a). The split proves the guard through the landed export and keeps the producer free of Bun argv handling (D R3, B R7).
+
+Rejected: fold into the code leaf (proof cannot go through the installed export, B R7). Text only (3a's bar is met). A count limit for globs (no named source). `AKROGON_SEAT_CGROUP` condition (no recorded harm from bare seat runs, 3a; D: not provenance).
+
+Standing dissent: B and C, add the `AKROGON_SEAT_CGROUP` condition.
+
+Binding avoidance mechanisms for suite-guard: done-criteria (a) under `run-check`, `bun test`, `sh -c 'exec bun test --parallel=4'`, `bun test scoreboard` and `bun test --timeout 120000` exit non-zero before any test body, naming `akrogon verify`; (b) under `run-check`, `bun test ./tests/scoreboard.test.ts` and a two-file `./` run run their tests; (c) with the value unset or `verify-leaf`, a whole run runs (the leaf's own `akrogon verify` receipt shows the last); (d) the second half of `checks.test` (changed files by `./` path, `--rerun-each=5`) still runs. No criterion names a duration or stderr line count.

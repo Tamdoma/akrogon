@@ -64,3 +64,8 @@ Step on main done 2026-12-05: `max_active: 4` added to issues/config.yaml; `akro
 - N4 pending (door reading: not needed under 7a): herdr-core changes and hc reinstall. Needed only if 7b. Destination: authorization record in this file. Done: operator yes or no.
 - Paid runs (pilot sessions, replay under 2c): covered by the standing grant of 2026-11-23, no row needed.
 - Keys and accounts: none new.
+
+- 2026-12-06 changed list (akrogon-speed, operator door message 2026-12-06): N5 pending: `~/.akrogon/config.yaml` edits (seat model, effort or `max_active`). Needed only if an akrogon-speed pick changes a seat's model or effort or the machine-wide cap. Purpose: apply that pick. Destination: authorization record in this file. Done: operator yes or no. N6: paid trial runs for akrogon-speed measurements and leaf proofs, covered by the standing grant of 2026-11-23, no answer needed. Keys and accounts: none new.
+
+- 2026-12-06 land-light-runs (door t126, added by operator "2a"): needs none; the load test is free host CPU on the framework repo through run-check.
+- 2026-12-06 N7 (land-light-runs, operator "N7a"): pause framework and akrogon once the current framework land ends, run the load test (~90 min), unpause right after.

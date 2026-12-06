@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: framework rerun script on a describe-unnamed name (existing consumer contract)
+    command: AKROGON_RERUN_NAMES=<file with "end offer gone via the CLI > (unnamed)"> bun .claude/hooks/scripts/rerun-named-failures.ts
+    identity: local user, framework checkout
+    target: framework .claude/hooks/scripts/rerun-named-failures.ts
+    version: framework main 2026-12-06, bun 1.4.5
+    date: '2026-12-06'
+    result: exit 1, "no framework:verify bun test script holds a file naming"; the (unnamed) <script> form reran green in recorded runs 91606ba7, 7e92929f, 78bab54c
+    cleanup: scratch names file only
+    limits: proves the refusal and the accepted form; the leaf proves akrogon writes the accepted form
+    record: issues/chart/akrogon-speed/forks/rerun-unnamed.md

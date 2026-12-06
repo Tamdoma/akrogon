@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: audit of past mixed review rounds (no external operation)
+    command: read-only jq and git over issues/log.jsonl and review-B.md in framework and akrogon
+    identity: local read
+    target: framework and akrogon records
+    version: akrogon 0e4f8aa9
+    date: '2026-12-06'
+    result: 12 mixed rounds read; no B repair needed B; 167 zero-commit review-repair-fix visits across 4 repos (C)
+    cleanup: none
+    limits: does not prove the new move; the leaf's own criteria do
+    record: issues/chart/akrogon-speed/forks/review-routing.md
