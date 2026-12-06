@@ -654,7 +654,11 @@ test('a receipt without a watcher turn does not suppress the one resend', async 
 test('stop kills the verified timer; stale and forged ticks run nothing', async () => {
   const f: HcFixture = await hcFixture();
   try {
-    const rig: Rig = await watchUp(f);
+    // 2 s ticks: this test pastes control lines while dues are live. Herdr-core's `send` waits
+    // out a starting terminal's noisy output before typing, and sub-2 s ticks keep the watcher's
+    // screen never-quiet through the control sends (the start gate failing the paste). The
+    // send/dues interleavings the test proves are interval-independent.
+    const rig: Rig = await watchUp(f, { interval: '2' });
     rig.timer = await started(rig);
     const first: string = rig.timer;
     const w: Term = await get(f.core, rig.watcher);
@@ -1092,7 +1096,8 @@ test('a root containing a space works through start, tick and stop', async () =>
       },
     });
 
-    const rig: Rig = await watchUp(f, { root: sroot, name: 'watcher-sp' });
+    // 2 s ticks for the same live-dues paste-collision reason as `stop kills the verified timer`.
+    const rig: Rig = await watchUp(f, { root: sroot, name: 'watcher-sp', interval: '2' });
     rig.timer = await started(rig);
     const t: Term = await get(f.core, rig.timer);
     expect(t.labels['akrogon.watch-timer']).toBe('sproot');
@@ -1262,7 +1267,8 @@ async function consultTerm(
 test('stop closes the watch consultant after the timer, tolerating none', async () => {
   const f: HcFixture = await hcFixture();
   try {
-    const rig: Rig = await watchUp(f);
+    // 2 s ticks for the same live-dues paste-collision reason as `stop kills the verified timer`.
+    const rig: Rig = await watchUp(f, { interval: '2' });
     rig.timer = await started(rig);
     // No consultant live: stop prints the single line `stopped <timer>` (the hook appends
     // ` t=<turn>` to stop's last output line).
