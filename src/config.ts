@@ -117,6 +117,7 @@ export const repoSchema = z
       'DBUS_SESSION_BUS_ADDRESS',
       'AKROGON_SESSIONS',
       'AKROGON_SESSION_MINUTES',
+      'AKROGON_CHECK_DEADLINE_MS',
     ]);
     const envName: RegExp = /^[A-Z_][A-Z0-9_]*$/;
     for (const [field, names] of [

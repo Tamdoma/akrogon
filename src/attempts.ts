@@ -21,7 +21,13 @@ export const attemptCauseSchema = z.enum([
 export type Cause = z.infer<typeof attemptCauseSchema>;
 
 // The red-row write shape: a cause is required, `run` exactly for the two verify causes.
-type VerifyWrite = { cause: 'verify_red' | 'verify_error'; run: string; base_run?: string; base_verdict?: string };
+type VerifyWrite = {
+  cause: 'verify_red' | 'verify_error';
+  run: string;
+  base_run?: string;
+  base_verdict?: string;
+  timeout?: string[];
+};
 export type RedWrite =
   VerifyWrite | { cause: 'gate' | 'conflict' | 'dirty' | 'push_refused' | 'push_error' | 'land_lost' };
 
@@ -59,6 +65,7 @@ export const attemptRecordSchema = z.object({
   run: z.string().optional(),
   base_run: z.string().optional(),
   base_verdict: z.string().optional(),
+  timeout: z.array(z.string()).optional(),
   start: z.string().optional(),
   end: z.string(),
   pressure: z

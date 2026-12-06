@@ -5,7 +5,7 @@ import { readGlobal, requireRepo, type Repo } from './config';
 import { LogError, readLog } from './evidence';
 import { trackingRef } from './preflight';
 import { command, run, type Result } from './shell';
-import { readVerifyRuns, type VerifyRun } from './verify';
+import type { VerifyRun } from './verify';
 
 type Flip = { name: string; command: string; test: string; end: string };
 type Line = { name: string; test: string; count: number; last: string };
@@ -309,6 +309,9 @@ export async function flakyLines(repo: Repo, runs: VerifyRun[], since?: string):
 
 export async function flakyCommand(cwd: string, since?: string): Promise<void> {
   const repo: Repo = await requireRepo(readGlobal(), cwd);
+  // Lazy: verify.ts imports this module's scan, so a static edge back would
+  // cycle the graph run-check reaches through src/deadline.ts.
+  const { readVerifyRuns } = await import('./verify');
   for (const line of await flakyLines(repo, readVerifyRuns(repo), since))
     console.log(`${line.count} ${line.last} ${line.name} ${line.test}`);
 }

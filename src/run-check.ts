@@ -30,11 +30,23 @@ import { repoInventory, RepoMismatchError, readState, type Inventory, type Leaf,
 import { command, type Result } from './shell';
 import { RUN_CHECK_USAGE } from './usage';
 import { appendTiming } from './timing';
-import { callerScope, runCancelled, withAdmission } from './admission';
+import { callerScope, runCancelled, withAdmission, type Admission } from './admission';
 import { locate, type LogTarget } from './evidence';
 import { FlockError, flockHold } from './flock';
 import { captureAncestry } from './pack';
-import { leafSlice, runSlice, runUnitArgv, runUnitBase, runtimeDir, sessionBusAddress, startRunGuard } from './scope';
+import {
+  leafSlice,
+  procRoot,
+  runSlice,
+  runUnitArgv,
+  runUnitBase,
+  runtimeDir,
+  sessionBusAddress,
+  sliceCgroup,
+  sliceUnit,
+  startRunGuard,
+  stopRunUnits,
+} from './scope';
 import { claimRunFolder, recordRunRoot, releaseRunFolder } from './run-folder';
 import { isToolEntryDir, relocateFromToolCgroup } from './tool-cgroup';
 import { type Phase } from './routing';
@@ -389,6 +401,62 @@ async function writeSwallowingEpipe(fd: number, text: string): Promise<void> {
   }
 }
 
+export interface LegDeadline {
+  ms: number;
+  source: string;
+}
+
+// The stop of one deadline-stopped leg, run inside the timer callback and
+// awaited in checkedRun's own flow: the scan reads the raw capture bytes
+// before the akrogon line exists, the scope's process command lines are read
+// from cgroup.procs before the stop, and stopRunUnits then ends the whole
+// scope. Pipes in command lines are written as spaces so the composed line
+// never parses as chain output.
+async function stopLeg(
+  slice: string,
+  runUnit: string,
+  name: string,
+  bound: LegDeadline,
+  captureOut: string,
+  captureErr: string,
+): Promise<{ line: string; scan: { names: string[]; inflight: string[] } }> {
+  const read = (path: string): string => {
+    try {
+      return readFileSync(path, 'utf8');
+    } catch {
+      return '';
+    }
+  };
+  // Lazy: deadline.ts reaches back into run-check through the flaky chain, so a
+  // static edge would cycle this module's own graph.
+  const { deadlineScan } = await import('./deadline');
+  const scan: { names: string[]; inflight: string[] } = deadlineScan(read(captureOut) + read(captureErr));
+  const dir: string = resolve(sliceCgroup(slice), runUnit);
+  let commandLines: string[] = [];
+  try {
+    const procs: string = readFileSync(resolve(dir, 'cgroup.procs'), 'utf8').trim();
+    commandLines = procs
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((pid) => {
+        try {
+          return readFileSync(resolve(procRoot(), pid, 'cmdline'), 'utf8').split('\0').filter((part) => part !== '').join(' ');
+        } catch {
+          return '';
+        }
+      })
+      .filter((line) => line !== '');
+  } catch {
+    // The unit is already gone: the stop below excuses it through the same gone read.
+  }
+  const clean = (text: string): string => text.replace(/[|\n\r]/g, ' ').trim();
+  const scripts: string = scan.names.length === 0 ? 'none' : scan.names.map(clean).join(', ');
+  const procs: string = commandLines.length === 0 ? 'none' : commandLines.map(clean).join(', ');
+  const line: string = `akrogon deadline ${name} bound ${bound.ms} ms (${bound.source}); stopping ${runUnit}; scripts: ${scripts}; procs: ${procs}`;
+  await stopRunUnits(sliceUnit(slice, runUnit));
+  return { line, scan };
+}
+
 export async function checkedRun(
   repo: Repo,
   { slug, target, scope, unit, phase, attempt }: LeafTarget,
@@ -397,7 +465,16 @@ export async function checkedRun(
   argv: string[],
   cwd: string,
   rerunNames?: string,
-): Promise<{ code: number; log: string; output: string; stderr_final_nl: boolean; duration_ms: number }> {
+  legDeadline?: LegDeadline,
+  comparePass?: boolean,
+): Promise<{
+  code: number;
+  log: string;
+  output: string;
+  stderr_final_nl: boolean;
+  duration_ms: number;
+  deadline?: { ms: number; names: string[]; inflight: string[] };
+}> {
   // A direct library call gets the same relocation the CLI entry runs: the
   // writer leaves its t- before any record or capture.
   relocateFromToolCgroup();
@@ -405,6 +482,9 @@ export async function checkedRun(
   if (early !== undefined) throw new PublishRefusedError(early);
   const run: string = randomUUID();
   const caller: LeafTarget = { slug, target, scope, unit, phase, attempt };
+  // A base-compare leg verifies main's content, not the leaf under attempt:
+  // its timing rows attribute to no attempt, while its admission keeps the
+  // attempt so the leg never waits behind the very land hold it serves.
   const check = {
     slug,
     run,
@@ -412,7 +492,7 @@ export async function checkedRun(
     scope,
     ...(phase === undefined ? {} : { phase }),
     ...(unit === undefined ? {} : { unit }),
-    ...(attempt === undefined ? {} : { attempt }),
+    ...(attempt === undefined || comparePass === true ? {} : { attempt }),
   };
   failedRefusal(caller, repo, name, run);
   const leafTempDir: string = ensureLeafTemp(repo, slug);
@@ -498,6 +578,76 @@ export async function checkedRun(
               ...(admission.kind === 'held' ? { wait_ms: admission.wait_ms } : {}),
             });
             const started: number = Date.now();
+            // The leg deadline arms only on a held run whose caller passed a
+            // bound: the monotonic timer starts with the leg, marks the leg
+            // stopped and stops the leg's own scope. The stop promise is
+            // awaited in the flow below, so a failed stop rejects checkedRun.
+            let stoppedScan: { names: string[]; inflight: string[] } | undefined;
+            let deadlineLine: string | undefined;
+            let stopPromise: Promise<void> | undefined;
+            const spawnHeld = async (held: Extract<Admission, { kind: 'held' }>): Promise<Result> => {
+              // With run_root set, a held run's TMPDIR is a claimed RAM folder the run
+              // removes once its units are empty, else reclaim-runs; the run root and
+              // its record stay on disk.
+              const runParent: string | undefined = ensureRunRoot();
+              if (runParent !== undefined) recordRunRoot(runParent);
+              await startRunGuard(slice, run, process.pid);
+              let tmp: string | undefined;
+              try {
+                if (await runCancelled(held.record_path, repo.name))
+                  throw new Error(`run ${run} cancelled by akrogon stop`);
+                tmp = runParent === undefined ? undefined : claimRunFolder(runParent, held.claim);
+                let timer: ReturnType<typeof setTimeout> | undefined;
+                const spawned: Promise<Result> = spawnLogged(
+                  [
+                    'flock',
+                    '-s',
+                    lockPath,
+                    ...runUnitArgv(slice, run, argv, env.DBUS_SESSION_BUS_ADDRESS, env.XDG_RUNTIME_DIR),
+                  ],
+                  cwd,
+                  {
+                    ...env,
+                    ...(tmp === undefined ? {} : scratchEnv(tmp)),
+                    DBUS_SESSION_BUS_ADDRESS: sessionBusAddress(),
+                    XDG_RUNTIME_DIR: runtimeDir(),
+                  },
+                  { out: captureOut, outFd: capFd, err: captureErr },
+                );
+                if (legDeadline !== undefined)
+                  timer = setTimeout(() => {
+                    stopPromise = (async () => {
+                      const stop: { line: string; scan: { names: string[]; inflight: string[] } } = await stopLeg(
+                        slice,
+                        runUnit,
+                        name,
+                        legDeadline,
+                        captureOut,
+                        captureErr,
+                      );
+                      deadlineLine = stop.line;
+                      stoppedScan = stop.scan;
+                    })();
+                  }, legDeadline.ms);
+                try {
+                  if (stopPromise === undefined) {
+                    const finished: Result = await spawned;
+                    clearTimeout(timer);
+                    if (stopPromise === undefined) return finished;
+                  }
+                  spawned.catch(() => {});
+                  const [result] = await Promise.all([spawned, stopPromise]);
+                  return result;
+                } finally {
+                  clearTimeout(timer);
+                }
+              } finally {
+                // The record stays until the scope is gone, so work left draining in it
+                // keeps holding what the run held.
+                await held.end();
+                if (tmp !== undefined) await releaseRunFolder(tmp, held.claim);
+              }
+            };
             const result: Result =
               admission.kind === 'nested'
                 ? await spawnLogged(['flock', '-s', lockPath, ...argv], cwd, env, {
@@ -505,41 +655,7 @@ export async function checkedRun(
                     outFd: capFd,
                     err: captureErr,
                   })
-                : await (async () => {
-                    // With run_root set, a held run's TMPDIR is a claimed RAM folder the run
-                    // removes once its units are empty, else reclaim-runs; the run root and
-                    // its record stay on disk.
-                    const runParent: string | undefined = ensureRunRoot();
-                    if (runParent !== undefined) recordRunRoot(runParent);
-                    await startRunGuard(slice, run, process.pid);
-                    let tmp: string | undefined;
-                    try {
-                      if (await runCancelled(admission.record_path, repo.name))
-                        throw new Error(`run ${run} cancelled by akrogon stop`);
-                      tmp = runParent === undefined ? undefined : claimRunFolder(runParent, admission.claim);
-                      return await spawnLogged(
-                        [
-                          'flock',
-                          '-s',
-                          lockPath,
-                          ...runUnitArgv(slice, run, argv, env.DBUS_SESSION_BUS_ADDRESS, env.XDG_RUNTIME_DIR),
-                        ],
-                        cwd,
-                        {
-                          ...env,
-                          ...(tmp === undefined ? {} : scratchEnv(tmp)),
-                          DBUS_SESSION_BUS_ADDRESS: sessionBusAddress(),
-                          XDG_RUNTIME_DIR: runtimeDir(),
-                        },
-                        { out: captureOut, outFd: capFd, err: captureErr },
-                      );
-                    } finally {
-                      // The record stays until the scope is gone, so work left draining in it
-                      // keeps holding what the run held.
-                      await admission.end();
-                      if (tmp !== undefined) await releaseRunFolder(tmp, admission.claim);
-                    }
-                  })();
+                : await spawnHeld(admission);
             const refusedReason: string | undefined = await ownerRefusal(target, repo, true);
             if (refusedReason !== undefined) {
               // The holder may have moved mid-run: drop the stale captures under
@@ -554,16 +670,23 @@ export async function checkedRun(
               refusePublish(refusedReason, result);
             }
             const kept: string = resolve(target, `check-${encodeURIComponent(name)}-${Date.now()}-${process.pid}.log`);
+            // A stopped leg's exit is forced non-zero before check_end is written:
+            // a command that returned 0 as the stop landed never enters the green
+            // history that sets the bound. The akrogon line sits in the kept log
+            // only; the scan input already read the raw capture bytes.
+            const stopped: boolean = stopPromise !== undefined;
+            const code: number = stopped ? 124 : result.code;
+            const bytes: string = result.stdout + result.stderr + (deadlineLine === undefined ? '' : `${deadlineLine}\n`);
             // The publish precedes the echoes: kept file, check_end row and
             // capture unlinks all stand even when the echo pipe's reader is
             // gone (the seat's t- kill closes it mid-run).
-            writeFileSync(kept, result.stdout + result.stderr);
+            writeFileSync(kept, bytes);
             // The command's own run time without admission wait, measured from spawn.
             const durationMs: number = Date.now() - started;
             appendTiming(repo, {
               kind: 'check_end',
               ...check,
-              exit: result.code,
+              exit: code,
               duration_ms: durationMs,
               log: kept,
             });
@@ -571,11 +694,14 @@ export async function checkedRun(
             unlinkSync(captureErr);
             echo = result;
             return {
-              code: result.code,
+              code,
               log: kept,
               output: result.stdout + result.stderr,
               stderr_final_nl: result.stderr.endsWith('\n'),
               duration_ms: durationMs,
+              ...(stopped && stoppedScan !== undefined && legDeadline !== undefined
+                ? { deadline: { ms: legDeadline.ms, names: stoppedScan.names, inflight: stoppedScan.inflight } }
+                : {}),
             };
           } finally {
             closeSync(capFd);

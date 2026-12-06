@@ -14,7 +14,7 @@ import {
   type Restacked,
 } from './phase';
 import { appendAttempt, readPressure, type PressureSnapshot, type RedWrite } from './attempts';
-import { readVerifyRuns, uncoveredMainRedUnits, verify, type Unit, type VerifyRun } from './verify';
+import { readVerifyRuns, stoppedCheckNames, uncoveredMainRedUnits, verify, type Unit, type VerifyRun } from './verify';
 import { leafSlice, runSlice, runUnitBase, runtimeDir, sessionBusAddress, sessionBusEnv } from './scope';
 import { displayEnv } from './run-check';
 import { callerScope, withAdmission, type AdmissionHolder } from './admission';
@@ -48,6 +48,7 @@ export async function launchLand(repo: Repo, slug: string, attempt: string): Pro
       'AKROGON_HOME',
       'AKROGON_LEAF_TEMP_ROOT',
       'AKROGON_RETIRED_TEMP_ROOT',
+      'AKROGON_CHECK_DEADLINE_MS',
       ...displayEnv.filter((name: string): boolean => name !== 'XDG_RUNTIME_DIR'),
     ].flatMap((name: string): string[] => {
       const value: string | undefined = process.env[name];
@@ -135,6 +136,14 @@ async function commandFailed(
     saveState(leaf.path, { ...readState(leaf.path), batch: undefined });
   });
   await mergeWake(global, repo);
+}
+
+// The verify_red attempt row carries `timeout` exactly when a leg of the head
+// pass or its base comparison was deadline-stopped; every other red row shape
+// stays unchanged.
+function timeoutField(repo: Repo, headRun: string, baseRun?: string): { timeout?: string[] } {
+  const stopped: string[] = stoppedCheckNames(readVerifyRuns(repo), headRun, baseRun);
+  return stopped.length === 0 ? {} : { timeout: stopped };
 }
 
 // Taken-8: the returning leaf's last red merge run sits on exactly the recorded holder head (no
@@ -240,6 +249,7 @@ async function landAttempt(
                   ...(verdict.baseRun === undefined
                     ? {}
                     : { base_run: verdict.baseRun, base_verdict: verdict.baseRun }),
+                  ...timeoutField(repo, result.id, verdict.baseRun),
                 },
                 endOf(record, pressureDir),
               );
@@ -252,7 +262,7 @@ async function landAttempt(
               slug,
               attempt,
               { reason: 'red', run: result.id, top },
-              { cause: 'verify_red', run: result.id },
+              { cause: 'verify_red', run: result.id, ...timeoutField(repo, result.id) },
               endOf(record, pressureDir),
             );
         }

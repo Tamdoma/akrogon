@@ -23,10 +23,12 @@ import {
   type RepoConfig,
 } from './config';
 import { failedTests, scanBunOutput, type BunScan } from './flaky';
+import { legDeadlineRows, parseDeadlineMs, type LegBound } from './deadline';
+import { readTimings } from './timing';
 import { checkLocation } from './guard';
 import { createSparseWorktree, emitEnvFile } from './next';
 import { trackingRef } from './preflight';
-import { checkedRun, displayEnv, leafFields, leafTarget, refuse, type LeafTarget } from './run-check';
+import { checkedRun, displayEnv, leafFields, leafTarget, refuse, type LeafTarget, type LegDeadline } from './run-check';
 import {
   command,
   CommandError,
@@ -87,6 +89,7 @@ const commandRowSchema = z
     tests_run: z.number().int().nonnegative().optional(),
     scripts: scriptsSchema.optional(),
     script_count: z.number().int().positive().optional(),
+    deadline_ms: z.number().int().positive().optional(),
     rerun: z
       .looseObject({
         exit: z.number().int(),
@@ -98,6 +101,7 @@ const commandRowSchema = z
         tests_run: z.number().int().nonnegative().optional(),
         scripts: scriptsSchema.optional(),
         script_count: z.number().int().positive().optional(),
+        deadline_ms: z.number().int().positive().optional(),
       })
       .optional(),
   })
@@ -140,6 +144,7 @@ export const verifyRunSchema = z.looseObject({
   pid: z.number().int(),
   boot_id: z.string(),
   setup: z.number().int().optional(),
+  setup_deadline_ms: z.number().int().positive().optional(),
   test_files: z.number().int().nonnegative().optional(),
   test_lines: z.number().int().nonnegative().optional(),
   commands: z.array(commandRowSchema),
@@ -248,6 +253,7 @@ function newest(runs: VerifyRun[]): VerifyRun | undefined {
 }
 
 // A run that finished with setup passing, under the expected command set, and holds at least one failing command.
+// A row whose final leg was deadline-stopped is never reused as the --known-red head verdict.
 function redRun(repo: Repo, tree: string, expected: readonly NamedCommand[]): VerifyRun | undefined {
   return newest(
     readVerifyRuns(repo).filter(
@@ -255,7 +261,8 @@ function redRun(repo: Repo, tree: string, expected: readonly NamedCommand[]): Ve
         run.tree === tree &&
         completed(run) &&
         sameCommands(run.commands, expected) &&
-        run.commands.some((item) => item.exit !== 0),
+        run.commands.some((item) => item.exit !== 0) &&
+        !run.commands.some((item) => item.deadline_ms !== undefined),
     ),
   );
 }
@@ -271,9 +278,17 @@ function greenRun(repo: Repo, tree: string, expected: readonly NamedCommand[]): 
 }
 
 // A completed merge head run is checked against the normal; base comparisons
-// and unfinished passes never are.
+// and unfinished passes never are. A run with any deadline-stopped leg — setup,
+// a final leg or a first leg kept in rerun — never is either: its wall time says
+// nothing about the machine and it gets no slow-merge stamp.
 function slowChecked(run: VerifyRun): boolean {
-  return run.scope === 'merge' && run.compares === undefined && run.end !== undefined;
+  return (
+    run.scope === 'merge' &&
+    run.compares === undefined &&
+    run.end !== undefined &&
+    run.setup_deadline_ms === undefined &&
+    run.commands.every((item) => item.deadline_ms === undefined && item.rerun?.deadline_ms === undefined)
+  );
 }
 
 // Only a fully executed green-setup run enters the normal: reused and blocked
@@ -316,6 +331,8 @@ async function knownRedReceipt(repo: Repo, sha: string, scope: VerifyScope): Pro
       for (const entry of head.commands) {
         if (entry.exit === 0 || entry.blocked !== undefined) continue;
         red += 1;
+        // A head entry whose final leg was deadline-stopped is never a known-red receipt.
+        if (entry.deadline_ms !== undefined) return false;
         // A rerun row's final failures are stored; its log holds only the rerun's own names.
         const names: string[] = entry.failures ?? (await failedTests(repo, entry.log));
         if (names.includes('(log gone)')) return false;
@@ -327,6 +344,8 @@ async function knownRedReceipt(repo: Repo, sha: string, scope: VerifyScope): Pro
               (item) => item.name === entry.name && item.command === entry.command,
             );
             if (onBase === undefined || onBase.exit === 0 || onBase.blocked !== undefined) continue;
+            // A base entry whose final leg was deadline-stopped covers nothing.
+            if (onBase.deadline_ms !== undefined) continue;
             const baseNames: string[] = onBase.failures ?? (await failedTests(repo, onBase.log));
             if (names.every((name) => baseNames.includes(name))) return true;
           }
@@ -390,6 +409,10 @@ async function resolvedOnMain(
     if (landed.end! <= red.end!) continue;
     const hit = matching(landed, unit);
     if (hit === undefined || hit.reused !== undefined) continue;
+    // A red entry whose final leg was deadline-stopped resolves no main red as the
+    // landed run: parts of its suite never ran. An exit-0 row carrying the marker is
+    // a shape no real run writes, so it falls to the ordinary exit rules.
+    if (hit.deadline_ms !== undefined && hit.exit !== 0) continue;
     if (hit.rerun?.failures?.includes(unit.test)) continue;
     if (!(await onMain(landed.sha))) continue;
     if (!(await before(red.sha, landed.sha))) continue;
@@ -421,6 +444,8 @@ export async function uncoveredMainRedUnits(repo: Repo, sha: string, runId?: str
       if (red.compares === undefined || !completed(red)) continue;
       const item = matching(red, unit);
       if (item === undefined || item.exit === 0 || item.reused !== undefined) continue;
+      // A base entry whose final leg was deadline-stopped covers nothing.
+      if (item.deadline_ms !== undefined) continue;
       if (!(item.failures ?? (await failedTests(repo, item.log))).includes(unit.test)) continue;
       if (!(await before(red.sha, mergeBase))) continue;
       if (await resolvedOnMain(repo, runs, red, unit, onMain, before)) continue;
@@ -432,11 +457,14 @@ export async function uncoveredMainRedUnits(repo: Repo, sha: string, runId?: str
   const uncovered: Unit[] = [];
   for (const item of head.commands) {
     if (item.exit === 0 || item.blocked !== undefined) continue;
+    // A head entry whose final leg was deadline-stopped is never covered: its suite
+    // never ran whole, whatever its names match on the base.
+    const stopped: boolean = item.deadline_ms !== undefined;
     for (const test of item.failures ?? (await failedTests(repo, item.log))) {
       if (!named(test)) return undefined;
       hasRed = true;
       const unit: Unit = { name: item.name, command: item.command, test };
-      if (!(await covered(unit))) uncovered.push(unit);
+      if (stopped || !(await covered(unit))) uncovered.push(unit);
     }
   }
   return hasRed ? uncovered : undefined;
@@ -444,6 +472,21 @@ export async function uncoveredMainRedUnits(repo: Repo, sha: string, runId?: str
 
 export async function mainRedCover(repo: Repo, sha: string, runId?: string): Promise<boolean> {
   return (await uncoveredMainRedUnits(repo, sha, runId))?.length === 0;
+}
+
+// The stopped check names of one head pass and its base-compare pass, for the
+// attempt row's `timeout` field: `setup` for a stopped setup leg, then each
+// command whose final leg was deadline-stopped, head before base, each once.
+export function stoppedCheckNames(runs: VerifyRun[], headRun: string, baseRun?: string): string[] {
+  const names: string[] = [];
+  for (const id of [headRun, ...(baseRun === undefined ? [] : [baseRun])]) {
+    const run: VerifyRun | undefined = runs.find((row) => row.run === id);
+    if (run === undefined) continue;
+    if (run.setup_deadline_ms !== undefined && !names.includes('setup')) names.push('setup');
+    for (const item of run.commands)
+      if (item.deadline_ms !== undefined && !names.includes(item.name)) names.push(item.name);
+  }
+  return names;
 }
 
 // A pending notice covers only while its file waits in the folder; `error` never covers, `shown` and
@@ -779,31 +822,94 @@ function legFacts(output: string, durationMs: number, mergeScope: boolean): Part
   return { ms: durationMs, ...scanSuiteFacts(output) };
 }
 
+type LegResult = {
+  code: number;
+  log: string;
+  output: string;
+  duration_ms: number;
+  deadline?: { ms: number; names: string[]; inflight: string[] };
+};
+
+// One leg's row fields: exit, log, the deadline marker when it stopped, its
+// failure names and its scanned facts. A stopped leg's names are the deadline
+// scan frozen at stop time; an ordinary red scans its own output.
+function legRow(
+  leg: LegResult,
+  scan: BunScan,
+  mergeScope: boolean,
+  failures: string[] | undefined,
+): Pick<CommandRow, 'exit' | 'log' | 'deadline_ms' | 'failures' | 'timeouts' | 'durations' | 'ms' | 'tests_run' | 'scripts' | 'script_count'> {
+  const timeouts: CommandRow['timeouts'] = timeoutsFor(scan, failures);
+  const durations: CommandRow['durations'] = durationsFor(scan, failures, mergeScope);
+  return {
+    exit: leg.code,
+    log: leg.log,
+    ...(leg.deadline === undefined ? {} : { deadline_ms: leg.deadline.ms }),
+    ...(failures === undefined ? {} : { failures }),
+    ...(timeouts === undefined ? {} : { timeouts }),
+    ...(durations === undefined ? {} : { durations }),
+    ...legFacts(leg.output, leg.duration_ms, mergeScope),
+  };
+}
+
+// A leg's own failure names: the deadline scan's frozen names when it stopped,
+// the ordinary output scan otherwise; green legs name nothing.
+function legNames(leg: LegResult, scan: BunScan): string[] | undefined {
+  if (leg.code === 0) return undefined;
+  return leg.deadline?.names ?? scan.names;
+}
+
 async function commandRow(
   repo: Repo,
   record: PassRecord,
   caller: LeafTarget,
   target: string,
   item: NamedCommand,
-  first: { code: number; log: string; output: string; duration_ms: number },
+  first: LegResult,
+  deadline: LegDeadline | undefined,
 ): Promise<CommandRow> {
   // Names come from the captured output: owner completion may delete the published log first.
   const mergeScope: boolean = record.scope === 'merge';
   const scan: BunScan = scanBunOutput(first.output);
-  const failures: string[] | undefined = first.code === 0 ? undefined : scan.names;
-  const rerun: string | undefined =
-    mergeScope && record.compares === undefined ? repo.config.rerun?.[item.name] : undefined;
-  if (rerun === undefined || failures === undefined || failures.includes('(no test name)') || failures.length > 3) {
-    const timeouts: CommandRow['timeouts'] = timeoutsFor(scan, failures);
-    const durations: CommandRow['durations'] = durationsFor(scan, failures, mergeScope);
+  const failures: string[] | undefined = legNames(first, scan);
+  const firstLeg = (): NonNullable<CommandRow['rerun']> => ({
+    ...legRow(first, scan, mergeScope, failures),
+  });
+  // A deadline-stopped first leg of a merge head pass reruns the whole command
+  // once under the same bound; base comparisons never rerun, and a stopped or
+  // red second leg is final with the second leg's own names.
+  if (first.deadline !== undefined && mergeScope && record.compares === undefined) {
+    const second: LegResult = await checkedRun(
+      repo,
+      caller,
+      record.akrogon_base,
+      item.name,
+      ['sh', '-c', item.command],
+      target,
+      undefined,
+      deadline,
+      record.compares !== undefined,
+    );
+    const secondScan: BunScan = scanBunOutput(second.output);
+    const finalFailures: string[] | undefined = legNames(second, secondScan);
     return {
       ...item,
-      exit: first.code,
-      log: first.log,
-      ...(failures === undefined ? {} : { failures }),
-      ...(timeouts === undefined ? {} : { timeouts }),
-      ...(durations === undefined ? {} : { durations }),
-      ...legFacts(first.output, first.duration_ms, mergeScope),
+      ...legRow(second, secondScan, mergeScope, finalFailures),
+      rerun: firstLeg(),
+    };
+  }
+  const rerun: string | undefined =
+    mergeScope && record.compares === undefined ? repo.config.rerun?.[item.name] : undefined;
+  if (
+    first.deadline !== undefined ||
+    rerun === undefined ||
+    failures === undefined ||
+    failures.includes('(no test name)') ||
+    failures.length > 3
+  ) {
+    return {
+      ...item,
+      ...legRow(first, scan, mergeScope, failures),
     };
   }
   const file: string = resolve(passesRoot(), record.run, `rerun-${encodeURIComponent(item.name)}.txt`);
@@ -824,7 +930,7 @@ async function commandRow(
     if (site.unchained) projected.push(name);
   }
   writeFileSync(file, [...new Set(projected)].map((name) => `${name}\n`).join(''));
-  const second: { code: number; log: string; output: string; duration_ms: number } = await checkedRun(
+  const second: LegResult = await checkedRun(
     repo,
     caller,
     record.akrogon_base,
@@ -832,31 +938,28 @@ async function commandRow(
     ['sh', '-c', rerun],
     target,
     file,
+    deadline,
+    record.compares !== undefined,
   );
   const secondScan: BunScan = scanBunOutput(second.output);
-  const again: string[] = second.code === 0 ? [] : secondScan.names;
-  const still: string[] = failures.filter((name) => again.includes(name));
-  const finalFailures: string[] | undefined = second.code === 0 ? undefined : still.length > 0 ? still : failures;
-  const firstTimeouts: CommandRow['timeouts'] = timeoutsFor(scan, failures);
-  const firstDurations: CommandRow['durations'] = durationsFor(scan, failures, mergeScope);
-  const timeouts: CommandRow['timeouts'] = timeoutsFor(secondScan, finalFailures);
-  const durations: CommandRow['durations'] = durationsFor(secondScan, finalFailures, mergeScope);
+  // A stopped named-unit rerun leg is final: its failures are the first leg's
+  // failures plus the second leg's in-flight script names, each once. An ordinary
+  // rerun keeps the first-leg names it failed again, or all of them when it named none.
+  const inflightScripts: string[] | undefined = second.deadline?.inflight.map((token) => `(script) ${token}`);
+  const finalFailures: string[] | undefined =
+    second.code === 0
+      ? undefined
+      : second.deadline !== undefined
+        ? [...new Set([...failures, ...(inflightScripts ?? [])])]
+        : (() => {
+            const again: string[] = secondScan.names;
+            const still: string[] = failures.filter((name) => again.includes(name));
+            return still.length > 0 ? still : failures;
+          })();
   return {
     ...item,
-    exit: second.code,
-    log: second.log,
-    ...(finalFailures === undefined ? {} : { failures: finalFailures }),
-    ...(timeouts === undefined ? {} : { timeouts }),
-    ...(durations === undefined ? {} : { durations }),
-    ...legFacts(second.output, second.duration_ms, mergeScope),
-    rerun: {
-      exit: first.code,
-      log: first.log,
-      failures,
-      ...(firstTimeouts === undefined ? {} : { timeouts: firstTimeouts }),
-      ...(firstDurations === undefined ? {} : { durations: firstDurations }),
-      ...legFacts(first.output, first.duration_ms, mergeScope),
-    },
+    ...legRow(second, secondScan, mergeScope, finalFailures),
+    rerun: firstLeg(),
   };
 }
 
@@ -897,20 +1000,49 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
   });
   const ran: VerifyRun['commands'] = [];
   let setupExit: number | undefined;
+  let setupDeadlineMs: number | undefined;
   let end: string | undefined;
   let slowPrint: string | undefined;
+  // Legs of a land attempt's merge pass arm one deadline per leg: setup, each
+  // check command, each parallel member and each rerun leg, of base-compare
+  // passes too. Seat run-checks and leaf-scope verifies never arm. The bounds
+  // compute once per pass from one read of the timings file; the override,
+  // read from the pass's own environment, replaces them.
+  const armed: boolean = record.scope === 'merge' && caller.attempt !== undefined;
+  const timingRows = armed ? readTimings(repo.root) : [];
+  const overrideMs: number | undefined = armed ? parseDeadlineMs(process.env.AKROGON_CHECK_DEADLINE_MS) : undefined;
+  const boundCache: Map<string, LegDeadline> = new Map();
+  const boundFor = (checkName: string): LegDeadline | undefined => {
+    if (!armed) return undefined;
+    const cached: LegDeadline | undefined = boundCache.get(checkName);
+    if (cached !== undefined) return cached;
+    const bound: LegBound = legDeadlineRows(timingRows, checkName, overrideMs);
+    const source: string =
+      bound.source === 'history'
+        ? `history longest ${bound.longest} ms over ${bound.count} rows`
+        : bound.source === 'default'
+          ? '60 min default, no green history read'
+          : 'override';
+    const leg: LegDeadline = { ms: bound.ms, source };
+    boundCache.set(checkName, leg);
+    return leg;
+  };
   try {
     await createSparseWorktree(repo, target, sha, { detach: true });
     await emitEnvFile(repo, target, repo.config.env);
-    const setup: { code: number; log: string } = await checkedRun(
+    const setup: LegResult = await checkedRun(
       repo,
       caller,
       akrogonBase,
       'setup',
       ['sh', '-c', setupCommand(repo.config, 'true')],
       target,
+      undefined,
+      boundFor('setup'),
+      record.compares !== undefined,
     );
     setupExit = setup.code;
+    setupDeadlineMs = setup.deadline?.ms;
     process.stdout.write(`verify setup: ${setup.code} ${setup.log}\n`);
     const expected: NamedCommand[] = record.commands;
     const members: NamedCommand[] = expected.slice(expected.length - record.member_count);
@@ -933,13 +1065,25 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
         );
         continue;
       }
+      const legDeadline: LegDeadline | undefined = boundFor(item.name);
       const row: CommandRow = await commandRow(
         repo,
         record,
         caller,
         target,
         item,
-        await checkedRun(repo, caller, akrogonBase, item.name, ['sh', '-c', item.command], target),
+        await checkedRun(
+          repo,
+          caller,
+          akrogonBase,
+          item.name,
+          ['sh', '-c', item.command],
+          target,
+          undefined,
+          legDeadline,
+          record.compares !== undefined,
+        ),
+        legDeadline,
       );
       ran.push(row);
       process.stdout.write(`verify ${item.name}: ${row.exit} ${row.log}\n`);
@@ -954,17 +1098,29 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
         process.stdout.write(`verify ${item.name}: blocked by ${blocker.name} (${blocker.exit}) ${blocker.log}\n`);
       }
     } else {
-      const settled: PromiseSettledResult<{ code: number; log: string; output: string; duration_ms: number }>[] =
-        await Promise.allSettled(
-          members.map((item) => checkedRun(repo, caller, akrogonBase, item.name, ['sh', '-c', item.command], target)),
-        );
+      const memberDeadlines: (LegDeadline | undefined)[] = members.map((item) => boundFor(item.name));
+      const settled: PromiseSettledResult<LegResult>[] = await Promise.allSettled(
+        members.map((item, index) =>
+          checkedRun(
+            repo,
+            caller,
+            akrogonBase,
+            item.name,
+            ['sh', '-c', item.command],
+            target,
+            undefined,
+            memberDeadlines[index],
+            record.compares !== undefined,
+          ),
+        ),
+      );
       let first: unknown;
       for (const [index, result] of settled.entries()) {
         if (result.status === 'rejected') {
           first ??= result.reason;
           continue;
         }
-        const row: CommandRow = await commandRow(repo, record, caller, target, members[index], result.value);
+        const row: CommandRow = await commandRow(repo, record, caller, target, members[index], result.value, memberDeadlines[index]);
         ran.push(row);
         process.stdout.write(`verify ${members[index].name}: ${row.exit} ${row.log}\n`);
       }
@@ -985,6 +1141,7 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
       const finished: VerifyRun = {
         ...runs[index],
         ...(setupExit === undefined ? {} : { setup: setupExit }),
+        ...(setupDeadlineMs === undefined ? {} : { setup_deadline_ms: setupDeadlineMs }),
         commands: ran,
         ...(end === undefined ? {} : { end }),
       };
@@ -1102,6 +1259,7 @@ const passForwarded: readonly string[] = [
   'FAKE_SYSTEMCTL_DB',
   'FAKE_SYSTEMCTL_LOG',
   'AKROGON_RESCUE_DEADLINE_MS',
+  'AKROGON_CHECK_DEADLINE_MS',
 ];
 
 async function launchPass(repo: Repo, record: PassRecord, dir: string): Promise<void> {
@@ -1181,6 +1339,7 @@ function samePass(record: PassRecord, key: PassKey): boolean {
     record.caller.slug === key.caller.slug &&
     record.caller.unit === key.caller.unit &&
     record.caller.scope === key.caller.scope &&
+    record.caller.attempt === key.caller.attempt &&
     record.tree === key.tree &&
     record.scope === key.scope &&
     record.setup === key.setup &&

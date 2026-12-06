@@ -596,6 +596,10 @@ function suiteReport(repo: Repo, since: string, until: string | undefined): void
       run.compares === undefined &&
       run.end !== undefined &&
       run.setup === 0 &&
+      // A run with any deadline-stopped leg is never counted: its tests and wall
+      // say nothing about the suite, so it leaves the report entirely.
+      run.setup_deadline_ms === undefined &&
+      run.commands.every((item) => item.deadline_ms === undefined && item.rerun?.deadline_ms === undefined) &&
       suiteWindow(run, lo, hi),
   );
   let fieldless: number = 0;
