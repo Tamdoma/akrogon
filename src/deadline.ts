@@ -77,18 +77,16 @@ function prefixOf(short: readonly string[], long: readonly string[]): boolean {
 // `Exited with code` line, or an ancestor's `Done in` line; an ancestor's
 // `Exited with code` finishes nothing below it. `inflight` is the innermost
 // in-flight chains' final tokens in first-output order.
-// `names` is the scan of the surviving lines minus `(no test name)`, plus one
-// `(script) <name>` per innermost in-flight chain, or `(no test name)` when
-// nothing names anything. The surviving lines cut every line of a finished
-// chain whose subtree printed no `(fail)` line: in a stopped leg an exited
-// chain's nonzero `Exited` is indistinguishable from the stop wave itself,
-// unless a `(fail)` printed under it proves real failure output; unfinished
-// chains keep all their lines, `(fail)` titles included.
+// `names` is today's scan names of the whole pre-stop output minus `(no test
+// name)`, plus one `(script) <name>` per innermost in-flight chain, or `(no
+// test name)` when nothing names anything. No line is dropped: every byte the
+// scan reads was written before the stop was issued, so a chain's nonzero
+// `Exited` is a real script failure of the ordinary scan, never stop-wave
+// output; finishing a chain removes only its in-flight status.
 export function deadlineScan(text: string): { names: string[]; inflight: string[] } {
   const open: string[][] = [];
   const doneChains: string[][] = [];
   const exitedChains: string[][] = [];
-  const failChains: string[][] = [];
   const underDone = (tokens: readonly string[]): boolean =>
     doneChains.some(
       (entry) =>
@@ -99,40 +97,30 @@ export function deadlineScan(text: string): { names: string[]; inflight: string[
     (underDone(tokens) ||
       exitedChains.some((entry) => sameChain(entry, tokens)) ||
       doneChains.some((entry) => sameChain(entry, tokens)));
-  const subtreeFailed = (tokens: readonly string[]): boolean =>
-    failChains.some(
-      (entry) =>
-        entry.length >= tokens.length && tokens.every((token: string, index: number) => token === entry[index]),
-    );
   const drop = (test: (candidate: string[]) => boolean): void => {
     for (let index: number = open.length - 1; index >= 0; index -= 1) if (test(open[index])) open.splice(index, 1);
   };
-  const surviving: string[] = [];
   for (const line of text.split(/\r\n|[\n\r]/)) {
     const tokens: string[] = chainOf(line);
-    const content: string = tokens.length === 0 ? line : line.slice(line.lastIndexOf('|') + 1);
-    if (tokens.length > 0) {
-      if (finishDone.test(content)) {
-        doneChains.push(tokens);
-        drop((candidate) => tokens.every((token, index) => token === candidate[index]));
-      } else if (finishExited.test(content)) {
-        exitedChains.push(tokens);
-        drop((candidate) => sameChain(candidate, tokens));
-      } else {
-        if (/^\s*\(fail\) /.test(content) && !failChains.some((entry) => sameChain(entry, tokens)))
-          failChains.push(tokens);
-        for (let length: number = 1; length <= tokens.length; length += 1) {
-          const prefix: string[] = tokens.slice(0, length);
-          if (isFinished(prefix)) continue;
-          if (!open.some((entry) => sameChain(entry, prefix))) open.push(prefix);
-        }
+    if (tokens.length === 0) continue;
+    const content: string = line.slice(line.lastIndexOf('|') + 1);
+    if (finishDone.test(content)) {
+      doneChains.push(tokens);
+      drop((candidate) => tokens.every((token, index) => token === candidate[index]));
+    } else if (finishExited.test(content)) {
+      exitedChains.push(tokens);
+      drop((candidate) => sameChain(candidate, tokens));
+    } else {
+      for (let length: number = 1; length <= tokens.length; length += 1) {
+        const prefix: string[] = tokens.slice(0, length);
+        if (isFinished(prefix)) continue;
+        if (!open.some((entry) => sameChain(entry, prefix))) open.push(prefix);
       }
     }
-    if (!isFinished(tokens) || subtreeFailed(tokens)) surviving.push(line);
   }
   const inflightChains: string[][] = open.filter((tokens) => !open.some((other) => prefixOf(tokens, other)));
   const inflight: string[] = [...new Set(inflightChains.map((tokens) => tokens[tokens.length - 1]))];
-  const scanNames: string[] = scanBunOutput(surviving.join('\n')).names.filter((name) => name !== '(no test name)');
+  const scanNames: string[] = scanBunOutput(text).names.filter((name) => name !== '(no test name)');
   const scripts: string[] = inflightChains.map((tokens) => `(script) ${tokens[tokens.length - 1]}`);
   const names: string[] = [...new Set([...scanNames, ...scripts])];
   return { names: names.length === 0 ? ['(no test name)'] : names, inflight };

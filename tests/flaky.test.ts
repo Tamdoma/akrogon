@@ -611,7 +611,7 @@ test('a deadline scan finishes chains by their own or ancestor finish lines only
         'lane-b | test:b | Exited with code 1',
       ].join('\n'),
     ),
-  ).toEqual({ names: ['(script) lane-b'], inflight: ['lane-b'] });
+  ).toEqual({ names: ['(script) test:b', '(script) lane-b'], inflight: ['lane-b'] });
 
   // The parent's own Done in finishes the children: nothing is in flight.
   expect(
@@ -624,8 +624,10 @@ test('a deadline scan finishes chains by their own or ancestor finish lines only
   ]);
 
   // An ancestor's Exited with code finishes nothing below it: the child is the innermost in flight.
+  // The scan reads output written before the stop, so the ancestor's own nonzero exit is a real
+  // script failure of the same scan, beside the in-flight child.
   expect(deadlineScan(['lane-b | test:a | some output', 'lane-b | Exited with code 143'].join('\n'))).toEqual({
-    names: ['(script) test:a'],
+    names: ['(script) lane-b', '(script) test:a'],
     inflight: ['test:a'],
   });
 
