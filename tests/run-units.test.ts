@@ -555,6 +555,7 @@ test.serial(
         expect(nested.startsWith(`${leafTempRoot(f)}/`)).toBe(true);
         expect(existsSync(tmp)).toBe(false);
         expect(readdirSync(runRoot)).toEqual([]);
+        expect(readFileSync(resolve(f.home, 'run-roots'), 'utf8').split('\n')).toContain(runRoot);
       }
     });
   },
@@ -692,6 +693,10 @@ test.serial(
         // guard's rm from running while the command is still dying.
         const after: Result = await sysctl('show', unit, '-p', 'After');
         expect(after.stdout).toContain(unit.replace(/\.scope$/, '-guard.service'));
+        // The guard only stops an orphan scope: the run removes its own folder, the sweep the rest.
+        const guard: Result = await sysctl('show', unit.replace(/\.scope$/, '-guard.service'), '-p', 'ExecStopPost', '-p', 'TimeoutStopUSec');
+        expect(guard.stdout).toContain('ExecStopPost=\n');
+        expect(guard.stdout).toContain('TimeoutStopUSec=5s');
         expect(dirname(tmp)).toBe(runRoot);
         const stopped: SpawnResult = await spawnScoped(f, 'ramStop.scope', ['stop-run', record.run as string], worktree)
           .result;
@@ -707,42 +712,55 @@ test.serial(
   },
 );
 
-test.serial('with run_root set, a SIGKILL of the wrapper still drops the RAM folder', async () => {
-  const { f, slice } = await realFixture();
-  const out: string = outDir(f);
-  const worktree: string = await leafWorktree(f, 'ram-kill');
-  const marker: string = resolve(out, 'ram-kill.tmp');
-  await withRunRoot(f, async (runRoot: string) => {
-    const cap: RealCap = spawnReal(
-      f,
-      [
-        'run-check',
-        '--name',
-        'ram-kill',
-        '--',
-        'sh',
-        '-c',
-        `${readOnlyTmp}; printf %s "$TMPDIR" > "${marker}.tmp"; mv "${marker}.tmp" "${marker}"; exec sleep 60`,
-      ],
-      worktree,
-      { AKROGON_RUN_SLICE: slice },
-    );
-    try {
-      const tmp: string = await readMarker(marker);
-      const record: Record<string, unknown> | undefined = (await liveRuns(f)).find((row) => row.check === 'ram-kill');
-      if (record === undefined) throw new Error('No live ram-kill record');
-      await waitActive(record.unit as string);
-      expect(dirname(tmp)).toBe(runRoot);
-      cap.proc.kill('SIGKILL');
-      expect((await cap.result).signalCode).toBe('SIGKILL');
-      await waitGone(tmp);
-      expect(readdirSync(runRoot)).toEqual([]);
-    } finally {
-      if (cap.proc.exitCode === null) cap.proc.kill('SIGKILL');
-      void cap.result;
-    }
-  });
-});
+test.serial(
+  'with run_root set, a SIGKILL of the wrapper leaves the RAM folder to reclaim-runs, which keeps it while the scope drains',
+  async () => {
+    const { f, slice } = await realFixture();
+    const out: string = outDir(f);
+    const worktree: string = await leafWorktree(f, 'ram-kill');
+    const marker: string = resolve(out, 'ram-kill.tmp');
+    await withRunRoot(f, async (runRoot: string) => {
+      // The payload ignores TERM, so its scope drains until the stop timeout kills it.
+      const cap: RealCap = spawnReal(
+        f,
+        [
+          'run-check',
+          '--name',
+          'ram-kill',
+          '--',
+          'sh',
+          '-c',
+          `trap '' TERM; ${readOnlyTmp}; printf %s "$TMPDIR" > "${marker}.tmp"; mv "${marker}.tmp" "${marker}"; exec sleep 60`,
+        ],
+        worktree,
+        { AKROGON_RUN_SLICE: slice },
+      );
+      try {
+        const tmp: string = await readMarker(marker);
+        const record: Record<string, unknown> | undefined = (await liveRuns(f)).find((row) => row.check === 'ram-kill');
+        if (record === undefined) throw new Error('No live ram-kill record');
+        const unit: string = record.unit as string;
+        await waitActive(unit);
+        expect(dirname(tmp)).toBe(runRoot);
+        cap.proc.kill('SIGKILL');
+        expect((await cap.result).signalCode).toBe('SIGKILL');
+        const draining: SpawnResult = await spawnReal(f, ['reclaim-runs'], f.home).result;
+        expect(draining.code, draining.stderr).toBe(0);
+        expect(existsSync(tmp)).toBe(true);
+        expect(existsSync(`${tmp}.claim`)).toBe(true);
+        await waitGone(unitDir('/sys/fs/cgroup', slice, unit));
+        await waitGone(unitDir('/sys/fs/cgroup', slice, unit.replace(/\.scope$/, '-guard.service')));
+        const drained: SpawnResult = await spawnReal(f, ['reclaim-runs'], f.home).result;
+        expect(drained.code, drained.stderr).toBe(0);
+        expect(existsSync(tmp)).toBe(false);
+        expect(readdirSync(runRoot)).toEqual([]);
+      } finally {
+        if (cap.proc.exitCode === null) cap.proc.kill('SIGKILL');
+        void cap.result;
+      }
+    });
+  },
+);
 
 test.serial("a killed run-check pair refuses the leaf's non-failed phase moves under the real run unit", async () => {
   const { f, slice } = await realFixture();

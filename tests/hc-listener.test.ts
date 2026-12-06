@@ -2,10 +2,10 @@
 // records each pass it starts (and can hold one open on a FIFO), so the order, the filter and the
 // single flight are read from what the listener ran.
 import { test, expect } from 'bun:test';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { entry, fixture, killTree, unitBin, WAIT_MS, type Fixture } from './helpers';
+import { entry, fixture, killTree, unitBin, WAIT_MS, yaml, type Fixture } from './helpers';
 import { hcCore, type HcCore, procFile, type Terminal, stopCoresAfterFile } from './hc-fixture';
 import { deployFixture, deployRecord, pushSeed, type DeployFixture } from './deploy-fixture';
 
@@ -179,6 +179,55 @@ exec '${real}' "$@"
   chmodSync(resolve(bin, name), 0o755);
   return bin;
 }
+
+// run-folder-reclaim criterion 8: the sweep child runs on its own interval, never through the pass
+// queue the shim records, and a failed sweep is logged while the listener keeps running.
+test('the listener runs reclaim-runs on its interval outside the pass queue and outlives a failed sweep', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  const shim: Shim = akrogonShim(f);
+  const root: string = mkdtempSync('/tmp/akt-');
+  const config: string = resolve(f.home, 'config.yaml');
+  yaml(config, { ...(Bun.YAML.parse(readFileSync(config, 'utf8')) as object), run_root: root });
+  const folder: string = resolve(root, 'run-dead8');
+  mkdirSync(folder);
+  const dead: Bun.Subprocess = Bun.spawn(['true']);
+  await dead.exited;
+  const boot: string = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
+  writeFileSync(
+    `${folder}.claim`,
+    JSON.stringify({ boot_id: boot, pid: dead.pid, start_time: '1', slice: 'akrogon.slice', unit: 'akrogon-run-d8.scope', run: 'd8' }),
+  );
+  const list: string = resolve(f.home, 'run-roots');
+  writeFileSync(list, `${root}\n`);
+  chmodSync(list, 0o000);
+  const listener: Bun.Subprocess<'ignore', 'ignore', 'pipe'> = listen(f, {
+    ...core.env,
+    PATH: `${shim.bin}:${core.env.PATH}`,
+    AKROGON_RECLAIM_MS: '200',
+  }) as Bun.Subprocess<'ignore', 'ignore', 'pipe'>;
+  try {
+    let seen: string = '';
+    const decoder: TextDecoder = new TextDecoder();
+    for await (const chunk of listener.stderr) {
+      seen += decoder.decode(chunk);
+      if (seen.includes('reclaim failed')) break;
+    }
+    expect(seen).toContain('reclaim failed');
+    expect(existsSync(folder)).toBe(true);
+    chmodSync(list, 0o600);
+    await until(root, () => !existsSync(folder) && !existsSync(`${folder}.claim`));
+    expect(listener.exitCode).toBeNull();
+    expect(passes(shim)).not.toContain('OVERLAP');
+    expect(passes(shim).some((line: string) => line.includes('reclaim'))).toBe(false);
+  } finally {
+    chmodSync(list, 0o600);
+    killTree(listener);
+    await core.stop();
+    rmSync(root, { recursive: true, force: true });
+    f.clean();
+  }
+});
 
 test('a failed pass is retried after the retry delay with no further hc event', async () => {
   const f: Fixture = await fixture();
