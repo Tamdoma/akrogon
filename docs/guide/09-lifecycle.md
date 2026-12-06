@@ -103,7 +103,7 @@ Any active phase can also stop in `failed` when a seat hits a blocker only a per
 
 ### Planning (`plan.synthesis`)
 
-Akrogon starts slot A with [plan-issue](../../skills/plan-issue/SKILL.md). Every mode picks each done-criterion's proof in the same order: a recorded run, then a kept end-to-end test that already catches the failure, then a step added to a kept end-to-end test, and a new test file last, only for an objective check. A fixed bug gets no new test file by default.
+Akrogon starts slot A with [plan-issue](../../skills/plan-issue/SKILL.md). Every mode picks each done-criterion's proof in the same order: a recorded run, then a kept small test that already catches the failure, then a step added to one, and a new small test file last; a fixed bug gets no new test file by default.
 
 Under `implement: inline`, planning is a test step. Slot A reads `brief.md` and `design.md` in the leaf folder and:
 
