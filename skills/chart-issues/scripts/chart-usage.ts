@@ -496,7 +496,8 @@ function windowsOf(seats: Seats, seatsFile: string, untilMs: number): Win[] {
   const wins: Win[] = [];
   for (const [i, s] of spans.entries()) {
     const from: number = Date.parse(s.from);
-    if (s.to !== undefined && Date.parse(s.to) < from) die(`${seatsFile}: field spans.${i}.to: to must be at or after from`);
+    if (s.to !== undefined && Date.parse(s.to) < from)
+      die(`${seatsFile}: field spans.${i}.to: to must be at or after from`);
     if (s.to === undefined && i + 1 < spans.length)
       die(`${seatsFile}: field spans.${i}.to: required on every span except the last (only the last span may be open)`);
     const prevTo: string | undefined = spans[i - 1]?.to;
