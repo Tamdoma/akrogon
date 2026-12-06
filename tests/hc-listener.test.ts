@@ -2,7 +2,17 @@
 // records each pass it starts (and can hold one open on a FIFO), so the order, the filter and the
 // single flight are read from what the listener ran.
 import { test, expect } from 'bun:test';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  watch,
+  writeFileSync,
+} from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { entry, fixture, killTree, unitBin, WAIT_MS, yaml, type Fixture } from './helpers';
@@ -180,6 +190,21 @@ exec '${real}' "$@"
   return bin;
 }
 
+// The listener's live `reclaim-runs` children.
+function sweeps(listener: number): number {
+  return readdirSync('/proc').filter((pid: string) => {
+    if (!/^\d+$/.test(pid)) return false;
+    const stat: string | null = procFile(Number(pid), 'stat');
+    const cmdline: string | null = procFile(Number(pid), 'cmdline');
+    return (
+      stat !== null &&
+      cmdline !== null &&
+      Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]) === listener &&
+      cmdline.includes('reclaim-runs')
+    );
+  }).length;
+}
+
 // run-folder-reclaim criterion 8: the sweep child runs on its own interval, never through the pass
 // queue the shim records, and a failed sweep is logged while the listener keeps running.
 test('the listener runs reclaim-runs on its interval outside the pass queue and outlives a failed sweep', async () => {
@@ -222,7 +247,24 @@ test('the listener runs reclaim-runs on its interval outside the pass queue and 
     }
     expect(seen).toContain('reclaim failed');
     expect(existsSync(folder)).toBe(true);
+    // A sweep held in its root lock stays the only one, and passes still run beside it.
+    const lock: Bun.Subprocess<'pipe', 'pipe', 'ignore'> = Bun.spawn(
+      ['flock', '-x', root, 'sh', '-c', 'printf locked; cat >/dev/null'],
+      { stdin: 'pipe', stdout: 'pipe', stderr: 'ignore' },
+    );
+    await lock.stdout.getReader().read();
     chmodSync(list, 0o600);
+    for (const end: number = Date.now() + WAIT_MS; sweeps(listener.pid) === 0 && Date.now() < end;) await Bun.sleep(50);
+    await Bun.sleep(1_000);
+    expect(sweeps(listener.pid)).toBe(1);
+    const seat: string = await standIn(core, labelled);
+    await core.waitFor(seat, (t: Terminal) => t.status?.state === 'idle');
+    const wakes: number = count(shim, 'end next --wake');
+    expect((await core.hc(['send', '--json', seat, 'task'])).code).toBe(0);
+    await until(shim.log, () => count(shim, 'end next --wake') > wakes);
+    expect(existsSync(folder)).toBe(true);
+    lock.stdin.end();
+    await lock.exited;
     await until(root, () => !existsSync(folder) && !existsSync(`${folder}.claim`));
     expect(listener.exitCode).toBeNull();
     expect(passes(shim)).not.toContain('OVERLAP');
