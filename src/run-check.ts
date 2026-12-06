@@ -617,6 +617,17 @@ export async function checkedRun(
                   },
                   { out: captureOut, outFd: capFd, err: captureErr },
                 );
+                // The deferred is armed with the leg and raced against the spawn: a stop
+                // that fails while the command still runs rejects checkedRun at once
+                // instead of hanging the pass behind the very command it could not stop
+                // or surfacing as an unhandled rejection (C10).
+                let settleStop: ((outcome: { result?: void; error?: unknown }) => void) | undefined;
+                const stopped: Promise<{ result?: void; error?: unknown }> | undefined =
+                  legDeadline === undefined
+                    ? undefined
+                    : new Promise((resolvePromise) => {
+                        settleStop = resolvePromise;
+                      });
                 if (legDeadline !== undefined)
                   timer = setTimeout(() => {
                     stopPromise = (async () => {
@@ -631,14 +642,23 @@ export async function checkedRun(
                       deadlineLine = stop.line;
                       stoppedScan = stop.scan;
                     })();
+                    stopPromise.then(
+                      () => settleStop!({ result: undefined }),
+                      (error: unknown) => settleStop!({ error }),
+                    );
                   }, legDeadline.ms);
+                spawned.catch(() => {});
                 try {
-                  if (stopPromise === undefined) {
-                    const finished: Result = await spawned;
-                    clearTimeout(timer);
-                    if (stopPromise === undefined) return finished;
+                  const first: Result | { result?: void; error?: unknown } =
+                    stopped === undefined ? await spawned : await Promise.race([spawned, stopped]);
+                  if (!('code' in first)) {
+                    if (first.error !== undefined) throw first.error;
+                    // The stop landed before the command ended: finish the leg's own flow.
+                    const [result] = await Promise.all([spawned, stopPromise]);
+                    return result;
                   }
-                  spawned.catch(() => {});
+                  clearTimeout(timer);
+                  if (stopPromise === undefined) return first;
                   const [result] = await Promise.all([spawned, stopPromise]);
                   return result;
                 } finally {

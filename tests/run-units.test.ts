@@ -1816,6 +1816,44 @@ test.serial(
   },
 );
 
+test.serial('a deadline stop that fails while the command hangs rejects the pass instead of hanging it', async () => {
+  const { f, slice } = await realFixture();
+  const worktree: string = await mergeAttemptWorktree(f, 'dl-stopfails', 'att-dl-stopfails');
+  // A systemctl shim ahead of the real binary refuses every stop of a run scope: the same
+  // failure shape a dead user-manager bus gives stopRunUnits. The pass's legs resolve it
+  // through the shim, so the leg's deadline stop fails while its sleep still runs.
+  const bin: string = resolve(f.home, 'bin');
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(
+    resolve(bin, 'systemctl'),
+    [
+      '#!/bin/sh',
+      'for last do :; done',
+      'case "$last" in',
+      '  akrogon-run-*.scope) if [ "$1" = stop ] || [ "$2" = stop ]; then echo "shim: bus failure refusing stop of $last" >&2; exit 1; fi ;;',
+      'esac',
+      'exec /usr/sbin/systemctl "$@"',
+      '',
+    ].join('\n'),
+    { mode: 0o755 },
+  );
+  rewriteConfig(f, {
+    setup: 'mkdir -p node_modules',
+    env: [],
+    checks: { hangcheck: 'printf "lane | test:stophang | hanging\\n"; sleep 300' },
+  });
+  const result: SpawnResult = await deadlinePass(f, slice, worktree, 'att-dl-stopfails');
+  // The pass rejects out of the held leg instead of hanging behind the sleep it could not
+  // stop: it ends inside the sleep's own run time with the stop failure in its output, and
+  // the leaf gets no completed receipt.
+  expect(result.code).toBe(2);
+  expect(result.stdout + result.stderr).toContain('systemctl');
+  expect(leafReceipts(f, 'dl-stopfails').filter((run) => run.end !== undefined)).toEqual([]);
+  // Cleanup: the shim is dropped so the orphaned scopes' real stops can land.
+  rmSync(resolve(bin, 'systemctl'), { force: true });
+  for (const name of await fixtureUnits(slice)) await sysctl('stop', name);
+});
+
 test.serial('a stopped leg whose command returns 0 as the stop lands records exit 124', async () => {
   const { f, slice } = await realFixture();
   const worktree: string = await mergeAttemptWorktree(f, 'dl-trap', 'att-dl-trap');
