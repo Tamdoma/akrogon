@@ -18,6 +18,8 @@ const PASS_DEADLINE_MS: number = msSchema.parse(process.env.AKROGON_PASS_DEADLIN
 // hc sends a subscription's snapshot first; one that sends none by then is stopped and retried, so a
 // silent session cannot hold startup or the scans behind it.
 const SNAPSHOT_MS: number = msSchema.parse(process.env.AKROGON_SNAPSHOT_MS) ?? 30_000;
+// How often the run-folder sweep (`akrogon reclaim-runs`) starts, counted from the end of the last one.
+const RECLAIM_MS: number = msSchema.parse(process.env.AKROGON_RECLAIM_MS) ?? 60_000;
 // How often a socket an event named, still refusing, is probed until it accepts or SNAPSHOT_MS passes.
 const PROBE_MS: number = 50;
 
@@ -183,5 +185,20 @@ export async function listenCommand(): Promise<void> {
   watchDir(socketDir);
   await Promise.race([scan(), fatal]);
   runPasses().catch(fail);
+  // The run-folder sweep runs beside the pass queue as its own child, one at a time, so a dead
+  // run's RAM folder goes within an interval even with no hc event (#195). A failed sweep is logged
+  // and tried again; only a child that cannot be spawned ends the listener.
+  const reclaim = async (): Promise<void> => {
+    const child = Bun.spawn([process.execPath, resolve(import.meta.dir, 'akrogon.ts'), 'reclaim-runs'], {
+      env: process.env,
+      stdin: 'ignore',
+      stdout: 'inherit',
+      stderr: 'inherit',
+    });
+    const code: number = await child.exited;
+    if (code !== 0) console.error(JSON.stringify({ listen: 'reclaim failed', code, signal: child.signalCode }));
+    setTimeout(() => void reclaim().catch(fail), RECLAIM_MS);
+  };
+  setTimeout(() => void reclaim().catch(fail), RECLAIM_MS);
   await fatal;
 }

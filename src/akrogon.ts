@@ -79,6 +79,13 @@ if (verb === 'tool-kill-helper') {
   process.exit(0);
 }
 
+// The listener's run-folder sweep (#195): no usage entry, no relocation, no
+// state-home migration; it runs once per listener interval.
+if (verb === 'reclaim-runs') {
+  await (await import('./run-folder')).reclaimRuns();
+  process.exit(0);
+}
+
 // Every akrogon process starting inside a tool cgroup leaves it before any
 // lock, migration, record or capture: a kill that lands after this move never
 // ends the process inside the killable t-. A failed move throws loudly here.

@@ -22,10 +22,17 @@ export interface AdmissionHolder {
 }
 
 export type Admission =
-  | { kind: 'held'; token: string; wait_ms: number; record_path: string; end: () => Promise<void> }
+  | {
+      kind: 'held';
+      token: string;
+      wait_ms: number;
+      record_path: string;
+      claim: Pick<RunRecord, 'boot_id' | 'pid' | 'start_time' | 'slice' | 'unit' | 'run'>;
+      end: () => Promise<void>;
+    }
   | { kind: 'nested'; token: string };
 
-const recordSchema = z.object({
+export const recordSchema = z.object({
   token_hash: z.string(),
   pid: z.number().int(),
   start_time: z.string(),
@@ -47,7 +54,7 @@ const recordSchema = z.object({
 export type RunRecord = z.infer<typeof recordSchema>;
 
 const runsDir = (): string => resolve(globalHome(), 'runs');
-const bootId = (): string => readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
+export const bootId = (): string => readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
 
 // The state-home move takes the home's admission.lock exclusively, so no
 // admission straddles it: each one lands wholly in the old home or the new.
@@ -65,7 +72,9 @@ export function liveStartTime(pid: number): string | undefined {
   try {
     return startTime(pid);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    // ESRCH: the process exited between the open and the read.
+    const code: string | undefined = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ESRCH') return undefined;
     throw error;
   }
 }
@@ -93,7 +102,7 @@ const writerLive = (record: Pick<RunRecord, 'pid' | 'start_time'>): boolean =>
 // The guard or the scope still holds a process. The scope requires its guard, so a scope launch
 // still pending after its writer died can only start while the guard lives. The guard is read
 // first: once it reads empty, any scope that started before it emptied shows in the scope read.
-const unitsPopulated = (record: Pick<RunRecord, 'slice' | 'unit' | 'run'>): boolean =>
+export const unitsPopulated = (record: Pick<RunRecord, 'slice' | 'unit' | 'run'>): boolean =>
   unitPopulated(record.slice, `${runUnitBase(record.run)}-guard.service`) || unitPopulated(record.slice, record.unit);
 
 // A record is live while its writer lives or while its scope or guard still holds a process, so
@@ -369,6 +378,14 @@ export async function withAdmission<T>(holder: AdmissionHolder, fn: (admission: 
       token,
       wait_ms: Date.now() - begun,
       record_path: recordPath(record.token_hash),
+      claim: {
+        boot_id: record.boot_id,
+        pid: record.pid,
+        start_time: record.start_time,
+        slice: record.slice,
+        unit: record.unit,
+        run: record.run,
+      },
       // The run's units stop before its record says ended, so work left draining
       // in the scope keeps the record live. A refused stop leaves the record as it is.
       end: () => stopRunUnits(...recordUnits(record)).then(() => writeRecord({ ...record, state: 'ended' })),

@@ -65,7 +65,7 @@ export function runUnitArgv(
     '-p',
     'CollectMode=inactive-or-failed',
     // Stopped in one call (stop-run, a slice stop), the scope goes before its
-    // guard, so the guard's TMPDIR cleanup never races the dying command.
+    // guard, so the guard never reads empty while the command is still dying.
     '-p',
     `After=${runUnitBase(run)}-guard.service`,
     // A guard stopped before the scope starts (akrogon stop racing the launch)
@@ -83,13 +83,8 @@ export function runUnitArgv(
 // The guard tracks the wrapper pid: when the wrapper dies its finally can no
 // longer run, so the guard stops the scope itself. The run record stays: it
 // is live while the scope's cgroup holds a process, whatever the stop did.
-// A RAM TMPDIR goes when the guard stops, however the run ends. Directories
-// lacking u+rwx regain it first (top down, so a dir without search permission
-// is opened before find descends; one chmod per such dir only, so a large tree
-// fits the stop timeout) so rm can empty them; files are never touched, since a
-// hard link inside may share its mode with a file outside. A gone folder fails
-// find, which is ignored.
-export async function startRunGuard(slice: string, run: string, wpid: number, tmp: string | undefined): Promise<void> {
+// The guard removes nothing: a RAM TMPDIR is claimed and reclaimed in src/run-folder.ts.
+export async function startRunGuard(slice: string, run: string, wpid: number): Promise<void> {
   const base: string = runUnitBase(run);
   const argv: string[] = [
     'systemd-run',
@@ -101,14 +96,6 @@ export async function startRunGuard(slice: string, run: string, wpid: number, tm
     'TimeoutStopSec=5',
     '-p',
     'CollectMode=inactive-or-failed',
-    ...(tmp === undefined
-      ? []
-      : [
-          '-p',
-          `ExecStopPost=-find ${tmp} -type d ! -perm -u=rwx -exec chmod u+rwx {} ;`,
-          '-p',
-          `ExecStopPost=rm -rf ${tmp}`,
-        ]),
     '--',
     'sh',
     '-c',

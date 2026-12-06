@@ -35,6 +35,7 @@ import { locate, type LogTarget } from './evidence';
 import { FlockError, flockHold } from './flock';
 import { captureAncestry } from './pack';
 import { leafSlice, runSlice, runUnitArgv, runUnitBase, runtimeDir, sessionBusAddress, startRunGuard } from './scope';
+import { claimRunFolder, recordRunRoot, releaseRunFolder } from './run-folder';
 import { isToolEntryDir, relocateFromToolCgroup } from './tool-cgroup';
 import { type Phase } from './routing';
 
@@ -505,15 +506,17 @@ export async function checkedRun(
                     err: captureErr,
                   })
                 : await (async () => {
-                    // With run_root set, a held run's TMPDIR is a RAM folder its guard
-                    // removes; the run root and its record stay on disk.
+                    // With run_root set, a held run's TMPDIR is a claimed RAM folder the run
+                    // removes once its units are empty, else reclaim-runs; the run root and
+                    // its record stay on disk.
                     const runParent: string | undefined = ensureRunRoot();
-                    const tmp: string | undefined =
-                      runParent === undefined ? undefined : mkdtempSync(resolve(runParent, 'run-'));
-                    await startRunGuard(slice, run, process.pid, tmp);
+                    if (runParent !== undefined) recordRunRoot(runParent);
+                    await startRunGuard(slice, run, process.pid);
+                    let tmp: string | undefined;
                     try {
                       if (await runCancelled(admission.record_path, repo.name))
                         throw new Error(`run ${run} cancelled by akrogon stop`);
+                      tmp = runParent === undefined ? undefined : claimRunFolder(runParent, admission.claim);
                       return await spawnLogged(
                         [
                           'flock',
@@ -534,6 +537,7 @@ export async function checkedRun(
                       // The record stays until the scope is gone, so work left draining in it
                       // keeps holding what the run held.
                       await admission.end();
+                      if (tmp !== undefined) await releaseRunFolder(tmp, admission.claim);
                     }
                   })();
             const refusedReason: string | undefined = await ownerRefusal(target, repo, true);
