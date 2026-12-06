@@ -1039,6 +1039,26 @@ test('config refuses AKROGON_SESSIONS and AKROGON_SESSION_MINUTES in env and pas
   }
 });
 
+test('config refuses AKROGON_CHECK_DEADLINE_MS in env and pass_env, and the operator docs name it', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const path: string = resolve(f.root, 'issues/config.yaml');
+    for (const field of ['env', 'pass_env']) {
+      yaml(path, { grounding: 'none', [field]: ['AKROGON_CHECK_DEADLINE_MS'] });
+      const reserved = await cli(f, ['config']);
+      expect(reserved.code, field).not.toBe(0);
+      expect(reserved.stderr, field).toContain(field);
+      expect(reserved.stderr, field).toContain('AKROGON_CHECK_DEADLINE_MS');
+    }
+    const docs: string = ['config.md', 'files.md']
+      .map((page) => readFileSync(resolve(import.meta.dir, '../docs/reference', page), 'utf8'))
+      .join('\n');
+    expect(docs).toContain('AKROGON_CHECK_DEADLINE_MS');
+  } finally {
+    f.clean();
+  }
+});
+
 test('ensureLeafTemp creates every level private and refuses a symlinked root', () => {
   const previous: string | undefined = process.env.AKROGON_LEAF_TEMP_ROOT;
   const dir: string = mkdtempSync(resolve(tmpdir(), 'leaf-temp-'));

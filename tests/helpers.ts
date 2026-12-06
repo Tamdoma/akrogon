@@ -17,6 +17,7 @@ import { readRepo } from '../src/config';
 import { verifyCommands, verifyRunSchema, type VerifyRun, type VerifyScope } from '../src/verify';
 import { findLeaf, readState, saveState, type Batch } from '../src/state';
 import { descendantsOf, SUITE_TIMEOUT_MS } from './isolation';
+import type { HcFixture } from './hc-fixture';
 
 export const entry: string = resolve(import.meta.dir, '../src/akrogon.ts');
 export const WAIT_MS: number = SUITE_TIMEOUT_MS - 30_000;
@@ -313,6 +314,16 @@ export async function verified(f: Fixture, slug: string, scope: VerifyScope): Pr
     await command(['git', 'rev-parse', worktree === undefined ? `refs/heads/${slug}` : 'HEAD'], worktree ?? f.root),
     scope,
   );
+}
+
+// Drops every systemd fake a real-systemd test must not inherit: the unit-bin systemd-run and
+// systemctl symlinks, so pass and land services reach the machine's user manager on PATH. The fake
+// systemctl cannot stay: systemd scrubs its FAKE_SYSTEMCTL_* state out of real services, and every
+// cleanup stop would crash the pass instead of tearing its scopes down. Stopping the fake db is
+// never needed since a stop of an unknown unit is a no-op for the tests that use this.
+export function realSystemd(f: HcFixture): void {
+  rmSync(resolve(unitBin(f), 'systemd-run'), { force: true });
+  rmSync(resolve(f.home, 'systemctl-bin', 'systemctl'), { force: true });
 }
 
 // A merge-turn record and green receipt on the current remote tip, so an operator `merged` pushes nothing new and lands.

@@ -190,6 +190,12 @@ test('a green top lands with no seat', async () => {
     expect(readState(moved(path)).phase).toBe('merged');
     expect(readState(moved(path)).broadcast).toBeUndefined();
     expect(attempts(f)).toEqual(['merged']);
+    // A merged row carries no timeout field.
+    const mergedRows: Record<string, unknown>[] = readFileSync(resolve(f.root, 'issues/merge-attempts.jsonl'), 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(mergedRows.every((row) => !('timeout' in row))).toBe(true);
     const log: string[] = readFileSync(resolve(f.root, 'issues/log.jsonl'), 'utf8').trim().split('\n');
     expect(JSON.parse(log.at(-1)!)).toMatchObject({
       slug: 'aa',
@@ -203,6 +209,22 @@ test('a green top lands with no seat', async () => {
     const timing: Result = await cli(f, ['timing', 'aa'], f.root, f.env);
     expect(timing.code).toBe(0);
     expect(timing.stdout).not.toContain('incomplete prompt');
+  } finally {
+    await f.clean();
+  }
+});
+
+test('akrogon next forwards a set AKROGON_CHECK_DEADLINE_MS into the land service it launches', async () => {
+  const f: GreenFixture = await greenFixture({ ok: 'true' });
+  try {
+    const path: string = await allocated(f, 'aa', 'issue-aa');
+    await commitIn(path, 'aa-file', 'aa\n');
+    toMerge(path);
+    await idleAll(f);
+    expect((await cli(f, ['next'], f.root, { ...f.env, AKROGON_CHECK_DEADLINE_MS: '12345' })).code).toBe(0);
+    expect(readState(path).batch?.attempt).toBeDefined();
+    expect(landLaunches(f)).toHaveLength(1);
+    expect(landLaunches(f)[0]).toContain('--setenv=AKROGON_CHECK_DEADLINE_MS=12345');
   } finally {
     await f.clean();
   }

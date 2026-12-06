@@ -1,0 +1,154 @@
+framework:core-lane-b                 | test:satellite-network | bun test v1.4.5 (a7733435c)
+framework:core-lane-b                 | test:form-delivery     | bun test v1.4.5 (a7733435c)
+framework:core-lane-b                 | test:port-parallel     | bun test v1.4.5 (a7733435c)
+framework:core-lane-b                 | test:recording-replay  | bun test v1.4.5 (a7733435c)
+framework:core-lane-b                 | test:satellite-network | 
+framework:core-lane-b                 | test:satellite-network | .claude/workspaces/seo/satellite-network/test/audit-ttl-reader.test.ts:
+framework:core-lane-b                 | test:satellite-network | (pass) an omitted field resolves the nested schema default 30 [1.38ms]
+framework:core-lane-b                 | test:satellite-network | (pass) an omitted strategy resolves the nested schema default 30 [0.32ms]
+framework:core-lane-b                 | test:satellite-network | (pass) a configured positive integer wins over the default [0.02ms]
+framework:core-lane-b                 | test:satellite-network | (pass) the reader refuses 0, -1, 1.5 and a string with a plain error naming the field [0.17ms]
+framework:core-lane-b                 | test:satellite-network | (pass) readSatelliteConfig refuses those TTLs by schema first, so the gate never sees them [218.95ms]
+framework:core-lane-b                 | test:satellite-network | 
+framework:core-lane-b                 | test:satellite-network | .claude/workspaces/seo/satellite-network/test/body-binding.test.ts:
+framework:core-lane-b                 | test:satellite-network | (pass) staleBodyBindings > clean rows return [], including a sentinel-bearing client-link page [4.20ms]
+framework:core-lane-b                 | test:satellite-network | (pass) staleBodyBindings > a post-binding body edit flags site and page and names content-review [5.65ms]
+framework:core-lane-b                 | test:satellite-network | (pass) staleBodyBindings > an evidence-only binding still flags a body edit [2.84ms]
+framework:core-lane-b                 | test:satellite-network | (pass) staleBodyBindings > a manifest-only binding flags a body edit when no evidence exists [12.39ms]
+framework:core-lane-b                 | test:satellite-network | (pass) staleBodyBindings > a missing body file flags instead of skipping the page [3.06ms]
+framework:core-lane-b                 | test:satellite-network | (pass) staleBodyBindings > a swap-mode update page whose body is the published body stays bound [2.33ms]
+framework:core-lane-b                 | test:satellite-network | (pass) assemble parity (criterion 4) > assembly brief recorded > a swap-repaired page records its repair brief and reassembles through it [1286.64ms]
+framework:core-lane-b                 | test:satellite-network | (pass) assemble parity (criterion 4) > assembly brief recorded > the CLI prints the resolved brief as an absolute path [0.48ms]
+framework:core-lane-b                 | test:satellite-network | (pass) assemble parity (criterion 4) > assembly brief recorded > a page-brief assembly records the page brief; fieldless evidence resolves to it [2.90ms]
+framework:core-lane-b                 | test:satellite-network | (pass) assemble parity (criterion 4) > assembly brief recorded > the binding replays the recorded brief, not the page brief [3.07ms]
+framework:core-lane-b                 | test:satellite-network | (pass) assemble parity (criterion 4) > the check accepts the page the real assemble just wrote [9.92ms]
+framework:core-lane-b                 | test:satellite-network | 
+framework:core-lane-b                 | test:satellite-network | .claude/workspaces/seo/satellite-network/test/chain-capture-font-gate.test.ts:
+framework:core-lane-b                 | test:satellite-network | (pass) assessFontEvidence > loaded and used faces pass [9.20ms]
+framework:core-lane-b                 | test:satellite-network | (pass) assessFontEvidence > a face that failed to decode refuses [0.10ms]
+framework:core-lane-b                 | test:satellite-network | (pass) assessFontEvidence > a face never applied refuses [0.03ms]
+framework:core-lane-b                 | test:satellite-network | (pass) assessFontEvidence > a loaded face whose family no text uses refuses [0.03ms]
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-e3bf261b
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-e3bf261b
+framework:core-lane-b                 | test:satellite-network | (pass) font gate at the browser boundary > a loaded font missing every visible glyph assigned to it refuses [2665.32ms]
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-c39af1dd
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-c39af1dd
+framework:core-lane-b                 | test:satellite-network | (pass) font gate at the browser boundary > a loaded fallback font with no visible text use refuses [23574.84ms]
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-4b6bc2ae
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-4b6bc2ae
+framework:core-lane-b                 | test:satellite-network | (pass) font gate at the browser boundary > a valid font the pages use passes the gate [1998.04ms]
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-7186e164
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-7186e164
+framework:core-lane-b                 | test:satellite-network | (pass) font gate at the browser boundary > corrupt font bytes with a matching manifest sha refuse [3249.77ms]
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-4686ef94
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-4686ef94
+framework:core-lane-b                 | test:satellite-network | (pass) font gate at the browser boundary > a valid font face the page text never uses refuses [7100.52ms]
+framework:core-lane-b                 | test:satellite-network | 
+framework:core-lane-b                 | test:satellite-network | .claude/workspaces/seo/satellite-network/test/chain-capture-private-browser.test.ts:
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-3fcdc7bf
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-e81f73d9
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-e81f73d9
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-3fcdc7bf
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-a5cb8292
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-7dccba62
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-7dccba62
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-a5cb8292
+framework:core-lane-b                 | test:satellite-network | (pass) private browser boundary > a held font check and a finished font check both deliver their own verdict [52111.11ms]
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-3372b8a1
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-3372b8a1
+framework:core-lane-b                 | test:satellite-network | (pass) private browser boundary > a CDP connection lost before opening a page refuses with CHAIN_FONT_REFUSED [4261.56ms]
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-431a4ada
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-431a4ada
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-6940008b
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-6940008b
+framework:core-lane-b                 | test:satellite-network | (pass) private browser boundary > a bystander browser in the check process runtime survives a font check and a version read [7956.18ms]
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-6ad2814c
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-6ad2814c
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-a3027cfd
+framework:core-lane-b                 | test:satellite-network | killed 1 dangling process
+framework:core-lane-b                 | test:satellite-network | (fail) private browser boundary > after a font check ends its private browser and runtime are gone; the version read cleans up the same way [240016.25ms]
+framework:core-lane-b                 | test:satellite-network |   ^ this test timed out after 240000ms.
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-1022ad57
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-1022ad57
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-d7cfe6c6
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-d7cfe6c6
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-25632f27
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-25632f27
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-03822629
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-03822629
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-925e8e98
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-925e8e98
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime /run/user/1000/pm-01dcd6da
+framework:core-lane-b                 | test:satellite-network | page-measure: runtime removed /run/user/1000/pm-01dcd6da
+framework:core-lane-b                 | test:satellite-network | (pass) private browser boundary > the private launch picks CDP_BROWSER_BINARY, then CHROME_PATH, then the pinned Chromium — never PATH — and chromeVersion is its --version [163438.73ms]
+framework:core-lane-b                 | test:satellite-network | (pass) kept refusals > a lighthouse user agent on another Chromium major refuses with CHAIN_CHROMIUM_MISMATCH [0.77ms]
+framework:core-lane-b                 | test:satellite-network | Signaled: SIGTERM
+framework:core-lane-b                 | test:form-delivery     | 
+framework:core-lane-b                 | test:form-delivery     | .claude/skills/_shared/libraries/form-delivery/verify-form-delivery.test.ts:
+framework:core-lane-b                 | test:form-delivery     | (pass) c1: connect-src without api.botpoison.com fails naming page, form, directive and blocked URL [2278.08ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c1: connect-src granting api.botpoison.com exits 0 after exactly one POST to the action carrying _botpoison [1382.96ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: form-action block is a distinct finding [2281.53ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: a submit that sends no POST is a distinct finding [2283.39ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: a submit that sends two POSTs is a distinct finding [380.17ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: each form uses only its own submission evidence [3409.57ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: a POST to a URL other than the form action is a distinct finding [1286.72ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: a Botpoison form whose SDK script is blocked posts without _botpoison and is a distinct finding [1383.06ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: an in-scope form it cannot fill and submit is a distinct finding [269.48ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: GET forms and file-input forms are listed as out of scope and do not fail [292.21ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: a CSP violation on a page whose forms deliver is reported and does not fail [1383.27ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: a CSP violation on a page with no form is reported and does not fail [277.30ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: a dist with no _headers runs with no policy and the report says so [1382.12ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c3: no request leaves the machine — SDK, botpoison API and submit-form are answered by the check; other external requests are aborted and listed [1399.18ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c3: WebSockets are blocked and listed without contacting their server [1377.53ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: a page whose own script blocks navigation is a navigation_timeout finding [35732.41ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) c2: a submit still working after the deadline without a POST is a submit_timeout finding [15316.73ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) api: a completed verifier releases watchdogs before its caller exits [357.75ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) cli: a dist without built HTML fails instead of passing without exercising a page [28.93ms]
+framework:core-lane-b                 | test:form-delivery     | (pass) cli: usage exit 2 without a dist argument [26.59ms]
+framework:core-lane-b                 | test:form-delivery     | 
+framework:core-lane-b                 | test:form-delivery     |  20 pass
+framework:core-lane-b                 | test:form-delivery     |  0 fail
+framework:core-lane-b                 | test:form-delivery     |  42 expect() calls
+framework:core-lane-b                 | test:form-delivery     | Ran 20 tests across 1 file. [72.54s]
+framework:core-lane-b                 | test:form-delivery     | Done in 72.54s
+framework:core-lane-b                 | test:port-parallel     | 
+framework:core-lane-b                 | test:port-parallel     | .claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:
+framework:core-lane-b                 | test:port-parallel     | (pass) two concurrent runs serve on distinct ports > two formspark playwright runs pass concurrently on different ports [1277.02ms]
+framework:core-lane-b                 | test:port-parallel     | 
+framework:core-lane-b                 | test:port-parallel     |  1 pass
+framework:core-lane-b                 | test:port-parallel     |  0 fail
+framework:core-lane-b                 | test:port-parallel     |  5 expect() calls
+framework:core-lane-b                 | test:port-parallel     | Ran 1 test across 1 file. [1284.00ms]
+framework:core-lane-b                 | test:port-parallel     | Done in 1.29s
+framework:core-lane-b                 | test:recording-replay  | 
+framework:core-lane-b                 | test:recording-replay  | .claude/skills/_shared/scripts/recording-replay.test.ts:
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 1: every case resolves to its pin file and the pin content equals every case version [1.39ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 2: a recorded success replays its exit code and streams exactly [1.71ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) pending live captures do not make canonical argv replay ambiguous [1.47ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 2: whoami --json at 4.54.0 replays exit 1 with "Unknown argument: json" [0.27ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 2: r2 object delete on a locked object replays exit 0 with "Delete complete." [0.71ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 2: a file-writing call writes recorded bytes where argv asks, or test-supplied content [2.00ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 2/3: deploy under the emdash pin is ambiguous without a case name and resolves with one [1.47ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 3: an argv with no case fails recording-missing naming argv, scenario and pin directory [0.28ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) declaration drift: replay refuses a case whose declared argv does not match its recording [0.56ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 3: a pin whose version has no matching recordings fails recording-pin-stale naming both versions [1.61ms]
+framework:core-lane-b                 | test:recording-replay  | 
+framework:core-lane-b                 | test:recording-replay  | .claude/skills/_shared/scripts/recording-capture.test.ts:
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 4: live mode refuses without --live [11.55ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 4: live mode refuses without an identity label [13.33ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 4: a declared resource name without the run probe prefix refuses [10.20ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 4: --list prints every declared case and resource without network or writes [9.96ms]
+framework:core-lane-b                 | test:recording-replay  | 
+framework:core-lane-b                 | test:recording-replay  | .claude/skills/_shared/scripts/recording-import-check.test.ts:
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 3: a production script importing a data/recordings path fails the check [0.19ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 3: test/fixtures recordings references are not violations [0.05ms]
+framework:core-lane-b                 | test:recording-replay  | (pass) criterion 3: the live tree has no production script importing a data/recordings path [33.11ms]
+framework:core-lane-b                 | test:recording-replay  | 
+framework:core-lane-b                 | test:recording-replay  |  17 pass
+framework:core-lane-b                 | test:recording-replay  |  0 fail
+framework:core-lane-b                 | test:recording-replay  |  165 expect() calls
+framework:core-lane-b                 | test:recording-replay  | Ran 17 tests across 3 files. [109.00ms]
+framework:core-lane-b                 | test:recording-replay  | Done in 114ms
+framework:core-lane-b                 | Exited with code 143
+error: script "framework:verify:core" exited with code 143
+error: script "framework:verify" exited with code 143

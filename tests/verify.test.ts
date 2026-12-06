@@ -5,6 +5,7 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
   realpathSync,
@@ -33,7 +34,16 @@ import {
 import { command, finishCaptured, spawnCaptured, spawnFiles, type Result, type SpawnResult } from '../src/shell';
 import { readRepo, setupCommand, type Repo } from '../src/config';
 import { readState, saveState } from '../src/state';
-import { requireGreenReceipt, readVerifyRuns, verifyCommands, verifyRunSchema, type VerifyRun } from '../src/verify';
+import {
+  mainRedCover,
+  requireGreenReceipt,
+  readVerifyRuns,
+  stoppedCheckNames,
+  verifyCommands,
+  verifyRunSchema,
+  type VerifyRun,
+} from '../src/verify';
+import { legDeadline, parseDeadlineMs } from '../src/deadline';
 import { bootId, writePassRecord } from '../src/verify-pass';
 import { readTimings, type TimingEvent } from '../src/timing';
 import { flakyLines } from '../src/flaky';
@@ -3974,6 +3984,302 @@ test('rescue filing: a long newline name fits the title cap and round-trips in o
         .replace(/\\u003e/g, '>'),
     );
     expect(parsed).toBe(name);
+  } finally {
+    f.clean();
+  }
+});
+
+// The per-name leg bound (done-criterion 4 of land-leg-deadline): max(20 min, twice the longest
+// exit-0 check_end duration of that name) over every phase of the repo's timings file, 60 min
+// when no green row of that name was read, the override replacing either when set.
+test('a leg deadline is twice the longest green duration of the name with a 20 minute floor', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const row = (name: string, exit: number, duration_ms: number, extra: object = {}): object => ({
+      kind: 'check_end',
+      slug: 's',
+      run: 'r',
+      name,
+      scope: 'leaf',
+      exit,
+      duration_ms,
+      log: '/l',
+      ts: '2026-12-05T00:00:00.000Z',
+      repo: f.repo,
+      ...extra,
+    });
+    appendFileSync(
+      resolve(f.root, 'issues/timings.jsonl'),
+      [
+        JSON.stringify(row('unit', 0, 13 * 60_000)),
+        JSON.stringify(row('unit', 0, 26 * 60_000, { phase: 'merge' })),
+        JSON.stringify(row('unit', 1, 90 * 60_000)),
+        JSON.stringify(row('other', 0, 90 * 60_000)),
+      ].join('\n') + '\n',
+    );
+    delete process.env.AKROGON_CHECK_DEADLINE_MS;
+    expect(legDeadline(f.root, 'unit', undefined)).toEqual({ ms: 52 * 60_000, source: 'history' });
+    expect(legDeadline(f.root, 'unit', 5000)).toEqual({ ms: 5000, source: 'override' });
+    expect(legDeadline(f.root, 'other', undefined)).toEqual({ ms: 180 * 60_000, source: 'history' });
+    expect(legDeadline(f.root, 'never-green', undefined)).toEqual({ ms: 60 * 60_000, source: 'default' });
+    rmSync(resolve(f.root, 'issues/timings.jsonl'));
+    expect(legDeadline(f.root, 'unit', undefined)).toEqual({ ms: 60 * 60_000, source: 'default' });
+  } finally {
+    f.clean();
+  }
+});
+
+// The override parses exactly as AKROGON_RESCUE_DEADLINE_MS does: a positive decimal integer
+// string or undefined; a blank, malformed or zero value throws.
+test('the check deadline override parses exactly as the rescue deadline does', () => {
+  expect(parseDeadlineMs(undefined)).toBeUndefined();
+  expect(parseDeadlineMs('4000')).toBe(4000);
+  expect(parseDeadlineMs('1')).toBe(1);
+  for (const bad of ['', 'abc', '0', '12x', '-5', ' 3000']) expect(() => parseDeadlineMs(bad)).toThrow();
+});
+
+// A red attempt row whose head or base pass has a command with a stopped final leg, or a stopped
+// setup, keeps cause verify_red and lists those check names once each in a timeout field.
+test('a red attempt row lists the head and base passes stopped final-leg and setup names once each', () => {
+  const leg = (extra: object = {}): object => ({ exit: 1, log: '/l', failures: ['x'], ...extra });
+  const cmd = (name: string, extra: object = {}): object => ({
+    name,
+    command: `run ${name}`,
+    exit: 1,
+    log: '/l',
+    ...extra,
+  });
+  const pass = (run: string, extra: object = {}): object => ({
+    run,
+    repo: 'r',
+    leaf: 'l',
+    sha: 's',
+    tree: 't',
+    scope: 'merge',
+    path: '/p',
+    pid: 1,
+    boot_id: 'b',
+    setup: 0,
+    commands: [],
+    start: '2026-12-05T00:00:00.000Z',
+    end: '2026-12-05T00:01:00.000Z',
+    ...extra,
+  });
+  const runs = (rows: object[]): VerifyRun[] => rows as VerifyRun[];
+  expect(
+    stoppedCheckNames(
+      runs([
+        pass('head', {
+          commands: [
+            cmd('stopped-final', leg({ deadline_ms: 3000 })),
+            cmd('stopped-first-leg', leg({ rerun: { ...leg(), deadline_ms: 3000 } })),
+            cmd('ordinary-red', leg()),
+          ],
+        }),
+      ]),
+      'head',
+    ),
+  ).toEqual(['stopped-final']);
+  expect(
+    stoppedCheckNames(
+      runs([
+        pass('head', { commands: [cmd('both', leg({ deadline_ms: 1 }))], setup_deadline_ms: 2000 }),
+        pass('base', {
+          compares: 'head',
+          commands: [cmd('base-stopped', leg({ deadline_ms: 1 })), cmd('both', leg({ deadline_ms: 1 }))],
+        }),
+      ]),
+      'head',
+      'base',
+    ),
+  ).toEqual(['setup', 'both', 'base-stopped']);
+  expect(stoppedCheckNames(runs([pass('head', { commands: [cmd('ordinary-red', leg())] })]), 'head')).toEqual([]);
+});
+
+// The previous release's plain z.object attempt row reader strips the timeout field and parses the row.
+test('readAttempts at akrogon commit 0e4f8aa9 parses a red row carrying the timeout field', async () => {
+  const extract: string = mkdtempSync(resolve(import.meta.dir, '../.legacy-attempts-'));
+  try {
+    const unwrapped: string = resolve(extract, 'tree');
+    mkdirSync(unwrapped, { recursive: true });
+    const unpacked: SpawnResult = await spawnCaptured(
+      ['sh', '-c', `git archive 0e4f8aa9 src | tar -x -C ${JSON.stringify(unwrapped)}`],
+      { cwd: resolve(import.meta.dir, '..') },
+    );
+    expect(unpacked.code).toBe(0);
+    const legacy: { attemptRecordSchema: { parse: (row: unknown) => Record<string, unknown> } } = await import(
+      resolve(unwrapped, 'src/attempts.ts')
+    );
+    const row: Record<string, unknown> = {
+      attempt: 'a1',
+      repo: 'r',
+      holder: 'h',
+      built_on: 'b',
+      outcome: 'red',
+      cause: 'verify_red',
+      run: 'run-id',
+      timeout: ['unit'],
+      start: '2026-12-05T00:00:00.000Z',
+      end: '2026-12-05T00:01:00.000Z',
+    };
+    const parsed: Record<string, unknown> = legacy.attemptRecordSchema.parse({ ...row });
+    expect(parsed).toMatchObject({ outcome: 'red', cause: 'verify_red', run: 'run-id' });
+    expect('timeout' in parsed).toBe(false);
+  } finally {
+    rmSync(extract, { recursive: true, force: true });
+  }
+});
+
+// A head or base command whose final leg was deadline-stopped is never main-red covered: the head's
+// own stopped entry stays uncovered and a base entry whose final leg was stopped covers nothing.
+test('a deadline-stopped final leg is never main-red covered on head or base', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const { worktree } = await callerWorktree(f);
+    const head: string = await commitIn(worktree, 'code.ts');
+    const tree: string = await command(['git', 'rev-parse', 'HEAD^{tree}'], worktree);
+    const mergeBase: string = await command(['git', 'merge-base', 'HEAD', 'origin/main'], worktree);
+    const baseTree: string = await command(['git', 'rev-parse', `${mergeBase}^{tree}`], f.root);
+    const repo: Repo = readRepo(f.repo, f.root);
+    const cmds: { name: string; command: string }[] = verifyCommands(repo.config, 'merge');
+    const log: string = resolve(f.home, 'x.log');
+    writeFileSync(log, '(fail) alpha\n');
+    const red = { exit: 7, log, failures: ['alpha'] };
+
+    // Head stopped, base red without a stop: no cover.
+    seedRun(f, {
+      sha: head,
+      tree,
+      scope: 'merge',
+      commands: cmds.map((item) => ({ ...item, ...red, deadline_ms: 3000 })),
+    });
+    seedRun(f, {
+      sha: mergeBase,
+      tree: baseTree,
+      scope: 'merge',
+      compares: 'older-head',
+      commands: cmds.map((item) => ({ ...item, ...red })),
+    });
+    expect(await mainRedCover(repo, head)).toBe(false);
+
+    // Head stopped only in its first leg, ordinary red final: the stop blocks nothing.
+    rmSync(resolve(f.root, 'issues/verify-runs.jsonl'), { force: true });
+    seedRun(f, {
+      sha: head,
+      tree,
+      scope: 'merge',
+      commands: cmds.map((item) => ({ ...item, ...red, rerun: { ...red, deadline_ms: 3000 } })),
+    });
+    seedRun(f, {
+      sha: mergeBase,
+      tree: baseTree,
+      scope: 'merge',
+      compares: 'older-head',
+      commands: cmds.map((item) => ({ ...item, ...red })),
+    });
+    expect(await mainRedCover(repo, head)).toBe(true);
+
+    // Base final leg stopped: no cover for an ordinary red head.
+    rmSync(resolve(f.root, 'issues/verify-runs.jsonl'), { force: true });
+    seedRun(f, {
+      sha: head,
+      tree,
+      scope: 'merge',
+      commands: cmds.map((item) => ({ ...item, ...red })),
+    });
+    seedRun(f, {
+      sha: mergeBase,
+      tree: baseTree,
+      scope: 'merge',
+      compares: 'older-head',
+      commands: cmds.map((item) => ({ ...item, ...red, deadline_ms: 3000 })),
+    });
+    expect(await mainRedCover(repo, head)).toBe(false);
+  } finally {
+    f.clean();
+  }
+});
+
+// A run whose final leg was deadline-stopped never serves as the landed run that resolves a main
+// red, and --known-red never reuses it as the head verdict.
+test('a landed row with a stopped final leg resolves no main red and a stopped head row is never the known-red verdict', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const { worktree } = await callerWorktree(f);
+    const head: string = await commitIn(worktree, 'code.ts');
+    const tree: string = await command(['git', 'rev-parse', 'HEAD^{tree}'], worktree);
+    const mergeBase: string = await command(['git', 'merge-base', 'HEAD', 'origin/main'], worktree);
+    const baseTree: string = await command(['git', 'rev-parse', `${mergeBase}^{tree}`], f.root);
+    const after: string = await commitIn(f.root, 'later.ts');
+    await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
+    const afterTree: string = await command(['git', 'rev-parse', `${after}^{tree}`], f.root);
+    const repo: Repo = readRepo(f.repo, f.root);
+    const cmds: { name: string; command: string }[] = verifyCommands(repo.config, 'merge');
+    const log: string = resolve(f.home, 'x.log');
+    writeFileSync(log, '(fail) alpha\n');
+    const red = { exit: 7, log, failures: ['alpha'] };
+    seedRun(f, { sha: head, tree, scope: 'merge', commands: cmds.map((item) => ({ ...item, ...red })) });
+    seedRun(f, {
+      sha: mergeBase,
+      tree: baseTree,
+      scope: 'merge',
+      compares: 'older-head',
+      commands: cmds.map((item) => ({ ...item, ...red })),
+    });
+    // The landed resolution candidate is green but its final leg was stopped: it resolves nothing,
+    // so the cover stands.
+    seedRun(f, {
+      sha: after,
+      tree: afterTree,
+      scope: 'merge',
+      start: '2999-01-01T00:00:00.000Z',
+      end: '2999-01-01T00:00:00.000Z',
+      commands: cmds.map((item) => ({ ...item, exit: 0, log, rerun: { ...red, deadline_ms: 3000 } })),
+    });
+    expect(await mainRedCover(repo, head)).toBe(true);
+
+    // The same shape with the stop on the green leg itself: the red stays uncovered.
+    rmSync(resolve(f.root, 'issues/verify-runs.jsonl'), { force: true });
+    seedRun(f, { sha: head, tree, scope: 'merge', commands: cmds.map((item) => ({ ...item, ...red })) });
+    seedRun(f, {
+      sha: mergeBase,
+      tree: baseTree,
+      scope: 'merge',
+      compares: 'older-head',
+      commands: cmds.map((item) => ({ ...item, ...red })),
+    });
+    seedRun(f, {
+      sha: after,
+      tree: afterTree,
+      scope: 'merge',
+      start: '2999-01-01T00:00:00.000Z',
+      end: '2999-01-01T00:00:00.000Z',
+      commands: cmds.map((item) => ({ ...item, exit: 0, log, deadline_ms: 3000 })),
+    });
+    expect(await mainRedCover(repo, head)).toBe(false);
+
+    // A seeded red head row whose final leg was stopped is never reused as the --known-red verdict:
+    // the pass runs fresh on the tree.
+    await failureScript(f, 'alpha');
+    const { worktree: kr } = await callerWorktree(f, 'krcaller');
+    const krHead: string = await commitIn(kr, 'kr.ts');
+    const krTree: string = await command(['git', 'rev-parse', 'HEAD^{tree}'], kr);
+    seedRun(f, {
+      sha: krHead,
+      tree: krTree,
+      scope: 'leaf',
+      commands: verifyCommands(repo.config, 'leaf').map((item) => ({
+        ...item,
+        exit: 7,
+        log,
+        failures: ['alpha'],
+        deadline_ms: 3000,
+      })),
+    });
+    const seededCount: number = records(f).length;
+    const result: Result = await verify(f, ['--known-red'], kr);
+    expect(records(f).length).toBeGreaterThan(seededCount);
+    expect(result.stdout).toContain('verify known-red');
   } finally {
     f.clean();
   }

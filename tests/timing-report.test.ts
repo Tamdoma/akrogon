@@ -894,9 +894,31 @@ test('suite counts: --suite prints eligible runs in the window and the trailing 
     const leafScope = verifyRow({ run: 'leaf-scope', leaf: 'zeta', scope: 'leaf', test_files: 3, test_lines: 30 });
     const unfinished = verifyRow({ run: 'unfinished', leaf: 'eta', test_files: 3, test_lines: 30, end: undefined });
     const badSetup = verifyRow({ run: 'bad-setup', leaf: 'theta', setup: 1, test_files: 3, test_lines: 30 });
+    // A run with any deadline-stopped leg leaves its first legs out of the wall and test counts.
+    const stopped = verifyRow({
+      run: 'stopped',
+      leaf: 'iota',
+      start: '2026-12-06T08:00:00.000Z',
+      end: '2026-12-06T08:10:00.000Z',
+      test_files: 7,
+      test_lines: 700,
+      commands: [
+        {
+          name: 'unit',
+          command: 'c1',
+          exit: 124,
+          log: '/l6',
+          ms: 500000,
+          tests_run: 300,
+          scripts: [{ name: 'test:hang', ms: 490000 }],
+          script_count: 1,
+          deadline_ms: 3000,
+        },
+      ],
+    });
     writeFileSync(
       resolve(f.root, 'issues', 'verify-runs.jsonl'),
-      [plain, rescued, noscripts, old, base, outside, leafScope, unfinished, badSetup]
+      [plain, rescued, noscripts, old, base, outside, leafScope, unfinished, badSetup, stopped]
         .map((row) => JSON.stringify(row))
         .join('\n') + '\n',
     );

@@ -2,6 +2,7 @@ import { test, expect } from 'bun:test';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { readRepo, type Repo } from '../src/config';
+import { deadlineScan } from '../src/deadline';
 import { flakyLines } from '../src/flaky';
 import { type VerifyRun } from '../src/verify';
 import { cli, fixture, holding, leaf, seedRun, type Fixture } from './helpers';
@@ -578,4 +579,68 @@ test('flaky --since drops a flip whose green end is before the date and refuses 
   } finally {
     f.clean();
   }
+});
+
+// A stopped leg's failure names (done-criterion 7 of land-leg-deadline): today's scan names
+// without `(no test name)`, plus one `(script) <name>` per innermost in-flight chain. A chain is
+// in flight when it printed output and is not finished; it is finished by its own `Done in` line,
+// its own `Exited with code` line, or an ancestor's `Done in` line. An ancestor's
+// `Exited with code` finishes nothing below it, and an earlier `(fail)` line on the same chain
+// does not hide its in-flight name.
+test('a deadline scan names the innermost in-flight chain of the kept 2026-12-05 framework log', () => {
+  const fixture: string = readFileSync(resolve(import.meta.dir, 'fixtures/deadline-core-lane-b.log'), 'utf8');
+  expect(deadlineScan(fixture)).toEqual({
+    names: [
+      'private browser boundary > after a font check ends its private browser and runtime are gone; the version read cleans up the same way',
+      '(script) framework:core-lane-b',
+      '(script) test:satellite-network',
+    ],
+    inflight: ['test:satellite-network'],
+  });
+});
+
+test('a deadline scan finishes chains by their own or ancestor finish lines only', () => {
+  // Own Exited lines finish their own chains only: with every chain below lane-b finished and
+  // lane-b itself still in flight, the innermost in-flight chain is lane-b itself.
+  expect(
+    deadlineScan(
+      [
+        'lane-b | test:a | some output',
+        'lane-b | test:b | more output',
+        'lane-b | test:a | Exited with code 0',
+        'lane-b | test:b | Exited with code 1',
+      ].join('\n'),
+    ),
+  ).toEqual({ names: ['(script) lane-b'], inflight: ['lane-b'] });
+
+  // The parent's own Done in finishes the children: nothing is in flight.
+  expect(
+    deadlineScan(
+      ['lane-b | test:a | some output', 'lane-b | test:b | more output', 'lane-b | Done in 2.00s'].join('\n'),
+    ).inflight,
+  ).toEqual([]);
+  expect(deadlineScan(['lane-b | test:a | some output', 'lane-b | Done in 2.00s'].join('\n')).names).toEqual([
+    '(no test name)',
+  ]);
+
+  // An ancestor's Exited with code finishes nothing below it: the child is the innermost in flight.
+  expect(deadlineScan(['lane-b | test:a | some output', 'lane-b | Exited with code 143'].join('\n'))).toEqual({
+    names: ['(script) test:a'],
+    inflight: ['test:a'],
+  });
+
+  // An earlier (fail) on the same chain does not hide the chain's in-flight name.
+  expect(
+    deadlineScan(['lane-b | test:a | (fail) breaks here [1.00ms]', 'lane-b | test:a | still hanging'].join('\n')),
+  ).toEqual({ names: ['breaks here', '(script) test:a'], inflight: ['test:a'] });
+
+  // Two in-flight chains list once each in first-output order.
+  expect(
+    deadlineScan(['lane-a | test:x | hanging', 'lane-b | test:y | hanging too', 'lane-a | test:x | again'].join('\n'))
+      .inflight,
+  ).toEqual(['test:x', 'test:y']);
+
+  // Output that prints no chain at all names nothing in flight.
+  expect(deadlineScan('some plain output\nanother line').inflight).toEqual([]);
+  expect(deadlineScan('').names).toEqual(['(no test name)']);
 });

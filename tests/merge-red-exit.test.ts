@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import {
@@ -8,6 +8,7 @@ import {
   fixture,
   greenReceipt,
   leaf,
+  realSystemd,
   seedRun,
   yaml,
   WAIT_MS,
@@ -18,6 +19,7 @@ import { hcFixture, type HcFixture, stopCoresAfterFile } from './hc-fixture';
 import { readState, saveState, type State } from '../src/state';
 import { command, quote, type Result } from '../src/shell';
 import { leafSlice } from '../src/scope';
+import { verifyRunSchema, type VerifyRun } from '../src/verify';
 
 stopCoresAfterFile();
 
@@ -202,6 +204,12 @@ test('a red land run exits to check.repair and the next holder launches in the s
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ outcome: 'red', cause: 'verify_red', run: red });
     expect(rows[0].run).not.toBe(seeded.run);
+    // An ordinary red carries no timeout field.
+    const rawRows: Record<string, unknown>[] = readFileSync(resolve(f.root, 'issues/merge-attempts.jsonl'), 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(rawRows.every((row) => !('timeout' in row))).toBe(true);
     expect(prompts(f, 'merge-issue')).toEqual([]);
     // The land run's wake claimed bb's turn and launched its land unit.
     expect(landLaunches(f).filter((line) => line.includes('land bb --attempt'))).toHaveLength(1);
@@ -1209,5 +1217,62 @@ test('no seat-owned merge path remains in src', () => {
     for (const pattern of banned) expect(text, `${file} matches ${pattern}`).not.toMatch(pattern);
     const wakes: string[] = text.match(/\.(wake)\b/g) ?? [];
     for (const _hit of wakes) expect(_hit, `${file} holds a batch .wake read`).toBe('impossible');
+  }
+});
+
+// Done-criterion 10 of land-leg-deadline end to end on real systemd: a land whose head pass's
+// final check leg is deadline-stopped stays verify_red and lists the stopped check name in the
+// attempt row's timeout field. next launches the real land service, so the outcome is polled
+// from the attempt ledger.
+test('a land whose head pass leg is deadline-stopped ends red with the check name in the timeout field', async () => {
+  const f: HcFixture = await hcFixture();
+  try {
+    realSystemd(f);
+    yaml(resolve(f.root, 'issues/config.yaml'), {
+      checks: { hangcheck: 'printf "lane | test:stuck | hanging\\n"; sleep 25' },
+      grounding: 'none',
+    });
+    await command(['git', 'add', 'issues/config.yaml'], f.root);
+    await command(['git', 'commit', '-m', 'hanging check'], f.root);
+    await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
+    const path: string = leaf(f, 'aa', 'plan.synthesis', {}, 'issue-aa');
+    expect((await next(f as GreenFixture)).code).toBe(0);
+    await commitIn(path, 'aa-file', 'aa\n');
+    toMerge(path);
+    await idleAll(f as GreenFixture);
+    const env: NodeJS.ProcessEnv = { ...f.env, AKROGON_CHECK_DEADLINE_MS: '3000' };
+    expect((await cli(f, ['next'], f.root, env)).code).toBe(0);
+    const attempt: string | undefined = readState(path).batch?.attempt;
+    expect(attempt).toBeDefined();
+    const deadline: number = Date.now() + WAIT_MS;
+    let rows: Record<string, unknown>[] = [];
+    for (;;) {
+      const file: string = resolve(f.root, 'issues/merge-attempts.jsonl');
+      rows = existsSync(file)
+        ? readFileSync(file, 'utf8')
+            .trim()
+            .split('\n')
+            .map((line) => JSON.parse(line) as Record<string, unknown>)
+        : [];
+      if (rows.length > 0) break;
+      if (Date.now() > deadline) throw new Error('land wrote no attempt row past the deadline window');
+      await Bun.sleep(500);
+    }
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ outcome: 'red', cause: 'verify_red', timeout: ['hangcheck'] });
+    expect(readState(path).phase).toBe('check.repair');
+    // Both legs ran and stopped: the pass receipt carries the bound on both.
+    const runs: VerifyRun[] = readFileSync(resolve(f.root, 'issues/verify-runs.jsonl'), 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => verifyRunSchema.parse(JSON.parse(line)));
+    const row = runs
+      .filter((run) => run.scope === 'merge')
+      .flatMap((run) => run.commands)
+      .find((item) => item.name === 'hangcheck')!;
+    expect(row.deadline_ms).toBe(3000);
+    expect(row.rerun?.deadline_ms).toBe(3000);
+  } finally {
+    await f.clean();
   }
 });

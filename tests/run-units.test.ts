@@ -24,6 +24,7 @@ import {
   killTree,
   leaf,
   leafTempRoot,
+  seedRun,
   seedStat,
   storeDir,
   yaml,
@@ -32,6 +33,7 @@ import {
   type Fixture,
 } from './helpers';
 import { command, finishCaptured, spawnFiles, quote, run, type Result, type SpawnResult } from '../src/shell';
+import { readState, saveState } from '../src/state';
 import { verifyRunSchema, type VerifyRun } from '../src/verify';
 import { expectedSlice } from './fake-proc';
 
@@ -781,7 +783,7 @@ test.serial("a killed run-check pair refuses the leaf's non-failed phase moves u
   const implDir: string = resolve(leafDir, 'implementation');
   const cap: RealCap = spawnReal(
     f,
-    ['run-check', '--name', 'gatekill', '--', 'sh', '-c', `trap '' TERM; touch "${out}/ready"; sleep 300`],
+    ['run-check', '--name', 'gatekill', '--', 'sh', '-c', `trap '' TERM; touch "${out}/ready"; sleep 25`],
     worktree,
     { RUN_UNITS_OUT: out, AKROGON_RUN_SLICE: slice },
   );
@@ -1520,3 +1522,317 @@ test.serial(
     }
   },
 );
+
+// Merge-phase verify passes of a land attempt arm one deadline per leg (brief land-leg-deadline).
+// `AKROGON_CHECK_DEADLINE_MS` keeps the legs in seconds; the pass runs real scopes, so a stopped
+// leg is a real systemctl stop of the run unit and every receipt field lands on disk.
+async function mergeAttemptWorktree(f: Fixture, slug: string, attempt: string): Promise<string> {
+  const worktree: string = resolve(storeDir(f), slug);
+  await command(['git', 'worktree', 'add', worktree, '-b', slug], f.root);
+  leaf(f, slug, 'merge', {
+    worktree,
+    batch: { attempt, built_on: 'x', holder: { base: 'x', head: 'x' }, applied: true },
+  });
+  return realpathSync(worktree);
+}
+
+// The check_end rows of one land attempt's pass legs, keyed by the attempt id the pass carries.
+function deadlineTimings(
+  f: Fixture,
+  attempt: string,
+): { run: string; name: string; ts: string; exit: number; duration_ms: number }[] {
+  const file: string = resolve(f.root, 'issues/timings.jsonl');
+  if (!existsSync(file)) return [];
+  return readFileSync(file, 'utf8')
+    .trim()
+    .split('\n')
+    .map(
+      (line) =>
+        JSON.parse(line) as {
+          kind: string;
+          run: string;
+          name: string;
+          ts: string;
+          exit: number;
+          duration_ms: number;
+          attempt?: string;
+        },
+    )
+    .filter((event) => event.kind === 'check_end' && event.attempt === attempt);
+}
+
+async function deadlinePass(
+  f: Fixture,
+  slice: string,
+  worktree: string,
+  attempt: string,
+  extraEnv: NodeJS.ProcessEnv = {},
+): Promise<SpawnResult> {
+  return spawnReal(f, ['verify', '--attempt', attempt], worktree, {
+    AKROGON_RUN_SLICE: slice,
+    AKROGON_CHECK_DEADLINE_MS: '3000',
+    ...extraEnv,
+  }).result;
+}
+
+test.serial(
+  'a merge pass check leg running past its deadline is stopped, records exit 124 and reruns whole once',
+  async () => {
+    const { f, slice } = await realFixture();
+    const worktree: string = await mergeAttemptWorktree(f, 'dl-hang', 'att-dl-hang');
+    rewriteConfig(f, {
+      setup: 'mkdir -p node_modules',
+      env: [],
+      checks: {
+        hangcheck:
+          'printf "lane | test:hangone | some output\\n"; printf "lane | test:hangone | (fail) stuck test [1.00ms]\\n"; sleep 25',
+      },
+    });
+    for (let i = 0; i < 5; i++) {
+      const end: string = new Date().toISOString();
+      seedRun(f, {
+        leaf: 'seeded',
+        scope: 'merge',
+        setup: 0,
+        commands: [{ name: 'unit', command: 'echo unit', exit: 0, log: resolve(f.home, 'seeded.log') }],
+        start: new Date(Date.parse(end) - 250000).toISOString(),
+        end,
+      });
+    }
+    const started: number = Date.now();
+    const result: SpawnResult = await deadlinePass(f, slice, worktree, 'att-dl-hang');
+    expect(result.code).toBe(1);
+    const receipt: VerifyRun = await waitReceipt(f, 'dl-hang');
+    expect(receipt.end).toBeDefined();
+    // No slow-merge stamp: a run with a stopped leg never enters the comparison even when it
+    // dwarfs the seeded normal.
+    expect(receipt.slow).toBeUndefined();
+    const row = receipt.commands.find((item) => item.name === 'hangcheck')!;
+    // Two stopped legs, each final in turn: the rerun carries the first leg, both rows the bound.
+    expect(row.exit).toBe(124);
+    expect(row.rerun?.exit).toBe(124);
+    expect(row.deadline_ms).toBe(3000);
+    expect(row.rerun?.deadline_ms).toBe(3000);
+    expect(row.failures).toEqual(['stuck test', '(script) test:hangone']);
+    expect(row.rerun?.failures).toEqual(['stuck test', '(script) test:hangone']);
+    // Both legs are the whole command: the second leg's output shows the first leg's lines again.
+    expect(readFileSync(row.log, 'utf8')).toContain('(fail) stuck test');
+    // The kept log carries one akrogon line naming the bound, its override source, the in-flight
+    // script and the scope's process command lines.
+    const logLines: string[] = readFileSync(row.log, 'utf8').split('\n');
+    const akrogonLine: string | undefined = logLines.find((line) => line.startsWith('akrogon deadline '));
+    expect(akrogonLine).toBeDefined();
+    expect(akrogonLine).toContain('3000');
+    expect(akrogonLine).toContain('override');
+    expect(akrogonLine).toContain('(script) test:hangone');
+    expect(akrogonLine).toContain('sleep 25');
+    // The scan reads the raw output only: the akrogon line never produces scan names.
+    expect(row.failures).not.toContain('akrogon deadline');
+    // The timings rows: two legs of hangcheck, each with a non-zero exit and a duration
+    // at the override plus the scope's stop time, never at the command's own 25 seconds.
+    const legs = deadlineTimings(f, 'att-dl-hang').filter((event) => event.name === 'hangcheck');
+    expect(legs).toHaveLength(2);
+    for (const leg of legs) {
+      expect(leg.exit).not.toBe(0);
+      expect(leg.duration_ms).toBeGreaterThanOrEqual(2900);
+      expect(leg.duration_ms).toBeLessThan(15000);
+    }
+    expect(Date.now() - started).toBeLessThan(40000);
+    // The scopes' cgroups are empty and the admission records are gone.
+    for (const leg of legs) {
+      const cgroup: string = unitDir('/sys/fs/cgroup', slice, `akrogon-run-${leg.run}.scope`);
+      if (existsSync(resolve(cgroup, 'cgroup.procs')))
+        expect(readFileSync(resolve(cgroup, 'cgroup.procs'), 'utf8').trim()).toBe('');
+    }
+    expect((await runRecords(f)).filter((record) => record.check === 'hangcheck')).toEqual([]);
+    expect(await fixtureUnits(slice)).toEqual([]);
+  },
+);
+
+test.serial(
+  'a merge pass command finishing inside its deadline keeps the same rows and no deadline_ms, and a seat run-check is never stopped',
+  async () => {
+    const { f, slice } = await realFixture();
+    const worktree: string = await mergeAttemptWorktree(f, 'dl-green', 'att-dl-green');
+    rewriteConfig(f, {
+      setup: 'mkdir -p node_modules',
+      env: [],
+      checks: {
+        quickcheck: 'printf "lane | test:fast | Done in 100ms\\n"',
+        seatquick: 'true',
+      },
+    });
+    const result: SpawnResult = await deadlinePass(f, slice, worktree, 'att-dl-green');
+    expect(result.code).toBe(0);
+    const receipt: VerifyRun = await waitReceipt(f, 'dl-green');
+    expect(receipt.end).toBeDefined();
+    const row = receipt.commands.find((item) => item.name === 'quickcheck')!;
+    expect(row.exit).toBe(0);
+    expect(row).not.toHaveProperty('deadline_ms');
+    expect(row).not.toHaveProperty('rerun');
+    expect(row).not.toHaveProperty('failures');
+    expect(receipt).not.toHaveProperty('setup_deadline_ms');
+    // A seat run-check of the same merge leaf running past the override is never stopped.
+    const seat: SpawnResult = await spawnReal(
+      f,
+      ['run-check', '--name', 'seatquick', '--', 'sh', '-c', 'sleep 4; echo done'],
+      worktree,
+      { AKROGON_RUN_SLICE: slice, AKROGON_CHECK_DEADLINE_MS: '3000' },
+    ).result;
+    expect(seat.code, `stdout: ${seat.stdout} stderr: ${seat.stderr}`).toBe(0);
+    expect(seat.stdout + seat.stderr).toContain('done');
+    expect((await runRecords(f)).filter((record) => record.check === 'seatquick')).toEqual([]);
+    // A leaf-scope verify running past the override is never stopped either.
+    const leafWork: string = await leafWorktree(f, 'dl-leafscope');
+    rewriteConfig(f, { setup: 'mkdir -p node_modules', env: [], checks: { leafslow: 'sleep 4' } });
+    const leafPass: SpawnResult = await spawnReal(f, ['verify'], leafWork, {
+      AKROGON_RUN_SLICE: slice,
+      AKROGON_CHECK_DEADLINE_MS: '3000',
+    }).result;
+    expect(leafPass.code, `stdout: ${leafPass.stdout} stderr: ${leafPass.stderr}`).toBe(0);
+    const leafReceipt: VerifyRun = await waitReceipt(f, 'dl-leafscope');
+    expect(leafReceipt.commands.find((item) => item.name === 'leafslow')!.exit).toBe(0);
+  },
+);
+
+test.serial(
+  'a stopped first leg that passes its whole-command rerun ends green with the stopped leg kept',
+  async () => {
+    const { f, slice } = await realFixture();
+    const worktree: string = await mergeAttemptWorktree(f, 'dl-rescued', 'att-dl-rescued');
+    const marker: string = resolve(f.home, 'dl-rescued-first');
+    rewriteConfig(f, {
+      setup: 'mkdir -p node_modules',
+      env: [],
+      checks: {
+        flakyhang: `if [ ! -f ${quote(marker)} ]; then touch ${quote(marker)}; printf "lane | test:firsthang | (fail) first leg stuck [1.00ms]\\n"; sleep 25; fi; printf "lane | test:fast | Done in 100ms\\n"`,
+      },
+    });
+    const result: SpawnResult = await deadlinePass(f, slice, worktree, 'att-dl-rescued');
+    expect(result.code, `stdout: ${result.stdout} stderr: ${result.stderr}`).toBe(0);
+    const receipt: VerifyRun = await waitReceipt(f, 'dl-rescued');
+    const row = receipt.commands.find((item) => item.name === 'flakyhang')!;
+    expect(row.exit).toBe(0);
+    expect(row).not.toHaveProperty('deadline_ms');
+    expect(row).not.toHaveProperty('failures');
+    expect(row.rerun?.exit).toBe(124);
+    expect(row.rerun?.deadline_ms).toBe(3000);
+    expect(row.rerun?.failures).toEqual(['first leg stuck', '(script) test:firsthang']);
+    // Exactly two legs ran: no third.
+    expect(deadlineTimings(f, 'att-dl-rescued').filter((event) => event.name === 'flakyhang')).toHaveLength(2);
+  },
+);
+
+test.serial('a stopped setup leg is red once with setup_deadline_ms and reruns nothing', async () => {
+  const { f, slice } = await realFixture();
+  const worktree: string = await mergeAttemptWorktree(f, 'dl-setup', 'att-dl-setup');
+  rewriteConfig(f, {
+    setup: 'printf "lane | test:setupsleep | hanging\\n"; sleep 25',
+    env: [],
+    checks: { later: 'printf "lane | test:later | Done in 100ms\\n"' },
+  });
+  const result: SpawnResult = await deadlinePass(f, slice, worktree, 'att-dl-setup');
+  expect(result.code).toBe(1);
+  const receipt: VerifyRun = await waitReceipt(f, 'dl-setup');
+  expect(receipt.end).toBeDefined();
+  expect(receipt.setup).not.toBe(0);
+  expect(receipt.setup_deadline_ms).toBe(3000);
+  // The blocked check ran no leg of its own: one setup check_end, nothing for the check.
+  const legs = deadlineTimings(f, 'att-dl-setup');
+  expect(legs.filter((event) => event.name === 'setup')).toHaveLength(1);
+  expect(legs.filter((event) => event.name === 'later')).toHaveLength(0);
+  const setupLog: string | undefined = receipt.commands.find((item) => item.name === 'later')?.log;
+  if (setupLog !== undefined) {
+    const akrogonLine: string | undefined = readFileSync(setupLog, 'utf8')
+      .split('\n')
+      .find((line) => line.startsWith('akrogon deadline '));
+    expect(akrogonLine).toBeDefined();
+    expect(akrogonLine).toContain('(script) test:setupsleep');
+  }
+});
+
+test.serial('a stopped base-compare leg is red with no rerun', async () => {
+  const { f, slice } = await realFixture();
+  // The original tree's check.sh hangs: the base pass checks out this version and stops.
+  writeFileSync(resolve(f.root, 'check.sh'), 'printf "lane | test:basehang | hanging\\n"; sleep 25\n');
+  yaml(resolve(f.root, 'issues/config.yaml'), {
+    setup: 'mkdir -p node_modules',
+    env: [],
+    checks: { basecheck: 'sh check.sh' },
+    grounding: 'none',
+  });
+  await command(['git', 'add', 'check.sh', 'issues/config.yaml'], f.root);
+  await command(['git', 'commit', '-m', 'hanging base check'], f.root);
+  await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
+  const worktree: string = await mergeAttemptWorktree(f, 'dl-base', 'att-dl-base');
+  // The leaf replaces check.sh with a quick ordinary failure: the head pass ends red fast and
+  // the known-red base compare checks out the hanging version.
+  writeFileSync(resolve(worktree, 'check.sh'), 'echo "(fail) alpha"; exit 7\n');
+  await command(['git', 'add', 'check.sh'], worktree);
+  await command(['git', 'commit', '-m', 'quick red check'], worktree);
+  const result: SpawnResult = await spawnReal(f, ['verify', '--attempt', 'att-dl-base', '--known-red'], worktree, {
+    AKROGON_RUN_SLICE: slice,
+    AKROGON_CHECK_DEADLINE_MS: '3000',
+  }).result;
+  expect(result.code).toBe(1);
+  expect(result.stdout).toContain('verify known-red');
+  const head: VerifyRun = await waitReceipt(f, 'dl-base');
+  const runs: VerifyRun[] = verifyReceipts(f);
+  const baseRun: VerifyRun | undefined = runs.find((run) => run.compares === head.run);
+  expect(baseRun).toBeDefined();
+  const baseRow = baseRun!.commands.find((item) => item.name === 'basecheck')!;
+  expect(baseRow.exit).toBe(124);
+  expect(baseRow.deadline_ms).toBe(3000);
+  expect(baseRow).not.toHaveProperty('rerun');
+  expect(baseRow.failures).toEqual(['(script) test:basehang']);
+  expect(deadlineTimings(f, 'att-dl-base').filter((event) => event.name === 'basecheck')).toHaveLength(1);
+});
+
+test.serial(
+  'a stopped named-unit rerun leg is final and its failures add the second legs in-flight names once each',
+  async () => {
+    const { f, slice } = await realFixture();
+    const worktree: string = await mergeAttemptWorktree(f, 'dl-rerunstop', 'att-dl-rerunstop');
+    // The first leg reds fast by its own exit, so its rerun is the named-unit rerun, not the
+    // whole-command rerun a stopped first leg would take. Its second leg hangs and stops.
+    rewriteConfig(f, {
+      setup: 'mkdir -p node_modules',
+      env: [],
+      checks: { redcheck: 'echo "(fail) alpha"; exit 1' },
+      rerun: { redcheck: 'printf "lane | test:rr | hanging\\n"; sleep 25' },
+    });
+    const result: SpawnResult = await deadlinePass(f, slice, worktree, 'att-dl-rerunstop');
+    expect(result.code).toBe(1);
+    const receipt: VerifyRun = await waitReceipt(f, 'dl-rerunstop');
+    const row = receipt.commands.find((item) => item.name === 'redcheck')!;
+    expect(row.exit).toBe(124);
+    expect(row.deadline_ms).toBe(3000);
+    expect(row.failures).toEqual(['alpha', '(script) test:rr']);
+    expect(row.rerun?.exit).toBe(1);
+    expect(row.rerun?.failures).toEqual(['alpha']);
+    expect(row.rerun).not.toHaveProperty('deadline_ms');
+    // Exactly two legs: the stopped named-unit rerun is final.
+    expect(deadlineTimings(f, 'att-dl-rerunstop').filter((event) => event.name === 'redcheck')).toHaveLength(2);
+  },
+);
+
+test.serial('a stopped leg whose command returns 0 as the stop lands records exit 124', async () => {
+  const { f, slice } = await realFixture();
+  const worktree: string = await mergeAttemptWorktree(f, 'dl-trap', 'att-dl-trap');
+  rewriteConfig(f, {
+    setup: 'mkdir -p node_modules',
+    env: [],
+    checks: {
+      trapcheck: `trap 'exit 0' TERM; printf "lane | test:trapped | hanging\\n"; sleep 25`,
+    },
+  });
+  const result: SpawnResult = await deadlinePass(f, slice, worktree, 'att-dl-trap');
+  expect(result.code).toBe(1);
+  const receipt: VerifyRun = await waitReceipt(f, 'dl-trap');
+  const row = receipt.commands.find((item) => item.name === 'trapcheck')!;
+  expect(row.exit).toBe(124);
+  expect(row.deadline_ms).toBe(3000);
+  const legs = deadlineTimings(f, 'att-dl-trap').filter((event) => event.name === 'trapcheck');
+  expect(legs).toHaveLength(2);
+  for (const leg of legs) expect(leg.exit).toBe(124);
+});

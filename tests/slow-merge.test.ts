@@ -240,6 +240,22 @@ test('only eligible rows enter the normal and checked bounds follow the design',
     seedMerge(f, 5500, { setup: 9 });
     seedMerge(f, 5500, { scope: 'leaf' });
     seedMerge(f, 5500, { compares: 'some-head' });
+    // Runs with a deadline-stopped leg never count either: not in the normal, not in any window.
+    seedMerge(f, 5500, { setup_deadline_ms: 2000 });
+    seedMerge(f, 5500, {
+      commands: [{ name: 'unit', command: 'echo unit', exit: 124, log, deadline_ms: 2000 }],
+    });
+    seedMerge(f, 5500, {
+      commands: [
+        {
+          name: 'unit',
+          command: 'echo unit',
+          exit: 1,
+          log,
+          rerun: { exit: 124, log, deadline_ms: 2000 },
+        },
+      ],
+    });
 
     // Only 4 eligible earlier rows: silent.
     expect((await cli(f, ['verify', '--holder', holder], direct, env)).code).toBe(0);
