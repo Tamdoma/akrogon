@@ -35,6 +35,12 @@ Every dead held run's RAM folder under run_root is removed, however the run ende
 ## Direct attempt
 
 - slug: run-folder-reclaim
-- landed SHA: pending
+- landed SHA: 230a65ec82de22e4cf5ba0def3b5fbc75dff01e0
 - trigger: none
 - note: direct is chosen by the operator's own decision in #195 although the door runs under Semi-autopilot (SKILL.md Direct route lists autopilot as a refusal); the operator's words win.
+
+## Left open
+
+- none
+
+Closed 2026-12-06

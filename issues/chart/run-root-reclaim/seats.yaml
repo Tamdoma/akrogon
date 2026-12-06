@@ -6,5 +6,30 @@ seats:
     recipe:
       harness: claude
     session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/9a605da1-8d65-4859-92a8-cd3775ce1134.jsonl
+  - seat: B
+    address: t5mh
+    name: ak-slot-b-t126
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/c1a4eb14-7b4c-45b0-a791-91be52c9355d.jsonl
+  - seat: C
+    address: t5mj
+    name: ak-slot-c-t126
+    recipe:
+      harness: agy
+      model: neon
+      effort: high
+    session: /home/ivan/.gemini/antigravity-cli/conversations/9144caa1-4554-4c08-a82f-3f39ef1c402a.db
+  - seat: D
+    address: t5mk
+    name: ak-slot-d-t126
+    recipe:
+      harness: pi
+      model: openai/gpt-6.2-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-06T18-33-12-929Z_a07ef9e2-2d3f-43de-b7cc-5cf4fe20c190.jsonl
 spans:
   - from: '2026-12-06T18:32:37Z'
+    to: '2026-12-06T19:43:11Z'
