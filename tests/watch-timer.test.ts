@@ -14,6 +14,13 @@ import { hcCore, hcFixture, type HcCore, type HcFixture, stopCoresAfterFile } fr
 
 stopCoresAfterFile();
 
+// The watchUp default tick: 1 s halves every boundary wait while still admitting the slowest
+// ordinary tick turn (hook + observe + its akrogon next) between dues, the floor the flake
+// lesson sets. TICK_MS drives the tick-clock math; HOLD_SECONDS is the hold value spanning
+// ~2 boundaries at the default tick, scaled per test below.
+const TICK_MS: number = 1000;
+const TICK_SECONDS: string = String(TICK_MS / 1000);
+const HOLD_SECONDS: number = 2;
 const skilldir: string = resolve(import.meta.dir, '../skills/watch-issues');
 const agent: string = resolve(import.meta.dir, 'fixtures/watch-agent.sh');
 const hook: string = resolve(import.meta.dir, 'fixtures/watch-hook.sh');
@@ -175,7 +182,7 @@ async function watchUp(
     `STANDIN_DIR=${standin}`,
     `WATCH_SKILLDIR=${skilldir}`,
     `WATCH_ROOT=${root}`,
-    `WATCH_TICK_SECONDS=${opts.interval ?? '2'}`,
+    `WATCH_TICK_SECONDS=${opts.interval ?? TICK_SECONDS}`,
     `WATCHER_MODE=${opts.mode ?? 'work'}`,
     ...(opts.claudeDir === undefined ? [] : [`WATCH_AGENT_CLAUDE=${opts.claudeDir}`]),
   ];
@@ -512,7 +519,7 @@ test('each due runs one check with its receipt first; busy dues coalesce to the 
     // watcher works collapse into one unsent due at the latest boundary; it is sent once the
     // watcher is idle, tick.ts accepts it and its check runs. Armed after the first due's check
     // called observe, the hold grabs whichever later tick's check runs next.
-    writeFileSync(resolve(rig.flags, 'hold-observe'), '5');
+    writeFileSync(resolve(rig.flags, 'hold-observe'), String(HOLD_SECONDS * 1.25));
     const [head, coalesced]: [number, number] = await heldPair(rig);
     expect(coalesced).toBeGreaterThanOrEqual(head + 2);
     await waitLabel(rig, coalesced);
@@ -551,7 +558,8 @@ test('each due runs one check with its receipt first; busy dues coalesce to the 
 test('the next due sees a staged leaf but paused and failed observes never dispatch', async () => {
   const f: HcFixture = await hcFixture();
   try {
-    const rig: Rig = await watchUp(f, { interval: '3' });
+    // 1.5 s ticks: this test stages leaves between dues, so its interval sits above the default.
+    const rig: Rig = await watchUp(f, { interval: '1.5' });
     await started(rig);
     const check = async (due: number, verdict: string, observation: RegExp): Promise<string> => {
       await waitHooks(rig, new RegExp(`^receipt=${due}$`));
@@ -1113,8 +1121,8 @@ test('dues queued behind a busy watcher coalesce to the latest boundary', async 
     // Armed after the start check's observe call, the hold grabs whichever tick's check runs
     // next; due numbers depend on host speed, so the test reads which tick that was.
     await waitChecks(rig, 1);
-    writeFileSync(resolve(rig.flags, 'hold-observe'), '6');
-    // The held check keeps the watcher busy at least 6 s past its due's boundary, three more
+    writeFileSync(resolve(rig.flags, 'hold-observe'), String(HOLD_SECONDS * 1.5));
+    // The held check keeps the watcher busy ~3 ticks past its due's boundary, three more
     // boundaries; they collapse into one send carrying the newest due number.
     const [head, coalesced]: [number, number] = await heldPair(rig);
     expect(coalesced).toBeGreaterThanOrEqual(head + 3);
@@ -1146,9 +1154,9 @@ test('dues queued during an idle timer gap coalesce when the watcher works', asy
     process.kill(pid, 'SIGSTOP');
     const backlog: number = await (async (): Promise<number> => {
       try {
-        await Bun.sleep(6500);
-        writeFileSync(resolve(rig.flags, 'hold-observe'), '8');
-        return Math.floor((Date.now() - firstDue) / 2000) + 1;
+        await Bun.sleep(TICK_MS * 3.25);
+        writeFileSync(resolve(rig.flags, 'hold-observe'), String(HOLD_SECONDS * 2));
+        return Math.floor((Date.now() - firstDue) / TICK_MS) + 1;
       } finally {
         process.kill(pid, 'SIGCONT');
       }
@@ -1186,7 +1194,7 @@ test('boundaries missed while the head due finishes coalesce to the latest', asy
     while (Date.now() < deadline && !calls(rig).some((l) => l.startsWith('held observe'))) await Bun.sleep(100);
     expect(calls(rig).some((l) => l.startsWith('held observe'))).toBe(true);
     process.kill(pid, 'SIGSTOP');
-    const clock = (): number => Math.floor((Date.now() - firstDue) / 2000) + 1;
+    const clock = (): number => Math.floor((Date.now() - firstDue) / TICK_MS) + 1;
     const backlog: number = await (async (): Promise<number> => {
       try {
         const stopped: number = clock();
@@ -1202,7 +1210,7 @@ test('boundaries missed while the head due finishes coalesce to the latest', asy
         expect(await turnDone()).toBe(true);
         // Two boundaries past the last one the timer counted, on the timer's clock: a timer that
         // queued them apart would send the older one.
-        await Bun.sleep(Math.max(0, firstDue + (stopped + 1) * 2000 - Date.now()));
+        await Bun.sleep(Math.max(0, firstDue + (stopped + 1) * TICK_MS - Date.now()));
         return clock();
       } finally {
         process.kill(pid, 'SIGCONT');

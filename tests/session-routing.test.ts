@@ -234,9 +234,12 @@ test('a discovery read past the deadline refuses the repo', async () => {
   try {
     f.core.link(slow);
     leaf(f, 'deadline', 'plan.synthesis');
+    // The 1 s override shortens the deadline hit; the 30 s shim stall stays far past it,
+    // so the refusal is still a deadline hit and no assertion changes.
     const result: Result = await cli(f, ['next', 'deadline'], f.root, {
       ...f.env,
       PATH: stallingHc(f, f.core, 'doc.get', slow.session),
+      AKROGON_DISCOVERY_DEADLINE_MS: '1000',
     });
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(slow.session);

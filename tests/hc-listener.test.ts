@@ -357,9 +357,9 @@ exec '${resolve(shim.bin, 'akrogon')}' "$@"
     ...core.env,
     PATH: `${bin}:${shim.bin}:${core.env.PATH}`,
     AKROGON_LISTEN_RETRY_MS: '300',
-    // Every pass, its launch included, runs under the deadline: half of WAIT_MS lets each ordinary pass
-    // finish under load and leaves the other half for the retry, while the hung pass sleeps far past it.
-    AKROGON_PASS_DEADLINE_MS: String(WAIT_MS / 2),
+    // Every pass, its launch included, runs under the deadline: 8 s admits each ordinary pass
+    // under load and leaves the rest for the retry, while the hung pass sleeps far past it.
+    AKROGON_PASS_DEADLINE_MS: '8000',
   });
   try {
     await until(shim.log, () => passes(shim).includes('end next --resume'));

@@ -132,8 +132,12 @@ test('foreign-session panes and unreadable sessions veto reconcile removal', asy
 
     // Now `other` answers no terminal list in time while kept-by-unreadable
     // holds a live tab in the resolved session: the pass may close and drop nothing.
+    // The 1 s override shortens the deadline hit; the 12 s shim stall stays far past it.
     await paneAt(f.core, keptByUnreadable, { 'herdr.tab': 'akkeptbyunreadable' });
-    const second: Result = await next(f, ['--all'], { PATH: stallingHc(f, 'terminal.list', other.session) });
+    const second: Result = await next(f, ['--all'], {
+      PATH: stallingHc(f, 'terminal.list', other.session),
+      AKROGON_DISCOVERY_DEADLINE_MS: '1000',
+    });
     expect(second.code).toBe(0);
     expect(existsSync(keptByUnreadable)).toBe(true);
     // Its recorded tab was live in the resolved session but was not closed

@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
+import { z } from 'zod';
 
 export type Result = { code: number; stdout: string; stderr: string };
 
@@ -155,4 +156,10 @@ export function writeYaml(path: string, content: object): void {
 }
 
 // hc discovery reads (rpc calls over hc connect) get a fixed deadline; a hit counts as unreadable.
-export const DISCOVERY_DEADLINE_MS = 10_000;
+// `msSchema` is src/seat.ts's digits-only parse; defined here because seat.ts imports shell.ts.
+const msSchema = z
+  .string()
+  .regex(/^[1-9][0-9]*$/)
+  .transform(Number)
+  .optional();
+export const DISCOVERY_DEADLINE_MS: number = msSchema.parse(process.env.AKROGON_DISCOVERY_DEADLINE_MS) ?? 10_000;

@@ -88,7 +88,9 @@ test('a failed rename leaves the seat running and status shows the tab unnamed',
 test('window open but the pane never shows: the start kills what it started and exits non-zero with the address', async () => {
   const { f, core } = await setup('hw-nopane', 'open');
   try {
-    const started = await cli(f, ['seat', 'hw-nopane', 'A'], f.root, core.env);
+    // The pane never shows, so the wait is pure cost: a 3 s deadline still brackets the
+    // window check, the terminal start and the cleanup the assertion covers.
+    const started = await cli(f, ['seat', 'hw-nopane', 'A'], f.root, { ...core.env, AKROGON_PANE_WAIT_MS: '3000' });
     expect(started.code).not.toBe(0);
     const seats: Terminal[] = await core.terminals({ 'akrogon.leaf': 'hw-nopane' });
     expect(seats).toEqual([]);

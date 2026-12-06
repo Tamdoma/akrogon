@@ -334,14 +334,14 @@ test('criterion 4: a live seat with a null status holds the due setup', async ()
     leaf(f, 'build', 'plan.synthesis');
     expect((await next(f, ['build'])).code).toBe(0);
     expect(setupCalls(f)).toBe(1);
-    // A second seat whose stand-in sleeps 20 s before its first status: live with a null status
-    // while setup is due. The delay file keys on the worktree's basename. The live seat is retired
+    // A second seat whose stand-in sleeps 6 s before its first status: live with a null status
+    // while setup is due. 6 s admits the seat start and the two CLI calls that must find it null. The delay file keys on the worktree's basename. The live seat is retired
     // first, since hc refuses a second terminal under the seat's name. The config moves to v2 only
     // after the seat started, so `akrogon seat` itself runs no setup.
     const first: Terminal = (await f.core.terminals({ 'akrogon.leaf': 'build' }, false))[0];
     expect((await f.core.hc(['kill', first.address])).code).toBe(0);
     expect((await f.core.hc(['rm', first.address])).code).toBe(0);
-    writeFileSync(resolve(f.core.standin, 'delay-build'), '20\n');
+    writeFileSync(resolve(f.core.standin, 'delay-build'), '6\n');
     expect((await cli(f, ['seat', 'build', 'A'], f.root, { ...f.env, ...shortStartProof })).code).toBe(0);
     writeSetup(f, setupScript(f, 2), { env: ['SETUP_PROBE'] });
     const seats: Terminal[] = await f.core.terminals({ 'akrogon.leaf': 'build' }, false);
