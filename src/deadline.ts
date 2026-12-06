@@ -91,7 +91,8 @@ export function deadlineScan(text: string): { names: string[]; inflight: string[
   const failChains: string[][] = [];
   const underDone = (tokens: readonly string[]): boolean =>
     doneChains.some(
-      (entry) => tokens.length >= entry.length && entry.every((token: string, index: number) => token === tokens[index]),
+      (entry) =>
+        tokens.length >= entry.length && entry.every((token: string, index: number) => token === tokens[index]),
     );
   const isFinished = (tokens: readonly string[]): boolean =>
     tokens.length > 0 &&
@@ -100,7 +101,8 @@ export function deadlineScan(text: string): { names: string[]; inflight: string[
       doneChains.some((entry) => sameChain(entry, tokens)));
   const subtreeFailed = (tokens: readonly string[]): boolean =>
     failChains.some(
-      (entry) => entry.length >= tokens.length && tokens.every((token: string, index: number) => token === entry[index]),
+      (entry) =>
+        entry.length >= tokens.length && tokens.every((token: string, index: number) => token === entry[index]),
     );
   const drop = (test: (candidate: string[]) => boolean): void => {
     for (let index: number = open.length - 1; index >= 0; index -= 1) if (test(open[index])) open.splice(index, 1);
@@ -129,9 +131,7 @@ export function deadlineScan(text: string): { names: string[]; inflight: string[
     if (!isFinished(tokens) || subtreeFailed(tokens)) surviving.push(line);
   }
   const inflightChains: string[][] = open.filter((tokens) => !open.some((other) => prefixOf(tokens, other)));
-  const inflight: string[] = [
-    ...new Set(inflightChains.map((tokens) => tokens[tokens.length - 1])),
-  ];
+  const inflight: string[] = [...new Set(inflightChains.map((tokens) => tokens[tokens.length - 1]))];
   const scanNames: string[] = scanBunOutput(surviving.join('\n')).names.filter((name) => name !== '(no test name)');
   const scripts: string[] = inflightChains.map((tokens) => `(script) ${tokens[tokens.length - 1]}`);
   const names: string[] = [...new Set([...scanNames, ...scripts])];

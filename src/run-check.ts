@@ -440,7 +440,10 @@ async function stopLeg(
       .filter((line) => line !== '')
       .map((pid) => {
         try {
-          return readFileSync(resolve(procRoot(), pid, 'cmdline'), 'utf8').split('\0').filter((part) => part !== '').join(' ');
+          return readFileSync(resolve(procRoot(), pid, 'cmdline'), 'utf8')
+            .split('\0')
+            .filter((part) => part !== '')
+            .join(' ');
         } catch {
           return '';
         }
@@ -676,7 +679,8 @@ export async function checkedRun(
             // only; the scan input already read the raw capture bytes.
             const stopped: boolean = stopPromise !== undefined;
             const code: number = stopped ? 124 : result.code;
-            const bytes: string = result.stdout + result.stderr + (deadlineLine === undefined ? '' : `${deadlineLine}\n`);
+            const bytes: string =
+              result.stdout + result.stderr + (deadlineLine === undefined ? '' : `${deadlineLine}\n`);
             // The publish precedes the echoes: kept file, check_end row and
             // capture unlinks all stand even when the echo pipe's reader is
             // gone (the seat's t- kill closes it mid-run).

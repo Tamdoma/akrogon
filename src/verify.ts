@@ -838,7 +838,19 @@ function legRow(
   scan: BunScan,
   mergeScope: boolean,
   failures: string[] | undefined,
-): Pick<CommandRow, 'exit' | 'log' | 'deadline_ms' | 'failures' | 'timeouts' | 'durations' | 'ms' | 'tests_run' | 'scripts' | 'script_count'> {
+): Pick<
+  CommandRow,
+  | 'exit'
+  | 'log'
+  | 'deadline_ms'
+  | 'failures'
+  | 'timeouts'
+  | 'durations'
+  | 'ms'
+  | 'tests_run'
+  | 'scripts'
+  | 'script_count'
+> {
   const timeouts: CommandRow['timeouts'] = timeoutsFor(scan, failures);
   const durations: CommandRow['durations'] = durationsFor(scan, failures, mergeScope);
   return {
@@ -1120,7 +1132,15 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
           first ??= result.reason;
           continue;
         }
-        const row: CommandRow = await commandRow(repo, record, caller, target, members[index], result.value, memberDeadlines[index]);
+        const row: CommandRow = await commandRow(
+          repo,
+          record,
+          caller,
+          target,
+          members[index],
+          result.value,
+          memberDeadlines[index],
+        );
         ran.push(row);
         process.stdout.write(`verify ${members[index].name}: ${row.exit} ${row.log}\n`);
       }
