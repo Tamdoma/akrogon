@@ -64,7 +64,7 @@ function ledgers(f: Fixture): void {
     // outside: merged before the window, never counted.
     move(f, { slug: 'outside', from: 'check.review', to: 'check.repair', ts: at(28) }),
     move(f, { slug: 'outside', from: 'merge', to: 'merged', ts: at(29) }),
-    // b-pre: a pair repaired before the window; its rows reach back before it, so the pair never counts.
+    // b-pre: a pair repaired before the window; its unit reaches back before it, so the pair counts.
     move(f, { slug: 'b-pre', from: 'check.review', to: 'check.repair', ts: at(25) }),
     move(f, { slug: 'b-pre', from: 'check.repair', to: 'merge', ts: at(26), pairs: 2 }),
     // b-rep: one round from review, merged once in the window.
@@ -100,7 +100,7 @@ function ledgers(f: Fixture): void {
     move(f, { slug: 'm-round', from: 'merge', to: 'check.repair', ts: at(43, 18) }),
     move(f, { slug: 'm-round', from: 'check.repair', to: 'merge', ts: at(44) }),
     move(f, { slug: 'm-round', from: 'merge', to: 'merged', ts: at(45) }),
-    // b-pre merges inside the window with no rows inside it; its pre-window pair never counts.
+    // b-pre merges inside the window with no rows inside it; its pre-window pair still counts.
     move(f, { slug: 'b-pre', from: 'merge', to: 'merged', ts: at(45, 12) }),
     // twice's second merge counts only rounds after its first merge.
     move(f, { slug: 'twice', from: 'merge', to: 'check.repair', ts: at(46) }),
@@ -250,8 +250,9 @@ const EXPECTED: string = [
   '  from review: 6 rounds across 9 leaves, 0.67 per leaf',
   '  from merge: 3 rounds across 9 leaves, 0.33 per leaf',
   '  leaves with no round: 1 of 9 (11.1%)',
-  'b pair repairs: 3 pairs across 1 leaves with pairs',
+  'b pair repairs: 5 pairs across 2 leaves with pairs',
   '  b-rep merged 2025-11-08T00:00:00.000Z: 3 pairs',
+  '  b-pre merged 2025-11-15T12:00:00.000Z: 2 pairs',
   'a trips per merged leaf: 8 trips across 9 merged leaves',
   '  b-rep: 1 trips',
   '  twice: 0 trips',
