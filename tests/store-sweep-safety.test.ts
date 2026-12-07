@@ -299,6 +299,12 @@ test('an unfinished leaf with a live seat keeps a scratch folder newer than its 
     mkdirSync(older);
     const run = await f.core.hc(['run', '--bg', '--json', '--no-parent', '--label', `herdr.tab=${tab}`, '--', 'cat']);
     expect(run.code, run.stderr).toBe(0);
+    // The pass reads panes milliseconds later: the seat must be listed live with its label before
+    // the visit start is written, or the registration window can hide it and drop both folders.
+    await f.core.waitFor(
+      z.object({ address: z.string() }).parse(JSON.parse(run.stdout)).address,
+      (t) => t.state === 'live' && t.labels['herdr.tab'] === tab,
+    );
     appendFileSync(
       resolve(f.root, 'issues/timings.jsonl'),
       JSON.stringify({
