@@ -46,7 +46,7 @@ test.serial(
       const entryAlias: string = resolve(home, 'entry-alias');
       symlinkSync(entry, entryAlias);
       const repoRoot: string = resolve(import.meta.dir, '..');
-      const argv: string[] = [process.execPath, 'test', 'tests/tool-entry.test.ts', '-t', 'exactly once'];
+      const argv: string[] = [process.execPath, 'test', './tests/tool-entry.test.ts', '-t', 'exactly once'];
 
       const pathWired: NodeJS.ProcessEnv = { ...process.env, PATH: `${entry}:${process.env.PATH}` };
       delete pathWired.BASH_ENV;

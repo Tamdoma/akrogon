@@ -5,13 +5,56 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { dlopen, FFIType } from 'bun:ffi';
 import { isToolEntryDir } from '../src/tool-cgroup';
+import { basenames } from '../src/test-files';
+
+// Seats kept running akrogon's whole suite through `akrogon run-check` even though the full check
+// set runs only through `akrogon verify` (Tamdoma/akrogon#191), so the preload refuses it here:
+// every spelling of `bun test` in this repo loads this file. Whole means no token after the
+// `test` subcommand is written `./` or `/`, exists as a regular file and has a test-file name,
+// or such a token naming a directory. Tokens come from /proc/self/cmdline because bun rewrites
+// process.argv, and a --test-worker carries no user arguments, so a worker reads its parent's
+// instead (charting probe, bun 1.4.5). Unreadable tokens mean a whole run. The guard parses no
+// flags, so a space-separated flag value counts as its token: a bare name filter or a non-test
+// path is whole, while a test-named ./ path reads narrow — the decision's stated gap.
+function cmdline(pid: number): string[] {
+  try {
+    return readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0').filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+function suiteNarrow(): boolean {
+  const own: string[] = cmdline(process.pid);
+  const tokens: string[] = own.includes('--test-worker') ? cmdline(process.ppid) : own;
+  const rest: string[] = tokens.slice(tokens.indexOf('test') + 1);
+  let narrow: boolean = false;
+  for (const token of rest) {
+    if (!token.startsWith('./') && !token.startsWith('/')) continue;
+    let stat;
+    try {
+      stat = statSync(token);
+    } catch {
+      continue;
+    }
+    if (stat.isDirectory()) return false;
+    if (stat.isFile() && basenames.some((re) => re.test(basename(token)))) narrow = true;
+  }
+  return narrow;
+}
+if (process.env.AKROGON_CHECK_CALLER === 'run-check' && !suiteNarrow()) {
+  process.stderr.write(
+    'Refusing a whole bun test run under akrogon run-check: run the whole suite through akrogon verify, or name test files as ./path (for example bun test ./tests/scoreboard.test.ts).\n',
+  );
+  process.exit(1);
+}
 
 const libc = dlopen('libc.so.6', {
   setenv: { args: [FFIType.cstring, FFIType.cstring, FFIType.i32], returns: FFIType.i32 },

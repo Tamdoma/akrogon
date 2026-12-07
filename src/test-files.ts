@@ -10,7 +10,7 @@ export const fixtureSegments: readonly string[] = [
   'goldens',
 ];
 
-const basenames: readonly RegExp[] = [/^.+\.test\..+$/, /^.+\.spec\..+$/, /^.+\.e2e\..+$/, /^.+_test\..+$/];
+export const basenames: readonly RegExp[] = [/^.+\.test\..+$/, /^.+\.spec\..+$/, /^.+\.e2e\..+$/, /^.+_test\..+$/];
 
 function fixtureFile(parts: string[]): boolean {
   return parts.some((segment) => fixtureSegments.includes(segment)) || parts[parts.length - 1].endsWith('.snap');
