@@ -32,9 +32,9 @@ type LeafCounts = { slug: string; review: number; merge: number; pairs: number; 
 // One merged leaf is one `to: merged` row in the window. Its rounds are the log rows of its slug
 // after that slug's previous `to: merged` row and before this merge row, in file order, with `from`
 // in {check.review, merge} and `to` in {check.repair, check.fix}; the round's source is its `from`.
-// The same pass counts the leaf's B pair repairs (pairs rows inside the window) and A trips (rows
-// into check.fix), a `failed -> check.fix` resumption after a failure out of check.fix collapsing
-// into the open trip instead of counting again.
+// The same pass counts the leaf's B pair repairs (the sum of the pairs rows of the unit) and A
+// trips (rows into check.fix), a `failed -> check.fix` resumption after a failure out of check.fix
+// collapsing into the open trip instead of counting again.
 function leafRounds(log: LogRecord[], window: Window): LeafCounts[] {
   const pending = new Map<
     string,
@@ -71,7 +71,7 @@ function leafRounds(log: LogRecord[], window: Window): LeafCounts[] {
       if (record.from === 'check.review') counts.review += 1;
       else counts.merge += 1;
     }
-    if (record.pairs !== undefined && inside(Date.parse(record.ts), window)) counts.pairs += record.pairs;
+    if (record.pairs !== undefined) counts.pairs += record.pairs;
     if (record.to === 'failed') counts.failedFromFix = record.from === 'check.fix';
     else if (record.from === 'failed') {
       const resumption: boolean = record.to === 'check.fix' && counts.failedFromFix;
