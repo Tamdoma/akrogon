@@ -30,3 +30,12 @@ Rejected: add implement-issue's line and keep "a whole run the brief names stays
 Standing dissent: none.
 
 Binding avoidance mechanisms for plan-whole-run: reviewing seat reads the two edited lines against framework verify-area-lanes brief.md:15 and suite-waits criterion 1 and records how each now reads; tests/docs-links.test.ts stays green. No wording assertion and no model session (7a).
+
+Correction 2026-12-06 by A after the final-shape check (slots/final-check-B.md F8-F9, final-check-D.md F4):
+- Pick 1: the proof of a brief-named whole-suite run is the leaf's `akrogon verify` receipt. A repeat on an unchanged tree reuses it (src/verify.ts:1349-1353), so a criterion asking for repeated whole runs takes the "cannot be met" stop. A land-run reading (before or after) is read by the door after the leaf lands. It is never a gate on implement or review, and the seat records it as pending in its report.
+- Pick 2 says the same: a land-run reading is a door step after land, not a leaf gate.
+- skills/AREA.md (its :31 summarises plan-issue:53) joins the leaf's files. lean-proof-rules owns it too, so the hold is the same.
+- The brief quotes framework verify-area-lanes brief.md:15 and suite-waits criterion 1 verbatim, since one is outside the repo and the other moves to issues/closed.
+
+Correction 2026-12-06 by A after the re-check (slots/final-recheck-B.md C2), replacing "never a gate on implement or review; the seat records it as pending":
+- A land-run reading is never a leaf done-criterion. check-issue/SKILL.md:55 would block it every round. plan-issue stops the pass with `akrogon phase <slug> failed --reason` when a brief names one, so the door rewrites it as a door step after land. shapes.md says the same at the writing end. No check-issue edit.

@@ -1,0 +1,52 @@
+slug: lean-proof-rules
+phase: merged
+created: 2026-12-06
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#194"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak6488ae39f89375adb71d1c810547e6
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5n1
+  B:
+    session: infra
+    address: t5nb
+prompted:
+  B:
+    turn: 2
+    address: t5nb
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T19:42:59.592Z
+broadcast:
+  kind: issue
+  name: lean-proofs
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/lean-proofs
+  pushed: f4738910c24ce2b98b58aa3b26e0ca99ed17056e
+  sources:
+    - "Tamdoma/akrogon#194"
+frozen:
+  tests/e2e/brake.e2e.ts: e83cac58e5ea7ea0da63f2d84e1304b109decb95
+  tests/e2e/fixtures/brake/leaf/design.md: 1e3fe0bd02d7546fc4794d66b064846f452326b7
+  tests/e2e/fixtures/brake/repo/tests/e2e/greet.e2e.sh: 1c4330c0ba756963019e77ec23d71eed64534793
+frozen_cited: []

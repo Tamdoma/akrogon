@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: hc send to a claude terminal whose turn ended while a background shell holds it working
+    command: "hc send --json t5n6 \"Watch steer (probe): your background shell 'sleep 1800 && echo wu-probe-pr1' (pid 1331522) holds this seat working and its result is not needed. End that background shell with your own control, then reply with one line: ended <how>.\""
+    identity: operator's logged-in claude account on door t57w's consultant seat B (no secret value)
+    target: claude terminal t5n6 held working by run_in_background 'sleep 1800 && echo wu-probe-pr1'
+    version: Claude Code 2.1.334, hc 0.1.23
+    date: '2026-12-06'
+    result: '{"started":true,"status":"working","turn":1}; the seat ended the shell with TaskStop; status done, turn 2, records null, pid gone'
+    cleanup: the probe shell ended by the seat itself (SHELL_GONE)
+    limits: one claude version; a consultant seat, not a leaf seat in its tool cgroup; no akrogon pass running on the seat, so attempt accounting after the steer is not observed; the shell had no purpose, so a seat persuaded its wait is valid is not tested; codex, pi and agy not observed
+    record: issues/chart/watch-unstick/forks/steer-path.md
+  - operation: hc interrupt and hc get on a turn-ended claude terminal held working by a background shell
+    command: hc interrupt --json t5n6; hc get --json t5n6
+    identity: operator's logged-in claude account on door t57w's consultant seat B (no secret value)
+    target: claude terminal t5n6
+    version: Claude Code 2.1.334, hc 0.1.23
+    date: '2026-12-06'
+    result: 'interrupt {"key":"esc","outcome":"still_working"}, shell alive; hc get status.state working, status.msg "1 shell still running", records {bs2g3cgp0: claude-code working}, turn 1, top-level pid present'
+    cleanup: none needed (read and a stop key on an idle prompt)
+    limits: field names shown for claude only; records key is claude's task id, not a pid
+    record: issues/chart/watch-unstick/forks/steer-path.md

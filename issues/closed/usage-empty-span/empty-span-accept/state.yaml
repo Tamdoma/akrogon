@@ -1,0 +1,50 @@
+slug: empty-span-accept
+phase: merged
+created: 2026-12-06
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#167"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akea15423364e63ac4db05f562d6fdc8
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5p9
+  B:
+    session: infra
+    address: t5pf
+prompted:
+  B:
+    turn: 1
+    address: t5pf
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T20:57:47.853Z
+broadcast:
+  kind: issue
+  name: usage-empty-span
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/usage-empty-span
+  pushed: 6e22c3ba755bf0743276f655d241923a9cc5835e
+  sources:
+    - "Tamdoma/akrogon#167"
+frozen:
+  tests/chart-usage.test.ts: a765a37ef149f1b1485febcfab9f05b100a149cc
+frozen_cited: []

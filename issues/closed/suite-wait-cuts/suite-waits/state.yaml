@@ -1,0 +1,48 @@
+slug: suite-waits
+phase: merged
+created: 2026-12-06
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akf7be3b3a23ac7fc25e3619df668a1e
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5k8
+  B:
+    session: infra
+    address: t5nc
+prompted:
+  B:
+    turn: 3
+    address: t5nc
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T21:05:55.248Z
+broadcast:
+  kind: issue
+  name: suite-wait-cuts
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/suite-wait-cuts
+  pushed: 6d40cb66292b2ebe115e877385196c575c88342f
+  sources: []
+frozen:
+  tests/session-routing.test.ts: df56249e012eca7633704c19c950dddf4d9c45c1
+frozen_cited: []

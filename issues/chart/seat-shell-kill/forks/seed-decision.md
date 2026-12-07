@@ -27,3 +27,5 @@ Check record, 2026-11-24. Pull time 2026-11-24T22:57:50Z (`akrogon pull`, cwd /h
 seed decision from Tamdoma/akrogon#157, taken at import on 2026-11-24, not asked, decided by ivanjuras
 
 Reason: not stated. Alternatives: not stated.
+
+2026-12-06 note (door t57w, A, not operator words): Tamdoma/akrogon#166's operator decision (Ivan Juras, 2026-12-01) makes unsticking a visibly stuck seat the watcher's job. issues/chart/watch-unstick meets both decisions: the watcher sends one corrective prompt to a turn-ended claude seat held `working` by a background shell, the seat ends its own shell, and nothing kills a seat shell on the watcher's call (watch-unstick/forks/steer-path.md `## Taken`). This decision's "Not in scope" line stands. The #166 sentence claiming to reverse it is the reporter's, not the operator's.

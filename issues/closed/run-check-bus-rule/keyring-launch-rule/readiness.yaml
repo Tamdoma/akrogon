@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: agy free sign-in read under run-check's cut bus
+    command: akrogon run-check --name p5-cut-read --holder /home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct -- timeout 25 agy models
+    identity: operator's logged-in agy account on this host (keyring), run by door A (t57w) from its claude tool shell
+    target: agy 1.5.22 on this host
+    version: akrogon release ffd8d1c0, agy 1.5.22
+    date: '2026-12-06'
+    result: 'exit 1, "Error: Please sign in to view available models" (/home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct/check-p5-cut-read-1796588078434-54858.log)'
+    cleanup: none needed (read-only)
+    limits: proves the read fails under the cut bus; does not prove a paid launch fails the same way
+    record: issues/chart/run-check-truth/forks/bus-rule.md
+  - operation: agy free sign-in read in the prescribed inline bus form, seat variable set
+    command: 'akrogon run-check --name p5b-form-set --holder /home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct -- env DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus}" timeout 25 agy models'
+    identity: operator's logged-in agy account on this host (keyring), run by door A (t57w) from its claude tool shell
+    target: agy 1.5.22 on this host
+    version: akrogon release ffd8d1c0, agy 1.5.22
+    date: '2026-12-06'
+    result: 'exit 0, model list (/home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct/check-p5b-form-set-1796588079707-56644.log)'
+    cleanup: none needed (read-only)
+    limits: proves the form reaches the keyring on the held path; does not prove an hc terminal takes its bus from the hc run client rather than the core (the rule's re-run read covers that) or a paid launch
+    record: issues/chart/run-check-truth/forks/bus-rule.md
+  - operation: same read and form with the caller's DBUS_SESSION_BUS_ADDRESS unset (fallback branch)
+    command: 'env -u DBUS_SESSION_BUS_ADDRESS bash -c ''akrogon run-check --name p5c-form-unset --holder /home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct -- env DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus}" timeout 25 agy models'''
+    identity: as above
+    target: agy 1.5.22 on this host
+    version: akrogon release ffd8d1c0, agy 1.5.22
+    date: '2026-12-06'
+    result: 'exit 0, model list (/home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct/check-p5c-form-unset-1796588081044-61283.log)'
+    cleanup: none needed (read-only)
+    limits: a caller whose variable holds a stale address is not covered (the form keeps it; the rule's re-run read then fails and the seat stops)
+    record: issues/chart/run-check-truth/forks/bus-rule.md
+  - operation: same read and form with DBUS_SESSION_BUS_ADDRESS and XDG_RUNTIME_DIR both unset
+    command: 'env -u DBUS_SESSION_BUS_ADDRESS -u XDG_RUNTIME_DIR bash -c ''akrogon run-check --name p5d-form-unset-both --holder /home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct -- env DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus}" timeout 25 agy models'''
+    identity: as above
+    target: agy 1.5.22 on this host
+    version: akrogon release ffd8d1c0, agy 1.5.22
+    date: '2026-12-06'
+    result: 'exit 0, model list (/home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct/check-p5d-form-unset-both-1796588082605-63625.log)'
+    cleanup: none needed (read-only)
+    limits: as above
+    record: issues/chart/run-check-truth/forks/bus-rule.md
+  - operation: gh keyring login read under run-check's cut bus
+    command: akrogon run-check --name gh-cut-read --holder /home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct -- gh auth status
+    identity: operator's gh account on this host (keyring; the seat shell reads "Logged in ... (keyring)")
+    target: github.com through gh on this host
+    version: akrogon release ffd8d1c0
+    date: '2026-12-06'
+    result: 'exit 1, "Failed to log in to github.com account ... The token in default is invalid." (/home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct/check-gh-cut-read-1796588083042-66141.log)'
+    cleanup: none needed (read-only)
+    limits: proves gh's keyring login is unreachable under the cut; nothing about gh with the inline form
+    record: issues/chart/run-check-truth/forks/bus-rule.md

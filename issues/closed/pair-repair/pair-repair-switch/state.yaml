@@ -1,0 +1,44 @@
+slug: pair-repair-switch
+phase: merged
+created: 2026-12-07
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak0904b2fc8adfc011d96b522886e2f7
+env_names: []
+env_generation: 1
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5tp
+  B:
+    session: infra
+    address: t5ty
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-07T11:44:59.538Z
+frozen:
+  tests/batch-merge.test.ts: db82ca1b48cfb95a16532d0933a4c0e09f6669e4
+  tests/command-reference.test.ts: d51648e6faa880e19809662df5db92cf846dbd4a
+  tests/merge-red-exit.test.ts: 73d17bfd1cc71d0131f88284be2071c5b16a301b
+  tests/phase.test.ts: 511951e090ffab7d50243f6dd558513b8bd59b73
+  tests/receipt-gates.test.ts: b43cb7291f5d28f441035b692a38188b95b6bf27
+  tests/scoreboard.test.ts: 34f4288f91b40b49951e7a4373cca2a2778365fe
+frozen_cited: []

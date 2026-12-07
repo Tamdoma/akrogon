@@ -1,0 +1,49 @@
+slug: held-seat-steer
+phase: merged
+created: 2026-12-06
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#166"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akceeed9ffe1da9fd9ca4269beb2029b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5nw
+  B:
+    session: infra
+    address: t5p3
+prompted:
+  B:
+    turn: 1
+    address: t5p3
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T20:25:07.040Z
+broadcast:
+  kind: issue
+  name: watch-unstick
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/watch-unstick
+  pushed: 5bbb68c4ce30ac7a905c5cc202227db6be9acd15
+  sources:
+    - "Tamdoma/akrogon#166"
+frozen: {}
+frozen_cited: []

@@ -1,0 +1,46 @@
+slug: blocked-leaf-timer
+phase: merged
+created: 2026-12-07T10:36:04.391Z
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t126
+  B:
+    session: infra
+    address: t5tw
+prompted:
+  B:
+    turn: 2
+    address: t5tw
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-07T10:45:35.641Z
+broadcast:
+  kind: issue
+  name: blocked-timer
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/blocked-timer
+  pushed: b75f828d52f90003fe08b1a97fa81c0b1f180aca
+  sources: []
+direct: true
+frozen: {}

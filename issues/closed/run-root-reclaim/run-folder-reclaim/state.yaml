@@ -1,0 +1,48 @@
+slug: run-folder-reclaim
+phase: merged
+created: 2026-12-06T19:00:40.617Z
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#195"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t126
+  B:
+    session: infra
+    address: t5mh
+prompted:
+  B:
+    turn: 5
+    address: t5mh
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T19:42:23.993Z
+broadcast:
+  kind: issue
+  name: run-root-reclaim
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/run-root-reclaim
+  pushed: 230a65ec82de22e4cf5ba0def3b5fbc75dff01e0
+  sources:
+    - "Tamdoma/akrogon#195"
+direct: true
+frozen: {}

@@ -1,0 +1,57 @@
+slug: land-leg-deadline
+phase: merged
+created: 2026-12-06
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak5a9b9e7000412a460a6ec9e8ae0b31
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5kj
+  B:
+    session: infra
+    address: t5pd
+prompted:
+  B:
+    turn: 2
+    address: t5pd
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T21:31:21.908Z
+broadcast:
+  kind: issue
+  name: land-check-deadline
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/land-check-deadline
+  pushed: 1b80d927fd3dcce6f198b247c521c8f647b941d9
+  sources: []
+frozen:
+  tests/config.test.ts: bc1b4794b0942aba421d3c5e33a92052188a3838
+  tests/fixtures/deadline-core-lane-b.log: 6baf728c0f0c45a2761aa3e593e85ba2205a4fe3
+  tests/flaky.test.ts: 0f78db2b5daa01c97b24a41cbaf9f7124266c4e1
+  tests/green-merge.test.ts: f30ceff7efaaf27b499e089d70b9b7bdcc3bf296
+  tests/helpers.ts: 2a7cf10e260a51edeca995e97d2dd8c548287e23
+  tests/merge-red-exit.test.ts: 85eec5a89be94d80addf33494363584d8a484969
+  tests/run-units.test.ts: 2b7844dd78c2819c925ddd9e77aae60f51fd4113
+  tests/slow-merge.test.ts: e346293d50c069f9520f918ad740f226e0f169e1
+  tests/timing-report.test.ts: 02980de1c1b8f778215a5965f70597d4c92c0eca
+  tests/verify.test.ts: 07e5cf2fa96d6fea90e9f4e6176f0451336abf57
+frozen_cited: []

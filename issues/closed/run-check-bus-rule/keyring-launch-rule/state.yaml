@@ -1,0 +1,49 @@
+slug: keyring-launch-rule
+phase: merged
+created: 2026-12-06
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#174"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak5ff368d60420938697671c067b0c56
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5p8
+  B:
+    session: infra
+    address: t5pg
+prompted:
+  B:
+    turn: 1
+    address: t5pg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-06T21:00:53.592Z
+broadcast:
+  kind: issue
+  name: run-check-bus-rule
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/run-check-bus-rule
+  pushed: e9d5a751500a99df786b1332a220993eb8b1ab82
+  sources:
+    - "Tamdoma/akrogon#174"
+frozen: {}
+frozen_cited: []

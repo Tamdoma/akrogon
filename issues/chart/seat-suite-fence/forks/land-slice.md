@@ -35,3 +35,14 @@ Rejected: K1a (breaks test-unit containment and needs a second seam, B R1, C R2)
 Standing dissent: D, delete the name and adapt fixtures (K1b reuses a hash-uniqueness check as permission). C, add the value filter.
 
 Binding avoidance mechanisms for L1: done-criteria (a) a run-check with `AKROGON_RUN_SLICE` set on the real state home exits non-zero naming the name and starts no unit; (b) a land's pass and check runs carry `--slice=akrogon-land.slice` with no `AKROGON_RUN_SLICE` set; (c) a hand `verify --attempt` and `verify --holder` run outside `akrogon-land.slice`; (d) a land and a hand verify of the same tree do not share a pass.
+
+Correction 2026-12-06 by A after the final-shape check (slots/final-check-B.md F1-F3, final-check-C.md 1-2, final-check-D.md F2):
+- The real-home comparison uses `canonicalPath` (src/config.ts:382-386) on both sides, not raw `realpathSync`. A missing `~/.akrogon` under the process home is not the real home, and the test seam works with no such folder.
+- `launchLand` no longer sets `AKROGON_RUN_SLICE` unconditionally. It applies the same real-home refusal before starting the unit, then forwards the name only when the caller set it. Off the real home a set override wins over the land marker (real-unit land tests, land-leg-deadline's branch tests/merge-red-exit.test.ts:1230, tests/e2e/watch-tier.ts).
+- The land hold record (land.ts:185) records `akrogon-land.slice` from the marker, the same value it records today through env, so reconcile's slice reads (src/reconcile.ts:253, :604, :1344) see no change.
+- Criterion (a) adds: with no `~/.akrogon` under the process home and a private state home, the override is honoured. Criterion (b) adds: the land hold record carries `akrogon-land.slice`. New criterion (e): a land started off the real home with the override set places its pass and check runs in the override slice.
+- docs/reference/commands.md joins run-fence's files (it states the `samePass` join key at :55).
+
+Correction 2026-12-06 by A after the re-check (slots/final-recheck-B.md N1, final-recheck-D.md F3), replacing the matching lines of the correction above:
+- The real-home test is plain inequality of `canonicalPath(state home)` and `canonicalPath(<process home>/.akrogon)`. The sentence "a missing `~/.akrogon` under the process home is not the real home" is withdrawn.
+- The land hold record carries the same effective slice as the land's pass and check runs: `akrogon-land.slice` from the marker, or the override when one is honoured off the real home. Criterion (b) and (e) check that hold, pass and checks agree in both cases.

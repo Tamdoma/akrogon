@@ -43,3 +43,17 @@ Rejected: fold into the code leaf (proof cannot go through the installed export,
 Standing dissent: B and C, add the `AKROGON_SEAT_CGROUP` condition.
 
 Binding avoidance mechanisms for suite-guard: done-criteria (a) under `run-check`, `bun test`, `sh -c 'exec bun test --parallel=4'`, `bun test scoreboard` and `bun test --timeout 120000` exit non-zero before any test body, naming `akrogon verify`; (b) under `run-check`, `bun test ./tests/scoreboard.test.ts` and a two-file `./` run run their tests; (c) with the value unset or `verify-leaf`, a whole run runs (the leaf's own `akrogon verify` receipt shows the last); (d) the second half of `checks.test` (changed files by `./` path, `--rerun-each=5`) still runs. No criterion names a duration or stderr line count.
+
+Correction 2026-12-06 by A after the final-shape check (slots/final-check-B.md F4-F7, final-check-C.md 3-4, final-check-D.md F1, F3):
+- Pick 2 reads only the tokens after the `test` subcommand. A token counts as narrow only when it starts with `./` or `/`, names an existing regular file, and the file name follows Bun's test file naming (`*.test.*`, `*_test.*`, `*.spec.*`, `*_spec.*`), the outside standard for what `bun test` runs. Non-test paths such as `--preload ./tests/isolation.ts` or `./bunfig.toml` do not count.
+- Criterion (a) adds `/usr/bin/bun test` and `bun test --preload ./tests/isolation.ts`, both refused.
+- Criterion (c) is shown by a cheap whole run: `env -u AKROGON_CHECK_CALLER bun test -t '<one test name>'` inside run-check runs one test body. The leaf's own `akrogon verify` receipt shows `verify-leaf`.
+- Criterion (d) is shown by a recorded run-check of `checks.test`'s rerun argv with one `./tests/<file>.test.ts`, since the leaf changes no test file and its verify feeds that half nothing.
+- Proof form: recorded runs at the real boundary. A kept test, if the planner's proof order picks one, is a new file this leaf owns.
+- Brief precondition: the installed release (`readlink -f $(command -v akrogon)`) contains run-fence's landed commit. When it does not, the seat stops `failed` with that reason.
+- tests/AREA.md:12 describes the preload, and area-stale-ref's leaf edits tests/AREA.md. suite-guard is written only after area-stale-ref's leaf lands (6a).
+
+Correction 2026-12-06 by A after the re-check (slots/final-recheck-B.md C1, final-recheck-C.md 1, final-recheck-D.md F1-F2), replacing the file-name rule in the correction above:
+- A narrow token's file name matches akrogon's own test-file name list, the `basenames` patterns in src/test-files.ts:13 (`*.test.*`, `*.spec.*`, `*.e2e.*`, `*_test.*`). This is an akrogon restriction, not Bun's: Bun runs any explicit file (D F2), and the refusal message says to name a test file. Open for the plan: export that list from src/test-files.ts and import it in the preload rather than keep a second copy (src/test-files.ts joins suite-guard's files).
+- Criterion (b) adds `bun test ./tests/e2e/brake.e2e.ts`-style one-file e2e runs, which pass the guard (lifecycle-rules runs e2e tiers through run-check).
+- Stated gap: a path-valued flag written with a space and pointing at a test-named file (`--coverage-dir ./a.test.ts`) reads as narrow. The guard has no flag table, and run-check's own rule has the same gap (src/run-check.ts:231-238).

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: chart-usage.ts CLI on a seats.yaml span with equal bounds and with reversed bounds (existing behavior the fix changes)
+    command: bun skills/chart-issues/scripts/chart-usage.ts <scratch chart> 2026-12-06T20:30:00Z
+    identity: local user, no credential
+    target: scratch chart folder in the door's session scratchpad
+    version: akrogon ffd8d1c0, bun 1.4.5
+    date: '2026-12-06'
+    result: 'both cases exit 1 with "field spans.0.to: to must be after from" and write no USAGE.md'
+    cleanup: scratch folder only, nothing written in the repo
+    limits: shows today's refusal; does not show the fixed behavior or its totals
+    record: issues/chart/usage-empty-span/forks/fix-site.md
+  - operation: chart-usage.ts CLI with the one-line windowsOf change on an equal span at a counted call's final record, alone and trailing a real span, and on a reversed span
+    command: bun <scratch copy of chart-usage.ts> <scratch chart> 2026-10-06T12:00:00Z
+    identity: local user, no credential
+    target: scratch chart with seat A on a copy of tests/fixtures/chart-usage/claude/claude-spans.jsonl
+    version: akrogon 5bbb68c4, bun 1.4.5
+    date: '2026-12-06'
+    result: 'equal span alone: exit 0, calls 0, working minutes 0.0; trailing after [10:00,10:20): same totals as the real span alone (calls 2, output_tokens 250); reversed: exit 1, "field spans.0.to: to must be at or after from", no USAGE.md'
+    cleanup: scratch folder removed, nothing written in the repo
+    limits: a scratch copy, not the leaf's diff; the leaf's own test run is the record
+    record: issues/chart/usage-empty-span/forks/fix-site.md
