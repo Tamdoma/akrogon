@@ -259,9 +259,7 @@ async function whileLandRuns(
   try {
     const deadline: number = Date.now() + WAIT_MS;
     for (;;) {
-      const lines: string[] = existsSync(f.launches)
-        ? readFileSync(f.launches, 'utf8').split('\n').slice(before)
-        : [];
+      const lines: string[] = existsSync(f.launches) ? readFileSync(f.launches, 'utf8').split('\n').slice(before) : [];
       if (lines.some((line) => line.includes('--unit=akrogon-verify-'))) break;
       if (landing.child.exitCode !== null) throw new Error('land exited before launching its verify pass');
       if (Date.now() > deadline) throw new Error('land never launched its verify pass');
@@ -287,7 +285,7 @@ function landHolds(f: GreenFixture): Record<string, unknown>[] {
     : [];
 }
 
-test("a land with no override anywhere runs its hold, pass and checks in akrogon-land.slice with no AKROGON_RUN_SLICE carried", async () => {
+test('a land with no override anywhere runs its hold, pass and checks in akrogon-land.slice with no AKROGON_RUN_SLICE carried', async () => {
   const f: GreenFixture = await greenFixture({ slow: 'sleep 5' });
   try {
     const path: string = await allocated(f, 'aa', 'issue-aa');
@@ -353,9 +351,7 @@ test('a land started off the real home with an override set carries it into the 
     await commitIn(path, 'aa-file', 'aa\n');
     toMerge(path);
     await idleAll(f);
-    expect(
-      (await cli(f, ['next'], f.root, { ...f.env, AKROGON_RUN_SLICE: 'akrogon-test-fence.slice' })).code,
-    ).toBe(0);
+    expect((await cli(f, ['next'], f.root, { ...f.env, AKROGON_RUN_SLICE: 'akrogon-test-fence.slice' })).code).toBe(0);
     const attempt: string = z.string().parse(readState(path).batch?.attempt);
     expect(landLaunches(f)).toHaveLength(1);
     expect(landLaunches(f)[0]).toContain('--setenv=AKROGON_RUN_SLICE=akrogon-test-fence.slice');
@@ -433,15 +429,15 @@ test('a land and a hand verify --attempt of the same tree never share a live pas
       const lines: string[] = readFileSync(f.launches, 'utf8').split('\n').slice(before);
       const landPass: string = z
         .string()
-        .parse(/--unit=akrogon-verify-(\S+)/.exec(lines.find((line) => line.includes('--unit=akrogon-verify-')) ?? '')?.[1]);
+        .parse(
+          /--unit=akrogon-verify-(\S+)/.exec(lines.find((line) => line.includes('--unit=akrogon-verify-')) ?? '')?.[1],
+        );
       const hand: Result = await cli(f, ['verify', '--attempt', attempt], f.root, {
         ...f.env,
         AKROGON_RUN_SLICE: undefined,
       });
       expect(hand.code, hand.stderr).toBe(0);
-      const handPass: string = z
-        .string()
-        .parse(/^run (\S+)$/m.exec(hand.stderr)?.[1]);
+      const handPass: string = z.string().parse(/^run (\S+)$/m.exec(hand.stderr)?.[1]);
       expect(handPass).not.toBe(landPass);
       const units: string[] = readFileSync(f.launches, 'utf8')
         .split('\n')

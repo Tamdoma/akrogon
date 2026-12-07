@@ -2770,7 +2770,10 @@ test('verify refuses a set AKROGON_RUN_SLICE on the real state home before any p
     const deadline: number = Date.now() + WAIT_MS;
     let joined: boolean = false;
     while (spawned.child.exitCode === null) {
-      if (existsSync(spawned.captured.errPath) && readFileSync(spawned.captured.errPath, 'utf8').includes('run jointest')) {
+      if (
+        existsSync(spawned.captured.errPath) &&
+        readFileSync(spawned.captured.errPath, 'utf8').includes('run jointest')
+      ) {
         joined = true;
         break;
       }
@@ -2817,7 +2820,11 @@ test('a nested run-check inside a verify-merge pass exports AKROGON_CHECK_CALLER
       [
         '#!/bin/sh',
         'printf "outer=%s\\n" "${AKROGON_CHECK_CALLER-missing}" > "' + probeOut + '"',
-        'akrogon run-check --leaf ' + leafPath + ' --name inner -- sh -c \'printf "inner=%s" "${AKROGON_CHECK_CALLER-missing}" >> "' + probeOut + '"\'',
+        'akrogon run-check --leaf ' +
+          leafPath +
+          ' --name inner -- sh -c \'printf "inner=%s" "${AKROGON_CHECK_CALLER-missing}" >> "' +
+          probeOut +
+          '"\'',
         '',
       ].join('\n'),
     );
