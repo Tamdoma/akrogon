@@ -28,3 +28,7 @@ Screenshot text (operator's B terminal in framework heavy-out):
 ## Source: operator 2026-12-07, after the signposts round was reprinted (verbatim)
 
 > Is there a better review architecture that is still faster and cheaper with real quality. Ask the consultants about this. Im not married to this same system as long as the new one isnt more xomplicated.
+
+## Source: operator 2026-12-07, answering round 1 (verbatim)
+
+> 1a 2a, do this on autopilot

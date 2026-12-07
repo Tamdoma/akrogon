@@ -20,3 +20,9 @@ Signposts Taken 2026-12-07 ("P2 1a 2c 3d 4b 5a,"): `forks/signposts.md` `## Take
 - A's first repairs on phrase-matched pairs passed re-check 17 of 44 (C); D: needs per-finding attribution.
 
 ## Taken
+
+Operator, 2026-12-07 (verbatim), before the switch to semi-autopilot, so these answers are the operator's:
+
+> 1a 2a, do this on autopilot
+
+Account. Q1 1a: 20 cases; both repos; every handed item since 2026-11-23 read and classified, direct review-to-fix hand-offs included; frame and seeded draw frozen before any result, proportional within A-first-repair outcome strata, reviewing model recorded per case; B starts at the recorded reviewed head in an isolated clone with the files as of the hand-off; configured B harness, one attempt, 30-minute cap; each scorer (A's shipped tests for that Fix) qualified before any paid run, red on the reviewed head for the named reason and green on A's shipped repair, unscorable cases swapped from reserves before B runs, never adapted after; the run vehicle proven on one case first. Q2 2a: both A's pinned first-repair head and B's replay head are scored by the same tests on the same cases; B takes pairs when B passes at least as many as A; the reader is dropped only when B also fails at most 2 of 20, otherwise B takes pairs with a fresh reader; a serious defect B misses that A caught holds the result for the operator whatever the score. D's literal re-check comparison is reported beside it. C's blind audit of passing diffs is a recorded reading for the operator, not a bar. Foreclosed: 1b (10 cases), 2b (parity alone).
