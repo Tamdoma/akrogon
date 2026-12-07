@@ -18,7 +18,7 @@ pending map (operator note 2026-12-06, INTAKE.md): whether slot B repairs a code
 
 ## Pending steps
 
-none
+- Remove the replay pins at chart end: `git for-each-ref refs/replay/pair-repair --format='delete %(refname)' | git update-ref --stdin` in framework and akrogon (pinned 2026-12-07, framework 450, akrogon 60).
 
 ## Mode record
 
