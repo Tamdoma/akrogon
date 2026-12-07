@@ -30,4 +30,13 @@ none
 
 ## Direct attempt
 
-- slug: blocked-leaf-timer (owner issues/open/blocked-timer/)
+- slug: blocked-leaf-timer (owner issues/closed/blocked-timer/)
+- landed SHA: b75f828d52f90003fe08b1a97fa81c0b1f180aca (release b75f828d live)
+- review: B nits, no Fix (N1 seat still working when a blocker is added, N2 prompt-error note on a waiting leaf; both deferred with evidence to promote)
+- trigger: none
+
+## Left open
+
+- none
+
+Closed 2026-12-07
