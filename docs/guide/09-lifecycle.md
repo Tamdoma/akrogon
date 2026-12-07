@@ -159,7 +159,6 @@ Slot B hands a Fix back to slot A under a `Handed to A` heading in `review-B.md`
 
 - A Fix that needs a locked `brief.md` or `design.md` decision changed, or a new or widened live action.
 - A recorded model choice that needs to be redone with the named harm as evidence.
-- A Fix that requires changing both product code and the proof that accepts it (so slot B never grades its own code repair using a test slot B itself wrote or changed).
 
 When any `Handed to A` item remains, slot B moves the leaf to `check.fix`, which increments `fix_rounds`. In `check.fix`, slot A repairs only the `Handed to A` list (using delegated worker waves when `implement: subagents` is configured), refreshes, verifies, appends to `implementation/report.md`, and moves back to `check.review`.
 
