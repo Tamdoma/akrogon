@@ -26,10 +26,11 @@ Every leaf starts at plan.synthesis.
 A seat reports its work with one call:
 
 ```sh
-akrogon phase <slug> <next-phase> --slot <A|B> [--verdict <ready|nits|fix>] [--reason <text>] [--check] [--attempt <id>]
+akrogon phase <slug> <next-phase> --slot <A|B> [--verdict <ready|nits|fix>] [--reason <text>] [--check] [--attempt <id>] [--pairs <n>]
 ```
 
 - In a phase with two seats, the first call only records that seat as done. The leaf moves when the last required seat calls. In a one-seat phase `--slot` may be left out.
+- B's moves from check.repair to merge or check.fix on a non-direct leaf need `--pairs <n>`, a non-negative integer recording how many pairs B repaired in the visit; the refusal names the flag and moves nothing. Every other call shape refuses `--pairs` naming the reason: any other move, a call without `--slot B`, a direct leaf, or a value that is not a non-negative integer. `check.repair -> failed` takes only `--reason`, direct leaves never take the flag and slotless operator recovery moves are unchanged. The row written with the flag carries the count as `pairs` in `issues/log.jsonl`; rows without it carry no `pairs` key and still parse.
 - check.review needs `--verdict`, and every other phase refuses it. When all required seats are done, any `fix` verdict sends the leaf to check.repair. Otherwise it goes to merge. The exception is the direct move: a requested `check.fix` is honoured when the verdict is `fix`, B is the sole required reviewer and the leaf is not direct, and refused otherwise, before any verdict is recorded.
 - `--check` runs the same gates and moves nothing. It prints `ok` when the move would pass. A merge leaf refuses it, as the merge rule below states.
 - The gates refuse a move when the worktree has uncommitted work, the branch changes files under `issues/`, or a changed, deleted or added test file has no `Test-Change:` trailer. A move out of any phase but `failed` or `merge` is also refused while the worktree store holds a registered worker worktree `<slug>-u<N>`, naming each path to remove with `git worktree remove`, so a land's move to `merged` never meets it. The move into check.review also needs a non-empty branch and a green `akrogon verify` receipt for HEAD. The move from check.repair to merge needs the same receipt, skipped only for a leaf returning unedited from a red merge exit as `merge_exit` below states.

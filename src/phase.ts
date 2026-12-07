@@ -216,6 +216,7 @@ export async function commitMove(
   failure?: Failure,
   onCommitted?: () => void,
   merge_exit?: MergeExit,
+  pairs?: number,
 ): Promise<State> {
   const leavingFailed: boolean = recorded.phase === 'failed' && to !== 'failed';
   const stale: string[] = [
@@ -298,7 +299,7 @@ export async function commitMove(
   } finally {
     try {
       try {
-        await logMove(repo, recorded, to === 'failed' ? readState(leaf.path) : announced, slot);
+        await logMove(repo, recorded, to === 'failed' ? readState(leaf.path) : announced, slot, pairs);
         appendTiming(repo, {
           kind: 'visit_start',
           slug: recorded.slug,
@@ -516,6 +517,7 @@ export async function transition(
   checkOnly: boolean,
   onCommitted?: () => void,
   from?: string,
+  pairs?: number,
 ): Promise<void> {
   const state: State = readState(leaf.path);
   if (checkOnly && requested === 'failed') throw new Error('--check cannot move to failed');
@@ -532,6 +534,17 @@ export async function transition(
   if (requested !== 'failed' && reason !== undefined) throw new Error('--reason is only valid for failed');
   const required: readonly Slot[] = requiredSlots(state.phase, state.fix_rounds, leafRoute(repo, state));
   const slot: Slot | undefined = explicitSlot ?? (required.length === 1 ? required[0] : undefined);
+  // B's repair-pair marker: required on the two explicit --slot B exits of a non-direct leaf out of
+  // check.repair, refused everywhere else, slotless recovery and direct leaves never taking it.
+  const pairMove: boolean =
+    explicitSlot === 'B' &&
+    state.direct !== true &&
+    state.phase === 'check.repair' &&
+    (requested === 'merge' || requested === 'check.fix');
+  if (pairMove && pairs === undefined)
+    throw new Error(`B's check.repair move to ${requested} requires --pairs <n> recording the pairs repaired`);
+  if (!pairMove && pairs !== undefined)
+    throw new Error('--pairs is valid only on B moves from check.repair to merge or check.fix of a non-direct leaf');
   if (state.phase !== 'failed' && required.length === 0 && explicitSlot !== undefined)
     throw new Error(`A seat cannot make ${state.phase} calls: ${requested} --slot ${explicitSlot}`);
   if (state.phase !== 'failed' && required.length > 0 && (slot === undefined || !required.includes(slot)))
@@ -632,6 +645,8 @@ export async function transition(
     slot ?? null,
     undefined,
     onCommitted,
+    undefined,
+    pairs,
   );
 }
 
@@ -1105,6 +1120,7 @@ export async function phaseCommand(
   rawCheck: string | boolean | undefined,
   rawAttempt: string | boolean | undefined,
   pressureDir: string = '/proc/pressure',
+  rawPairs?: string | boolean,
 ): Promise<{ repo: Repo; committed: boolean; to?: Phase }> {
   const requested: Phase = phaseSchema.parse(rawPhase);
   const slot: Slot | undefined = slotSchema.optional().parse(rawSlot);
@@ -1112,6 +1128,13 @@ export async function phaseCommand(
   const reason: string | undefined = z.string().trim().min(1).optional().parse(rawReason);
   const check: boolean = z.literal(true).optional().parse(rawCheck) === true;
   const attempt: string | undefined = z.string().trim().min(1).optional().parse(rawAttempt);
+  // Decimal digits only: Number() alone would coerce '', '0x2', ' 2 ' and 1e3 to integers.
+  const pairs: number | undefined = z
+    .string()
+    .regex(/^(0|[1-9]\d*)$/, '--pairs must be a non-negative integer')
+    .transform((value: string) => Number(value))
+    .optional()
+    .parse(rawPairs);
   const global: GlobalConfig = readGlobal();
   const repo: Repo = await requireRepo(global, process.cwd());
   let committed: boolean = false;
@@ -1122,7 +1145,7 @@ export async function phaseCommand(
     committed = true;
   };
   const seatMove: Move = (holderNow, _pushed, builtOn) =>
-    transition(repo, holderNow, requested, slot, verdict, reason, false, onCommitted, builtOn);
+    transition(repo, holderNow, requested, slot, verdict, reason, false, onCommitted, builtOn, pairs);
   await withLock(resolve(globalHome(), '.lock'), async () => {
     const leaf: Leaf = findLeaf(repo, slug);
     if (leaf.state.phase === 'merged' && !check) await completeOwner(repo, leaf, false);
@@ -1147,7 +1170,7 @@ export async function phaseCommand(
     } else if (leaf.state.phase === 'merge' && requested === 'check.fix')
       throw new Error('Merge moves to check.repair itself; a leaf-caused red takes check.fix from check.repair');
     else {
-      await transition(repo, leaf, requested, slot, verdict, reason, check, onCommitted);
+      await transition(repo, leaf, requested, slot, verdict, reason, check, onCommitted, undefined, pairs);
     }
   });
   if (pending.kind !== 'none') {

@@ -12,6 +12,7 @@ export const VERB_OPTIONS: Record<string, Record<string, FlagSpec>> = {
     reason: { type: 'string' },
     check: { type: 'boolean' },
     attempt: { type: 'string' },
+    pairs: { type: 'string' },
   },
   land: { attempt: { type: 'string' } },
   direct: { reviewer: { type: 'string' }, source: { type: 'string', multiple: true } },
