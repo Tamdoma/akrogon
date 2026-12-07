@@ -297,7 +297,9 @@ test('an unfinished leaf with a live seat keeps a scratch folder newer than its 
     // tie, which the guard keeps.
     const older: string = resolve(f.home, 'scratch-older');
     mkdirSync(older);
-    const run = await f.core.hc(['run', '--bg', '--json', '--no-parent', '--label', `herdr.tab=${tab}`, '--', 'cat']);
+    // The seat program is a sleeper, not cat: cat exits when its stdin closes, and a pass landing
+    // in that window sees no live seat and drops both folders (observed as scratch-newer removed).
+    const run = await f.core.hc(['run', '--bg', '--json', '--no-parent', '--label', `herdr.tab=${tab}`, '--', 'sleep', '300']);
     expect(run.code, run.stderr).toBe(0);
     // The pass reads panes milliseconds later: the seat must be listed live with its label before
     // the visit start is written, or the registration window can hide it and drop both folders.
