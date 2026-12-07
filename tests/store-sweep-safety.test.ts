@@ -1,9 +1,9 @@
 import { test, expect } from 'bun:test';
 import {
   appendFileSync,
-  cpSync,
   lstatSync,
   mkdirSync,
+  statSync,
   symlinkSync,
   existsSync,
   utimesSync,
@@ -327,10 +327,12 @@ test('an unfinished leaf with a live seat keeps a scratch folder newer than its 
       z.object({ address: z.string() }).parse(JSON.parse(run.stdout)).address,
       (t) => t.state === 'live' && t.labels['herdr.tab'] === tab,
     );
+    const startTs: string = new Date().toISOString();
+    const startMs: number = Date.parse(startTs);
     appendFileSync(
       resolve(f.root, 'issues/timings.jsonl'),
       JSON.stringify({
-        ts: new Date().toISOString(),
+        ts: startTs,
         repo: f.repo,
         slug: 'seat-scratch',
         kind: 'visit_start',
@@ -339,12 +341,17 @@ test('an unfinished leaf with a live seat keeps a scratch folder newer than its 
       }) + '\n',
     );
     // Clock quantization noise is up to two milliseconds either way, so the newer folder's creation
-    // must follow the visit start by a real margin to be a provable maker case.
+    // must follow the visit start by a real margin to be a provable maker case. Use real `cp -a`
+    // (Bun's cpSync does not preserve directory mtime) so mtime precedes the start while ctime follows it.
     await Bun.sleep(5);
     const newerSource: string = resolve(f.home, 'newer-source');
+    const newer: string = resolve(f.home, 'scratch-newer');
     mkdirSync(newerSource);
     utimesSync(newerSource, new Date(0), new Date(0));
-    cpSync(newerSource, resolve(f.home, 'scratch-newer'), { recursive: true });
+    await command(['cp', '-a', newerSource, newer]);
+    const newerStat = statSync(newer);
+    expect(newerStat.mtimeMs).toBeLessThan(startMs);
+    expect(newerStat.ctimeMs).toBeGreaterThan(startMs);
     const env: NodeJS.ProcessEnv = {
       ...f.env,
       ...f.systemctl.env,
@@ -353,11 +360,11 @@ test('an unfinished leaf with a live seat keeps a scratch folder newer than its 
     const pass = await cli(f, ['next', '--all'], f.root, env);
     expect(pass.code, pass.stderr).toBe(0);
     expect(existsSync(older)).toBe(false);
-    expect(existsSync(resolve(f.home, 'scratch-newer'))).toBe(true);
+    expect(existsSync(newer)).toBe(true);
     const host = z
       .object({ kept: z.array(z.object({ path: z.string(), reason: z.string() })) })
       .parse(JSON.parse(readFileSync(resolve(f.home, 'reconcile-host.json'), 'utf8')));
-    const kept = host.kept.find((entry) => entry.path === resolve(f.home, 'scratch-newer'));
+    const kept = host.kept.find((entry) => entry.path === newer);
     expect(kept, JSON.stringify(host.kept)).toBeDefined();
     expect(kept!.reason).toContain('live seat of unfinished leaf');
     expect(kept!.reason).toContain('started before the folder ctime');
