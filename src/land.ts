@@ -15,7 +15,16 @@ import {
 } from './phase';
 import { appendAttempt, readPressure, type PressureSnapshot, type RedWrite } from './attempts';
 import { readVerifyRuns, stoppedCheckNames, uncoveredMainRedUnits, verify, type Unit, type VerifyRun } from './verify';
-import { leafSlice, runSlice, runUnitBase, runtimeDir, sessionBusAddress, sessionBusEnv } from './scope';
+import {
+  landSlice,
+  leafSlice,
+  runSlice,
+  runSliceOverride,
+  runUnitBase,
+  runtimeDir,
+  sessionBusAddress,
+  sessionBusEnv,
+} from './scope';
 import { displayEnv } from './run-check';
 import { callerScope, withAdmission, type AdmissionHolder } from './admission';
 import { landedWake, mergeWake, phaseWake } from './next';
@@ -25,8 +34,16 @@ export function landUnit(attempt: string): string {
 }
 
 // A transient service, not a scope: systemd-run returns once the unit starts. Only the env set below
-// reaches it, so it carries no seat identity.
+// reaches it, so it carries no seat identity. The override seam is validated here, before the unit
+// starts, and forwarded only when the caller set it; unset in the caller means unset in the service,
+// even against a value the user manager itself holds, since the service's own runs take
+// akrogon-land.slice from the land marker instead.
 export async function launchLand(repo: Repo, slug: string, attempt: string): Promise<void> {
+  const override: string | undefined = runSliceOverride();
+  const forwarded = (name: string): string[] => {
+    const value: string | undefined = process.env[name];
+    return value === undefined ? [] : [`--setenv=${name}=${value}`];
+  };
   const argv: string[] = [
     'systemd-run',
     '--user',
@@ -43,17 +60,14 @@ export async function launchLand(repo: Repo, slug: string, attempt: string): Pro
     `--setenv=XDG_RUNTIME_DIR=${runtimeDir()}`,
     `--setenv=DBUS_SESSION_BUS_ADDRESS=${sessionBusAddress()}`,
     '--setenv=NODE_DISABLE_COMPILE_CACHE=1',
-    `--setenv=AKROGON_RUN_SLICE=${runSlice('akrogon-land.slice')}`,
+    ...(override === undefined ? ['-p', 'UnsetEnvironment=AKROGON_RUN_SLICE'] : forwarded('AKROGON_RUN_SLICE')),
     ...[
       'AKROGON_HOME',
       'AKROGON_LEAF_TEMP_ROOT',
       'AKROGON_RETIRED_TEMP_ROOT',
       'AKROGON_CHECK_DEADLINE_MS',
       ...displayEnv.filter((name: string): boolean => name !== 'XDG_RUNTIME_DIR'),
-    ].flatMap((name: string): string[] => {
-      const value: string | undefined = process.env[name];
-      return value === undefined ? [] : [`--setenv=${name}=${value}`];
-    }),
+    ].flatMap(forwarded),
     '--',
     process.execPath,
     resolve(toolRoot, 'src/akrogon.ts'),
@@ -191,7 +205,7 @@ export async function land(
     leaf: slug,
     check: 'land',
     run,
-    slice: runSlice(leafSlice(repo, slug, homePath())),
+    slice: runSlice(landSlice),
     scope: callerScope(),
     unit: `${runUnitBase(run)}.scope`,
     full: false,
@@ -217,7 +231,7 @@ async function landAttempt(
   for (let refusals: number = 0; ;) {
     const { leaf, record } = await withLock(lock, async () => landClaim(repo, slug, attempt));
     const top: string | undefined = record.top ?? record.candidate;
-    const result = await verify(repo.root, undefined, attempt, undefined, false);
+    const result = await verify(repo.root, undefined, attempt, undefined, false, true);
     let coverRun: string | undefined;
     if (result.code !== 0) {
       if (result.code === 1) {
@@ -225,7 +239,7 @@ async function landAttempt(
         if (uncovered?.length === 0) {
           coverRun = result.id;
         } else if (uncovered !== undefined && (await taken8Trigger(repo, record, result.id, uncovered))) {
-          const verdict = await verify(repo.root, undefined, attempt, undefined, true);
+          const verdict = await verify(repo.root, undefined, attempt, undefined, true, true);
           if (verdict.code === 0) {
             coverRun = result.id;
           } else {

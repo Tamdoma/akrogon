@@ -44,7 +44,7 @@ import { noticeFolder, noticeId, noticeState, writeNotice, type Notice } from '.
 import { allLeaves, withLock, worktreeLock, type Leaf } from './state';
 import { isAncestor } from './batch';
 import { callerScope } from './admission';
-import { runSlice, sessionBusAddress, sessionBusEnv } from './scope';
+import { landSlice, refuseRunSliceOverride, runSlice, sessionBusAddress, sessionBusEnv } from './scope';
 import { treeTestCounts } from './tree-counts';
 import {
   bootId,
@@ -898,6 +898,8 @@ async function commandRow(
       item.name,
       ['sh', '-c', item.command],
       target,
+      record.land === true,
+      `verify-${record.scope}`,
       undefined,
       deadline,
       record.compares !== undefined,
@@ -949,6 +951,8 @@ async function commandRow(
     item.name,
     ['sh', '-c', rerun],
     target,
+    record.land === true,
+    `verify-${record.scope}`,
     file,
     deadline,
     record.compares !== undefined,
@@ -1049,6 +1053,8 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
       'setup',
       ['sh', '-c', setupCommand(repo.config, 'true')],
       target,
+      record.land === true,
+      `verify-${record.scope}`,
       undefined,
       boundFor('setup'),
       record.compares !== undefined,
@@ -1091,6 +1097,8 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
           item.name,
           ['sh', '-c', item.command],
           target,
+          record.land === true,
+          `verify-${record.scope}`,
           undefined,
           legDeadline,
           record.compares !== undefined,
@@ -1120,6 +1128,8 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
             item.name,
             ['sh', '-c', item.command],
             target,
+            record.land === true,
+            `verify-${record.scope}`,
             undefined,
             memberDeadlines[index],
             record.compares !== undefined,
@@ -1290,7 +1300,7 @@ async function launchPass(repo: Repo, record: PassRecord, dir: string): Promise<
     '--user',
     '--quiet',
     `--unit=${record.unit_name}`,
-    `--slice=${runSlice('akrogon.slice')}`,
+    `--slice=${runSlice(record.land === true ? landSlice : 'akrogon.slice')}`,
     '-p',
     'CollectMode=inactive-or-failed',
     '-p',
@@ -1299,9 +1309,10 @@ async function launchPass(repo: Repo, record: PassRecord, dir: string): Promise<
     `--setenv=DBUS_SESSION_BUS_ADDRESS=${sessionBusAddress()}`,
     ...names.filter((name) => env[name] !== undefined).map((name) => `--setenv=${name}=${env[name]}`),
     // A name the caller lacks still reaches the service through the user
-    // manager's own environment unless it is explicitly unset, so an absent
-    // display name is unset rather than silently inherited.
-    ...passDisplay
+    // manager's own environment unless it is explicitly unset, so absent
+    // display names and an absent override seam are unset rather than silently
+    // inherited: a land's slices come from its marker, not the environment.
+    ...[...passDisplay, 'AKROGON_RUN_SLICE']
       .filter((name: string): boolean => env[name] === undefined)
       .flatMap((name: string): string[] => ['-p', `UnsetEnvironment=${name}`]),
     '--setenv=NODE_DISABLE_COMPILE_CACHE=1',
@@ -1350,7 +1361,10 @@ async function waitPass(dir: string): Promise<number> {
   }
 }
 
-type PassKey = Pick<PassRecord, 'caller' | 'caller_scope' | 'tree' | 'scope' | 'setup' | 'compares' | 'commands'>;
+type PassKey = Pick<
+  PassRecord,
+  'caller' | 'caller_scope' | 'tree' | 'scope' | 'setup' | 'compares' | 'commands' | 'land'
+>;
 
 function samePass(record: PassRecord, key: PassKey): boolean {
   return (
@@ -1364,6 +1378,7 @@ function samePass(record: PassRecord, key: PassKey): boolean {
     record.scope === key.scope &&
     record.setup === key.setup &&
     record.compares === key.compares &&
+    (record.land ?? false) === (key.land ?? false) &&
     sameCommands(record.commands, key.commands)
   );
 }
@@ -1382,6 +1397,7 @@ async function passOnce(
   sha: string,
   scope: VerifyScope,
   akrogonBase: string,
+  land: boolean,
   compares?: string,
 ): Promise<VerifyPass> {
   const tree: string = await treeOf(repo, sha);
@@ -1405,6 +1421,7 @@ async function passOnce(
     setup: setupCommand(repo.config, 'true'),
     akrogon_base: akrogonBase,
     ...(compares === undefined ? {} : { compares }),
+    ...(land ? { land: true as const } : {}),
   };
   let launched: { dir: string; record: PassRecord } | undefined;
   const dir: string = await withLock(lock, async (): Promise<string> => {
@@ -1504,9 +1521,13 @@ export async function verify(
   attempt: string | undefined,
   holder: string | undefined,
   knownRed: boolean,
+  land: boolean = false,
 ): Promise<VerifyResult> {
   if (attempt !== undefined && holder !== undefined) throw new Error('Use --attempt or --holder, not both');
   refuse();
+  // The override seam is refused before a pass join or a receipt reuse can
+  // complete this call without a slice decision.
+  refuseRunSliceOverride();
   const repo: Repo = await requireRepo(readGlobal(), cwd);
   const { caller, cwd: at }: { caller: LeafTarget; cwd: string } = await verifyCaller(repo, cwd, attempt, holder);
   const scope: VerifyScope = caller.phase === undefined || caller.phase === 'merge' ? 'merge' : 'leaf';
@@ -1520,6 +1541,7 @@ export async function verify(
       scope,
       setup: setupCommand(repo.config, 'true'),
       commands: verifyCommands(repo.config, scope),
+      ...(land ? { land: true as const } : {}),
     }),
   );
   if (live !== undefined) process.stderr.write(`run ${live.record.run}\n`);
@@ -1532,12 +1554,12 @@ export async function verify(
     return { id: reused.run, code: 0, sha };
   }
   const akrogonBase: string = await base(repo, at);
-  if (!knownRed) return { ...(joined ?? (await passOnce(repo, caller, sha, scope, akrogonBase))), sha };
+  if (!knownRed) return { ...(joined ?? (await passOnce(repo, caller, sha, scope, akrogonBase, land))), sha };
   const recorded: VerifyRun | undefined =
     joined === undefined ? redRun(repo, tree, verifyCommands(repo.config, scope)) : undefined;
   let headId: string;
   if (recorded === undefined) {
-    const head: VerifyPass = joined ?? (await passOnce(repo, caller, sha, scope, akrogonBase));
+    const head: VerifyPass = joined ?? (await passOnce(repo, caller, sha, scope, akrogonBase, land));
     headId = head.id;
     if (head.code !== 1) return { ...head, sha };
   } else headId = recorded.run;
@@ -1546,7 +1568,7 @@ export async function verify(
   const greenBase: VerifyRun | undefined = greenRun(repo, baseTree, verifyCommands(repo.config, scope));
   const comparison: VerifyPass =
     greenBase === undefined
-      ? await passOnce(repo, caller, baseSha, scope, baseSha, headId)
+      ? await passOnce(repo, caller, baseSha, scope, baseSha, land, headId)
       : { id: greenBase.run, code: 0 };
   if (comparison.code === 2) return { id: headId, code: comparison.code, sha, baseRun: comparison.id };
   const pass: boolean = greenBase === undefined && (await knownRedReceipt(repo, sha, scope));

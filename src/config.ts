@@ -105,6 +105,7 @@ export const repoSchema = z
     const constructed: Set<string> = new Set([
       'TMPDIR',
       'AKROGON_BASE',
+      'AKROGON_CHECK_CALLER',
       'AKROGON_RERUN_NAMES',
       'AKROGON_EVIDENCE',
       'AKROGON_RUN',

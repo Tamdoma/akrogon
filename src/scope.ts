@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import { isAbsolute, resolve } from 'node:path';
-import type { Repo } from './config';
+import { canonicalPath, homePath, type Repo } from './config';
 import { CommandError, spawnCaptured, type SpawnResult } from './shell';
 
 export function leafSlice(repo: Pick<Repo, 'name'>, slug: string, home: string): string {
@@ -15,12 +15,38 @@ export function runUnitBase(run: string): string {
   return `akrogon-run-${run}`;
 }
 
-export function runSlice(slice: string): string {
+// The land slice lives under akrogon.slice, installed by src/install.ts; only
+// a land's pass and check runs are placed in it, from the land marker, never
+// from the environment.
+export const landSlice: string = 'akrogon-land.slice';
+
+// AKROGON_RUN_SLICE is the test seam for unit placement. On the real state
+// home it is refused wherever it is read, so a seat of a real run can never
+// take land weight or weight it did not ask for by accident. The comparison
+// canonicalizes both sides, so a symlinked state home is the real home too.
+export function refuseRunSliceOverride(): void {
   const override: string | undefined = process.env.AKROGON_RUN_SLICE;
-  if (override === undefined || override.trim() === '') return slice;
+  if (override === undefined || override.trim() === '') return;
+  if (canonicalPath(homePath()) === canonicalPath(resolve(homedir(), '.akrogon')))
+    throw new Error(
+      `Refusing to run with AKROGON_RUN_SLICE set on the real state home ${homePath()}; ` +
+        'the override is a test seam and real homes take their slices from code',
+    );
+}
+
+// The honoured override, or undefined when none is set. Off the real state
+// home it wins over every default; a non-.slice value is invalid either way.
+export function runSliceOverride(): string | undefined {
+  refuseRunSliceOverride();
+  const override: string | undefined = process.env.AKROGON_RUN_SLICE;
+  if (override === undefined || override.trim() === '') return undefined;
   if (!override.endsWith('.slice'))
     throw new Error(`Invalid AKROGON_RUN_SLICE: must be a *.slice name, got ${override}`);
   return override;
+}
+
+export function runSlice(slice: string): string {
+  return runSliceOverride() ?? slice;
 }
 
 export function sessionBusAddress(): string {

@@ -30,6 +30,12 @@ export const passRecordSchema = z.strictObject({
   setup: z.string(),
   akrogon_base: z.string(),
   compares: z.string().optional(),
+  // The land marker: written only as true on a land's pass, so a record from
+  // before the change reads as no land. The strict schema means a new record
+  // read by a release before the change parses as no pass at all; both
+  // crossover directions can duplicate a pass across a release switch, never
+  // wrongly share one, and recover once the live pass ends.
+  land: z.literal(true).optional(),
   pid: z.number().int(),
   boot_id: z.string(),
   pending: z.boolean(),

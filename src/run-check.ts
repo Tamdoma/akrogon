@@ -35,8 +35,10 @@ import { locate, type LogTarget } from './evidence';
 import { FlockError, flockHold } from './flock';
 import { captureAncestry } from './pack';
 import {
+  landSlice,
   leafSlice,
   procRoot,
+  refuseRunSliceOverride,
   runSlice,
   runUnitArgv,
   runUnitBase,
@@ -303,6 +305,9 @@ export async function runCheck(
     process.stderr.write(bunRefusal);
     return 1;
   }
+  // The override seam is refused before the run folder and unit start a check
+  // under a slice its caller must never ask for.
+  refuseRunSliceOverride();
   const caller: LeafTarget = await leafTarget(repo, cwd, leafOverride, holder);
   const result: { code: number; log: string; stderr_final_nl: boolean } = await checkedRun(
     repo,
@@ -311,6 +316,8 @@ export async function runCheck(
     name ?? 'run',
     argv,
     cwd,
+    false,
+    'run-check',
   );
   await writeSwallowingEpipe(
     2,
@@ -467,6 +474,8 @@ export async function checkedRun(
   name: string,
   argv: string[],
   cwd: string,
+  land: boolean,
+  checkCaller: string,
   rerunNames?: string,
   legDeadline?: LegDeadline,
   comparePass?: boolean,
@@ -512,11 +521,16 @@ export async function checkedRun(
     );
     const env: Record<string, string> = constructedEnv(repo, runRoot);
     env.AKROGON_BASE = akrogonBase;
+    // Who started the check, always written over any inherited value: a check
+    // can refuse shapes it must never run under.
+    env.AKROGON_CHECK_CALLER = checkCaller;
     if (rerunNames !== undefined) env.AKROGON_RERUN_NAMES = rerunNames;
     env.AKROGON_EVIDENCE = join(leafTempDir, 'evidence', `${encodeURIComponent(name)}-${run}`);
     const log: string = join(runRoot, 'out.log');
     const { path: owner, kind }: { path: string; kind: 'holder' | 'issue' } = await captureOwner(target, repo);
-    const slice: string = runSlice(slug === 'checkout' ? 'akrogon.slice' : leafSlice(repo, slug, homePath()));
+    const slice: string = land
+      ? runSlice(landSlice)
+      : runSlice(slug === 'checkout' ? 'akrogon.slice' : leafSlice(repo, slug, homePath()));
     const runUnit: string = `${runUnitBase(run)}.scope`;
     return await withAdmission(
       {
