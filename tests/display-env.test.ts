@@ -102,7 +102,7 @@ test('a repo listing the display names in pass_env still loads and its run-check
   }
 });
 
-test('the verify pass unit is launched with every held display value, empty included, and no UnsetEnvironment', async () => {
+test('the verify pass unit is launched with every held display value, empty included, and no display UnsetEnvironment', async () => {
   const f: Fixture = await fixture();
   try {
     const { worktree } = await leafWorktree(f, 'verify-held');
@@ -128,7 +128,9 @@ test('the verify pass unit is launched with every held display value, empty incl
       expect(argv.filter((word) => word === '--setenv=DISPLAY=:66')).toHaveLength(1);
       expect(argv.filter((word) => word === '--setenv=XAUTHORITY=')).toHaveLength(1);
       expect(argv.filter((word) => word === '--setenv=WAYLAND_DISPLAY=wly-9')).toHaveLength(1);
-      expect(argv.filter((word) => word.startsWith('UnsetEnvironment='))).toEqual([]);
+      // Only the display names are protected here: other absent names may be unset.
+      for (const name of ['DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY'])
+        expect(argv.some((word) => word === `UnsetEnvironment=${name}`)).toBe(false);
       expect(argv.filter((word) => word.startsWith('--setenv=XDG_RUNTIME_DIR='))).toHaveLength(1);
     }
   } finally {
@@ -178,7 +180,7 @@ async function mergeLaunch(f: Fixture, slug: string, env: NodeJS.ProcessEnv): Pr
   return cli(f, ['next', slug], f.root, env);
 }
 
-test('the land unit is launched with every held display value, empty included, one XDG_RUNTIME_DIR and no UnsetEnvironment', async () => {
+test('the land unit is launched with every held display value, empty included, one XDG_RUNTIME_DIR and no display UnsetEnvironment', async () => {
   const f: Fixture = await fixture();
   try {
     const log: string = resolve(f.home, 'systemd-run.log');
@@ -193,7 +195,9 @@ test('the land unit is launched with every held display value, empty included, o
     expect(argv).toContain('--setenv=DISPLAY=:66');
     expect(argv).toContain('--setenv=XAUTHORITY=');
     expect(argv).toContain('--setenv=WAYLAND_DISPLAY=wly-9');
-    expect(argv.filter((word) => word.startsWith('UnsetEnvironment='))).toEqual([]);
+    // Only the display names are protected here: other absent names may be unset.
+    for (const name of ['DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY'])
+      expect(argv.some((word) => word === `UnsetEnvironment=${name}`)).toBe(false);
     expect(argv.filter((word) => word.startsWith('--setenv=XDG_RUNTIME_DIR='))).toHaveLength(1);
   } finally {
     f.clean();

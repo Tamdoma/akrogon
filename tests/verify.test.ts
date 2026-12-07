@@ -2680,6 +2680,225 @@ test('verify joining a live pass on a failed leaf starts no child', async () => 
   }
 });
 
+// The fixture's own state home is real-shaped: AKROGON_HOME = HOME/.akrogon,
+// with the machine config copied there, so AKROGON_RUN_SLICE hits the refusal.
+function realHome(f: Fixture): void {
+  mkdirSync(resolve(f.home, '.akrogon'), { recursive: true });
+  writeFileSync(resolve(f.home, '.akrogon', 'config.yaml'), readFileSync(resolve(f.home, 'config.yaml'), 'utf8'));
+}
+
+async function akEnvOf(f: Fixture): Promise<NodeJS.ProcessEnv> {
+  let env: NodeJS.ProcessEnv | undefined = akEnv.get(f);
+  if (env === undefined) {
+    env = fakeAkrogon(f).env;
+    akEnv.set(f, env);
+  }
+  return env;
+}
+
+const realHomeEnv = async (f: Fixture, extra: NodeJS.ProcessEnv = {}): Promise<NodeJS.ProcessEnv> => ({
+  ...(await akEnvOf(f)),
+  AKROGON_HOME: resolve(f.home, '.akrogon'),
+  ...extra,
+});
+
+function passDirs(f: Fixture): string[] {
+  const root: string = resolve(f.home, 'verify-passes');
+  return existsSync(root) ? readdirSync(root) : [];
+}
+
+test('verify refuses a set AKROGON_RUN_SLICE on the real state home before any pass, join or receipt reuse', async () => {
+  const f: Fixture = await fixture();
+  try {
+    realHome(f);
+    config(f, { checks: { ok: 'true' } });
+    const { worktree } = await callerWorktree(f);
+    const sha: string = await commitIn(worktree, 'code.ts');
+    const repo: Repo = readRepo(f.repo, f.root);
+    const env: NodeJS.ProcessEnv = await realHomeEnv(f, { AKROGON_RUN_SLICE: 'akrogon-test-fence.slice' });
+    // A reusable green receipt waits: the refusal must come before reuse.
+    greenReceipt(f, sha, 'leaf');
+    const reused: Result = await cli(f, ['verify'], worktree, env);
+    expect(reused.code).not.toBe(0);
+    expect(reused.stderr).toContain('AKROGON_RUN_SLICE');
+    expect(reused.stdout).not.toContain('reuse receipt');
+    expect(passDirs(f)).toEqual([]);
+    expect(records(f).filter((run) => run.leaf !== 'seeded')).toEqual([]);
+    // A live joinable pass waits: the refusal must come before joining it.
+    const dir: string = resolve(f.home, 'verify-passes', 'jointest');
+    mkdirSync(dir, { recursive: true });
+    writePassRecord(dir, {
+      run: 'jointest',
+      repo: f.repo,
+      root: f.root,
+      unit_name: 'akrogon-verify-jointest',
+      caller: {
+        slug: 'caller',
+        target: resolve(f.root, 'issues/open/issue/caller/implementation'),
+        scope: 'leaf',
+        phase: 'implement',
+      },
+      caller_scope: 'jointest-scope',
+      sha,
+      tree: await command(['git', 'rev-parse', `${sha}^{tree}`], worktree),
+      scope: 'leaf',
+      commands: verifyCommands(repo.config, 'leaf'),
+      member_count: 0,
+      setup: setupCommand(repo.config, 'true'),
+      akrogon_base: 'x',
+      pid: 1,
+      boot_id: bootId(),
+      pending: false,
+      created: new Date().toISOString(),
+    });
+    writeFileSync(resolve(dir, 'status'), '0\n');
+    const passesBefore: string[] = passDirs(f);
+    const spawned = spawnFiles([process.execPath, entry, 'verify'], {
+      cwd: worktree,
+      env: {
+        ...process.env,
+        ...env,
+        HOME: f.home,
+        AKROGON_SCOPE: 'jointest-scope',
+        PATH: `${unitBin(f)}:${process.env.PATH}`,
+      },
+    });
+    const deadline: number = Date.now() + WAIT_MS;
+    let joined: boolean = false;
+    while (spawned.child.exitCode === null) {
+      if (existsSync(spawned.captured.errPath) && readFileSync(spawned.captured.errPath, 'utf8').includes('run jointest')) {
+        joined = true;
+        break;
+      }
+      if (Date.now() > deadline) throw new Error('verify neither exited nor joined');
+      await Bun.sleep(50);
+    }
+    if (spawned.child.exitCode === null) {
+      // The pre-fix join: unlive the pass so the waiter settles and the child exits.
+      rmSync(resolve(dir, 'record.yaml'), { force: true });
+    }
+    const result: SpawnResult = await finishCaptured(spawned.child, spawned.captured);
+    expect(joined).toBe(false);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('AKROGON_RUN_SLICE');
+    expect(result.stderr).not.toContain('run jointest');
+    expect(passDirs(f)).toEqual(passesBefore);
+    // Off the real home the override stays honoured, even with no .akrogon
+    // folder under the process home: the pass launch carries the override slice.
+    rmSync(resolve(f.home, '.akrogon'), { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
+    const log: string = resolve(f.home, 'systemd-run.log');
+    const honoured: Result = await cli(f, ['verify'], worktree, {
+      ...(await akEnvOf(f)),
+      AKROGON_RUN_SLICE: 'akrogon-test-fence.slice',
+      FAKE_SYSTEMD_RUN_LOG: log,
+    });
+    expect(honoured.code, honoured.stderr).toBe(0);
+    const calls: string[] = readFileSync(log, 'utf8').split('\n');
+    expect(calls.some((line) => line.includes('--slice=akrogon-test-fence.slice'))).toBe(true);
+  } finally {
+    f.clean();
+  }
+});
+
+test('a nested run-check inside a verify-merge pass exports AKROGON_CHECK_CALLER=run-check', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const leafPath: string = leaf(f, 'nestprobe', 'implement');
+    const probeOut: string = resolve(f.home, 'probe-out');
+    writeFileSync(
+      resolve(f.root, 'probe.sh'),
+      [
+        '#!/bin/sh',
+        'printf "outer=%s\\n" "${AKROGON_CHECK_CALLER-missing}" > "' + probeOut + '"',
+        'akrogon run-check --leaf ' + leafPath + ' --name inner -- sh -c \'printf "inner=%s" "${AKROGON_CHECK_CALLER-missing}" >> "' + probeOut + '"\'',
+        '',
+      ].join('\n'),
+    );
+    await command(['git', 'add', 'probe.sh'], f.root);
+    await command(['git', 'commit', '-m', 'probe'], f.root);
+    await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
+    config(f, { checks: { probe: 'sh probe.sh' } });
+    const direct: string = resolve(storeDir(f), 'direct-nest');
+    await command(['git', 'worktree', 'add', direct, '-b', 'direct-nest'], f.root);
+    await commitIn(direct, 'code.ts');
+    const holder: string = resolve(f.home, 'chart/direct');
+    const result: Result = await verify(f, ['--holder', holder], direct);
+    expect(result.code, result.stderr).toBe(0);
+    expect(readFileSync(probeOut, 'utf8')).toBe('outer=verify-merge\ninner=run-check');
+  } finally {
+    f.clean();
+  }
+});
+
+test('verify checks echo verify-leaf and verify-merge as AKROGON_CHECK_CALLER', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const leafOut: string = resolve(f.home, 'leaf-out');
+    const mergeOut: string = resolve(f.home, 'merge-out');
+    writeFileSync(
+      resolve(f.root, 'leafprobe.sh'),
+      '#!/bin/sh\nprintf %s "${AKROGON_CHECK_CALLER-missing}" > "' + leafOut + '"\n',
+    );
+    writeFileSync(
+      resolve(f.root, 'mergeprobe.sh'),
+      '#!/bin/sh\nprintf %s "${AKROGON_CHECK_CALLER-missing}" > "' + mergeOut + '"\n',
+    );
+    await command(['git', 'add', 'leafprobe.sh', 'mergeprobe.sh'], f.root);
+    await command(['git', 'commit', '-m', 'probes'], f.root);
+    await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
+    config(f, { checks: { leafprobe: 'sh leafprobe.sh', mergeprobe: 'sh mergeprobe.sh' } });
+    const { worktree } = await callerWorktree(f);
+    await commitIn(worktree, 'code.ts');
+    const leafResult: Result = await verify(f, [], worktree);
+    expect(leafResult.code, leafResult.stderr).toBe(0);
+    expect(readFileSync(leafOut, 'utf8')).toBe('verify-leaf');
+    const direct: string = resolve(storeDir(f), 'direct-probe');
+    await command(['git', 'worktree', 'add', direct, '-b', 'direct-probe'], f.root);
+    await commitIn(direct, 'code2.ts');
+    const holder: string = resolve(f.home, 'chart/direct');
+    const mergeResult: Result = await verify(f, ['--holder', holder], direct);
+    expect(mergeResult.code, mergeResult.stderr).toBe(0);
+    expect(readFileSync(mergeOut, 'utf8')).toBe('verify-merge');
+  } finally {
+    f.clean();
+  }
+});
+
+test('a verify pass and scope stay outside akrogon-land.slice with no override set', async () => {
+  const f: Fixture = await fixture();
+  try {
+    config(f, { checks: { ok: 'true' } });
+    const { worktree } = await callerWorktree(f);
+    await commitIn(worktree, 'code3.ts');
+    const direct: string = resolve(storeDir(f), 'direct-slices');
+    await command(['git', 'worktree', 'add', direct, '-b', 'direct-slices'], f.root);
+    await commitIn(direct, 'code4.ts');
+    const plainLog: string = resolve(f.home, 'plain-run.log');
+    const plain: Result = await cli(f, ['verify'], worktree, {
+      ...(await akEnvOf(f)),
+      AKROGON_RUN_SLICE: undefined,
+      FAKE_SYSTEMD_RUN_LOG: plainLog,
+    });
+    expect(plain.code, plain.stderr).toBe(0);
+    const plainLines: string[] = readFileSync(plainLog, 'utf8').split('\n');
+    expect(plainLines.some((line) => line.includes('--unit=akrogon-verify-'))).toBe(true);
+    expect(plainLines.every((line) => !line.includes('--slice=akrogon-land.slice'))).toBe(true);
+    const holderLog: string = resolve(f.home, 'holder-run.log');
+    const holder: Result = await cli(f, ['verify', '--holder', resolve(f.home, 'chart/direct')], direct, {
+      ...(await akEnvOf(f)),
+      AKROGON_RUN_SLICE: undefined,
+      FAKE_SYSTEMD_RUN_LOG: holderLog,
+    });
+    expect(holder.code, holder.stderr).toBe(0);
+    const holderLines: string[] = readFileSync(holderLog, 'utf8').split('\n');
+    expect(holderLines.some((line) => line.includes('--unit=akrogon-verify-'))).toBe(true);
+    expect(holderLines.every((line) => !line.includes('--slice=akrogon-land.slice'))).toBe(true);
+  } finally {
+    f.clean();
+  }
+});
+
 test('a receipt command row may carry the first run of a rerun', () => {
   const row = {
     run: 'r',

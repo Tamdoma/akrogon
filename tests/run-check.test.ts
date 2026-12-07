@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { basename, dirname, resolve } from 'node:path';
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import {
   fixture,
   cli,
@@ -296,6 +296,84 @@ test('run-check drops an exported but undeclared variable', async () => {
     const { code, names } = await envNames(f, worktree, baseEnv(f, { SECRET_TOKEN: 'not-declared' }));
     expect(code).toBe(0);
     expect(names.has('SECRET_TOKEN')).toBe(false);
+  } finally {
+    f.clean();
+  }
+});
+
+// The fixture's own state home is real-shaped: AKROGON_HOME = HOME/.akrogon,
+// with the machine config copied there, so AKROGON_RUN_SLICE hits the refusal.
+function realHome(f: Fixture): void {
+  mkdirSync(resolve(f.home, '.akrogon'), { recursive: true });
+  writeFileSync(resolve(f.home, '.akrogon', 'config.yaml'), readFileSync(resolve(f.home, 'config.yaml'), 'utf8'));
+}
+
+const realHomeEnv = (f: Fixture, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
+  AKROGON_HOME: resolve(f.home, '.akrogon'),
+  ...extra,
+});
+
+test('run-check refuses a set AKROGON_RUN_SLICE on the real state home before any run folder or unit', async () => {
+  const f: Fixture = await fixture();
+  try {
+    realHome(f);
+    const { worktree } = await leafWorktree(f, 'slice-refused');
+    const log: string = resolve(f.home, 'systemd-run.log');
+    const before: string[] = scratchRuns(f);
+    const refused: Result = await cli(f, ['run-check', '--', 'true'], worktree, {
+      ...realHomeEnv(f),
+      AKROGON_RUN_SLICE: 'akrogon-test-fence.slice',
+      FAKE_SYSTEMD_RUN_LOG: log,
+    });
+    expect(refused.code).not.toBe(0);
+    expect(refused.stderr).toContain('AKROGON_RUN_SLICE');
+    expect(scratchRuns(f)).toEqual(before);
+    expect(existsSync(log)).toBe(false);
+    // Off the real home the override stays honoured, even with no .akrogon
+    // folder under the process home: the same run carries the override slice.
+    rmSync(resolve(f.home, '.akrogon'), { recursive: true, force: true });
+    const honoured: Result = await cli(f, ['run-check', '--', 'true'], worktree, {
+      AKROGON_RUN_SLICE: 'akrogon-test-fence.slice',
+      FAKE_SYSTEMD_RUN_LOG: log,
+    });
+    expect(honoured.code, honoured.stderr).toBe(0);
+    const calls: string[] = readFileSync(log, 'utf8').split('\n');
+    expect(calls.some((line) => line.includes('--slice=akrogon-test-fence.slice'))).toBe(true);
+  } finally {
+    f.clean();
+  }
+});
+
+test('run-check exports AKROGON_CHECK_CALLER=run-check, overwriting an inherited value', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const { worktree } = await leafWorktree(f, 'caller-env');
+    const result: Result = await cli(
+      f,
+      ['run-check', '--', ...sh('printf %s "${AKROGON_CHECK_CALLER-missing}"')],
+      worktree,
+      baseEnv(f, { AKROGON_CHECK_CALLER: 'bogus' }),
+    );
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout.trim()).toBe('run-check');
+  } finally {
+    f.clean();
+  }
+});
+
+test('a run-check pass and scope stay outside akrogon-land.slice with no override set', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const { worktree } = await leafWorktree(f, 'slice-out');
+    const log: string = resolve(f.home, 'systemd-run.log');
+    const result: Result = await cli(f, ['run-check', '--', 'true'], worktree, {
+      AKROGON_RUN_SLICE: undefined,
+      FAKE_SYSTEMD_RUN_LOG: log,
+    });
+    expect(result.code, result.stderr).toBe(0);
+    const lines: string[] = readFileSync(log, 'utf8').split('\n');
+    expect(lines.some((line) => line.includes(' --scope '))).toBe(true);
+    expect(lines.every((line) => !line.includes('--slice=akrogon-land.slice'))).toBe(true);
   } finally {
     f.clean();
   }

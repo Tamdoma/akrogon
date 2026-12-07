@@ -23,13 +23,14 @@ import {
   readMarker,
   seedRun,
   WAIT_MS,
+  storeDir,
   yaml,
   type Fixture,
   type SystemctlFixture,
 } from './helpers';
 import { hcFixture, type HcFixture, stopCoresAfterFile } from './hc-fixture';
 import { readState, saveState, type State } from '../src/state';
-import { command, type Result } from '../src/shell';
+import { command, finishCaptured, spawnFiles, type Result, type SpawnResult } from '../src/shell';
 import { cgroupRoot as hostCgroupRoot, leafSlice, runUnitBase, sliceCgroup } from '../src/scope';
 import { liveStartTime, ownLive } from '../src/admission';
 import { bootId, writePassRecord } from '../src/verify-pass';
@@ -230,26 +231,228 @@ test('akrogon next forwards a set AKROGON_CHECK_DEADLINE_MS into the land servic
   }
 });
 
-test("a land attempt's verify pass and check scopes run in akrogon-land.slice", async () => {
-  const f: GreenFixture = await greenFixture({ ok: 'true' });
+// The land's admission hold record is deleted when the land ends, so its
+// slice reads mid-run, once the verify pass is up. The land child is always
+// finished in `finally`.
+async function whileLandRuns(
+  f: GreenFixture,
+  slug: string,
+  attempt: string,
+  extra: NodeJS.ProcessEnv,
+  during: () => void,
+): Promise<void> {
+  const before: number = readFileSync(f.launches, 'utf8').trim().split('\n').length;
+  const landing = spawnFiles([process.execPath, entry, 'land', slug, '--attempt', attempt], {
+    cwd: f.root,
+    env: {
+      ...process.env,
+      ...f.env,
+      ...extra,
+      AKROGON_HOME: f.home,
+      HERDR_PANE_ID: '',
+      HOME: f.home,
+      AKROGON_RETIRED_TEMP_ROOT: resolve(f.home, 'retired-temp'),
+      AKROGON_RUN: '',
+      PATH: `${unitBin(f)}:${process.env.PATH}`,
+    },
+  });
+  try {
+    const deadline: number = Date.now() + WAIT_MS;
+    for (;;) {
+      const lines: string[] = existsSync(f.launches)
+        ? readFileSync(f.launches, 'utf8').split('\n').slice(before)
+        : [];
+      if (lines.some((line) => line.includes('--unit=akrogon-verify-'))) break;
+      if (landing.child.exitCode !== null) throw new Error('land exited before launching its verify pass');
+      if (Date.now() > deadline) throw new Error('land never launched its verify pass');
+      await Bun.sleep(50);
+    }
+    during();
+    expect((await finishCaptured(landing.child, landing.captured)).code).toBe(0);
+  } finally {
+    if (landing.child.exitCode === null) {
+      landing.child.kill('SIGKILL');
+      await finishCaptured(landing.child, landing.captured);
+    }
+  }
+}
+
+function landHolds(f: GreenFixture): Record<string, unknown>[] {
+  const root: string = resolve(f.home, 'runs');
+  return existsSync(root)
+    ? readdirSync(root)
+        .filter((name) => name.endsWith('.yaml'))
+        .map((name) => Bun.YAML.parse(readFileSync(resolve(root, name), 'utf8')) as Record<string, unknown>)
+        .filter((record) => record.check === 'land')
+    : [];
+}
+
+test("a land with no override anywhere runs its hold, pass and checks in akrogon-land.slice with no AKROGON_RUN_SLICE carried", async () => {
+  const f: GreenFixture = await greenFixture({ slow: 'sleep 5' });
   try {
     const path: string = await allocated(f, 'aa', 'issue-aa');
     await commitIn(path, 'aa-file', 'aa\n');
     toMerge(path);
     const { attempt } = await claimed(f, path);
     expect(landLaunches(f)).toHaveLength(1);
-    const slice: string = z.string().parse(/--setenv=AKROGON_RUN_SLICE=(\S+)/.exec(landLaunches(f)[0])?.[1]);
-    expect(slice).toBe('akrogon-land.slice');
+    const launch: string = landLaunches(f)[0];
+    expect(launch).not.toContain('--setenv=AKROGON_RUN_SLICE');
+    expect(launch).toContain('UnsetEnvironment=AKROGON_RUN_SLICE');
     const before: number = readFileSync(f.launches, 'utf8').trim().split('\n').length;
-    expect(
-      (await cli(f, ['land', 'aa', '--attempt', attempt], f.root, { ...f.env, AKROGON_RUN_SLICE: slice })).code,
-    ).toBe(0);
+    await whileLandRuns(f, 'aa', attempt, { AKROGON_RUN_SLICE: undefined }, () => {
+      const holds: Record<string, unknown>[] = landHolds(f);
+      expect(holds.length).toBeGreaterThan(0);
+      for (const hold of holds) expect(hold.slice).toBe('akrogon-land.slice');
+    });
     const calls: string[] = readFileSync(f.launches, 'utf8').split('\n').slice(before);
     const passes: string[] = calls.filter((line) => line.includes(' verify-pass '));
     const scopes: string[] = calls.filter((line) => line.includes(' --scope '));
     expect(passes.length).toBeGreaterThan(0);
     expect(scopes.length).toBeGreaterThan(0);
     for (const line of [...passes, ...scopes]) expect(line).toContain('--slice=akrogon-land.slice');
+    for (const line of passes) {
+      expect(line).not.toContain('--setenv=AKROGON_RUN_SLICE');
+      expect(line).toContain('UnsetEnvironment=AKROGON_RUN_SLICE');
+    }
+  } finally {
+    await f.clean();
+  }
+});
+
+test('akrogon next launching a land with AKROGON_RUN_SLICE set on the real state home reports the refusal and starts no land unit', async () => {
+  const f: Fixture = await fixture();
+  try {
+    mkdirSync(resolve(f.home, '.akrogon'), { recursive: true });
+    writeFileSync(resolve(f.home, '.akrogon', 'config.yaml'), readFileSync(resolve(f.home, 'config.yaml'), 'utf8'));
+    const path: string = leaf(f, 'landref', 'merge', { merge_stamp: '2026-10-19T00:00:00.000Z' });
+    const worktree: string = resolve(storeDir(f), 'landref');
+    await command(['git', 'worktree', 'add', '-b', 'landref', worktree], f.root);
+    writeFileSync(resolve(worktree, 'landref-file'), 'x\n');
+    await command(['git', 'add', 'landref-file'], worktree);
+    await command(['git', 'commit', '-m', 'work'], worktree);
+    saveState(path, { ...readState(path), worktree });
+    const log: string = resolve(f.home, 'systemd-run.log');
+    const result: Result = await cli(f, ['next', 'landref'], f.root, {
+      AKROGON_HOME: resolve(f.home, '.akrogon'),
+      AKROGON_RUN_SLICE: 'akrogon-test-fence.slice',
+      FAKE_SYSTEMD_RUN_LOG: log,
+    });
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('AKROGON_RUN_SLICE');
+    const lines: string[] = existsSync(log) ? readFileSync(log, 'utf8').split('\n') : [];
+    expect(lines.some((line) => line.includes('--unit=akrogon-land-'))).toBe(false);
+  } finally {
+    f.clean();
+  }
+});
+
+test('a land started off the real home with an override set carries it into the land unit and slices hold, pass and checks with it', async () => {
+  const f: GreenFixture = await greenFixture({ slow: 'sleep 5' });
+  try {
+    const path: string = await allocated(f, 'aa', 'issue-aa');
+    await commitIn(path, 'aa-file', 'aa\n');
+    toMerge(path);
+    await idleAll(f);
+    expect(
+      (await cli(f, ['next'], f.root, { ...f.env, AKROGON_RUN_SLICE: 'akrogon-test-fence.slice' })).code,
+    ).toBe(0);
+    const attempt: string = z.string().parse(readState(path).batch?.attempt);
+    expect(landLaunches(f)).toHaveLength(1);
+    expect(landLaunches(f)[0]).toContain('--setenv=AKROGON_RUN_SLICE=akrogon-test-fence.slice');
+    const before: number = readFileSync(f.launches, 'utf8').trim().split('\n').length;
+    await whileLandRuns(f, 'aa', attempt, { AKROGON_RUN_SLICE: 'akrogon-test-fence.slice' }, () => {
+      const holds: Record<string, unknown>[] = landHolds(f);
+      expect(holds.length).toBeGreaterThan(0);
+      for (const hold of holds) expect(hold.slice).toBe('akrogon-test-fence.slice');
+    });
+    const calls: string[] = readFileSync(f.launches, 'utf8').split('\n').slice(before);
+    const passes: string[] = calls.filter((line) => line.includes(' verify-pass '));
+    const scopes: string[] = calls.filter((line) => line.includes(' --scope '));
+    expect(passes.length).toBeGreaterThan(0);
+    expect(scopes.length).toBeGreaterThan(0);
+    for (const line of [...passes, ...scopes]) expect(line).toContain('--slice=akrogon-test-fence.slice');
+  } finally {
+    await f.clean();
+  }
+});
+
+test('a hand verify --attempt pass stays outside akrogon-land.slice with no override set', async () => {
+  const f: GreenFixture = await greenFixture({ ok: 'true' });
+  try {
+    const path: string = await allocated(f, 'aa', 'issue-aa');
+    await commitIn(path, 'aa-file', 'aa\n');
+    toMerge(path);
+    const { attempt } = await claimed(f, path);
+    const before: number = readFileSync(f.launches, 'utf8').trim().split('\n').length;
+    const result: Result = await cli(f, ['verify', '--attempt', attempt], f.root, {
+      ...f.env,
+      AKROGON_RUN_SLICE: undefined,
+    });
+    expect(result.code, result.stderr).toBe(0);
+    const calls: string[] = readFileSync(f.launches, 'utf8').split('\n').slice(before);
+    expect(calls.some((line) => line.includes('--unit=akrogon-verify-'))).toBe(true);
+    expect(calls.every((line) => !line.includes('--slice=akrogon-land.slice'))).toBe(true);
+  } finally {
+    await f.clean();
+  }
+});
+
+test('a land and a hand verify --attempt of the same tree never share a live pass', async () => {
+  const f: GreenFixture = await greenFixture({ slow: 'sleep 5' });
+  try {
+    const path: string = await allocated(f, 'aa', 'issue-aa');
+    await commitIn(path, 'aa-file', 'aa\n');
+    toMerge(path);
+    const { attempt } = await claimed(f, path);
+    const before: number = readFileSync(f.launches, 'utf8').trim().split('\n').length;
+    const landing = spawnFiles([process.execPath, entry, 'land', 'aa', '--attempt', attempt], {
+      cwd: f.root,
+      env: {
+        ...process.env,
+        ...f.env,
+        AKROGON_HOME: f.home,
+        HERDR_PANE_ID: '',
+        HOME: f.home,
+        AKROGON_RETIRED_TEMP_ROOT: resolve(f.home, 'retired-temp'),
+        AKROGON_RUN: '',
+        AKROGON_RUN_SLICE: undefined,
+        PATH: `${unitBin(f)}:${process.env.PATH}`,
+      },
+    });
+    try {
+      const deadline: number = Date.now() + WAIT_MS;
+      for (;;) {
+        const lines: string[] = existsSync(f.launches)
+          ? readFileSync(f.launches, 'utf8').split('\n').slice(before)
+          : [];
+        if (lines.some((line) => line.includes('--unit=akrogon-verify-'))) break;
+        if (landing.child.exitCode !== null) throw new Error('land exited before launching its verify pass');
+        if (Date.now() > deadline) throw new Error('land never launched its verify pass');
+        await Bun.sleep(50);
+      }
+      const lines: string[] = readFileSync(f.launches, 'utf8').split('\n').slice(before);
+      const landPass: string = z
+        .string()
+        .parse(/--unit=akrogon-verify-(\S+)/.exec(lines.find((line) => line.includes('--unit=akrogon-verify-')) ?? '')?.[1]);
+      const hand: Result = await cli(f, ['verify', '--attempt', attempt], f.root, {
+        ...f.env,
+        AKROGON_RUN_SLICE: undefined,
+      });
+      expect(hand.code, hand.stderr).toBe(0);
+      const handPass: string = z
+        .string()
+        .parse(/^run (\S+)$/m.exec(hand.stderr)?.[1]);
+      expect(handPass).not.toBe(landPass);
+      const units: string[] = readFileSync(f.launches, 'utf8')
+        .split('\n')
+        .slice(before)
+        .filter((line) => line.includes('--unit=akrogon-verify-'))
+        .map((line) => /--unit=akrogon-verify-(\S+)/.exec(line)![1]);
+      expect(new Set(units).size).toBe(2);
+    } finally {
+      const landed: SpawnResult = await finishCaptured(landing.child, landing.captured);
+      if (landed.code !== 0) process.stderr.write(`land exited ${landed.code}: ${landed.stderr}\n`);
+    }
   } finally {
     await f.clean();
   }
