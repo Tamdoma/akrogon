@@ -6,9 +6,11 @@ pending map (operator note 2026-12-06, INTAKE.md): whether slot B repairs a code
 
 ## Forks taken
 
+- [Signposts](forks/signposts.md): taken 2026-12-07: session priorities, proof bar, B's independence, reach, rollout
+
 ## Open forks
 
-- [Signposts](forks/signposts.md): session priorities, proof bar, B's independence, reach, rollout
+- pending map
 
 ## Fog
 
