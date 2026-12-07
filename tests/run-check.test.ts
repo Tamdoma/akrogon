@@ -178,6 +178,7 @@ test('run-check builds an allowlisted env, copies declared names and omits undec
       'BUN_RUNTIME_TRANSPILER_CACHE_PATH',
       'TMPDIR',
       'AKROGON_BASE',
+      'AKROGON_CHECK_CALLER',
       'AKROGON_EVIDENCE',
       'AKROGON_RUN',
       'AKROGON_HOME',

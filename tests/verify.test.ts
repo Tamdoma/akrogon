@@ -2712,7 +2712,11 @@ test('verify refuses a set AKROGON_RUN_SLICE on the real state home before any p
   try {
     realHome(f);
     config(f, { checks: { ok: 'true' } });
-    const { worktree } = await callerWorktree(f);
+    // The worktree sits outside the fixture .akrogon: the honoured arm removes
+    // that folder, and a deleted cwd would fail the verify process itself.
+    const worktree: string = resolve(f.home, 'outside', 'caller');
+    await command(['git', 'worktree', 'add', worktree, '-b', 'caller'], f.root);
+    leaf(f, 'caller', 'implement', { worktree });
     const sha: string = await commitIn(worktree, 'code.ts');
     const repo: Repo = readRepo(f.repo, f.root);
     const env: NodeJS.ProcessEnv = await realHomeEnv(f, { AKROGON_RUN_SLICE: 'akrogon-test-fence.slice' });
@@ -2785,8 +2789,10 @@ test('verify refuses a set AKROGON_RUN_SLICE on the real state home before any p
     expect(passDirs(f)).toEqual(passesBefore);
     // Off the real home the override stays honoured, even with no .akrogon
     // folder under the process home: the pass launch carries the override slice.
+    // The new commit's tree matches no seeded receipt, so the run must pass.
     rmSync(resolve(f.home, '.akrogon'), { recursive: true, force: true });
     rmSync(dir, { recursive: true, force: true });
+    await commitIn(worktree, 'more.ts');
     const log: string = resolve(f.home, 'systemd-run.log');
     const honoured: Result = await cli(f, ['verify'], worktree, {
       ...(await akEnvOf(f)),
