@@ -119,6 +119,14 @@ Signposts Taken 2026-12-07 ("P2 1a 2c 3d 4b 5a,"): `forks/signposts.md` `## Take
   - 93 reserve: framework assembly-brief-recorded event 3 F1 (A first: closed; reviewer gpt-6.2-sol)
   - 94 reserve: framework consumer-path-take event 6 F5 (A first: closed; reviewer gpt-6.2-sol)
 
+- Replay result 2026-12-07 (runs 08:29-09:38 UTC; B = codex gpt-6.1-sol high via `akrogon seat`, one attempt per case, fresh isolated clone at the reviewed head, context cut to the hand-off; grades `slots/replay-grade-A.md`, `slots/replay-grade-B.md`; scorers `slots/replay-qual-0.md`..`-19.md`, all 20 qualified scorable before any B run; evidence under `/var/tmp/pr-replay`, removed at chart end):
+  - Same hidden scorers: A's first repair 19 of 20 (fails case 3, provider-path-resolve, marker-prefixed paths still moved); B 19 of 20 (fails case 15, page-data-derivation: both block-map goldens differ only in the hero row's field order, because B restored the pre-leaf `roleFields` byte for byte, which also reordered the hero fields the shipped repair left alone, and B rewrote existing expectations in `block-map.test.ts` (+29/-58, one case renamed, none deleted) to match its output). B passed case 3, which A's first repair failed.
+  - D's literal comparator (A's first repair accepted at re-check, per finding): A 18 of 20 (cases 1 and 3 still open); B 19 of 20 on the scorers.
+  - B time per case: median about 6 min (260-1246 s; case 15 longest). No case hit the 30-minute cap. No transcript reached the host repos (case 10 grep; host paths appear only inside the brief's text).
+  - B's test changes: 0 new test files in 20 cases; 0 to 43 added test lines per fix (case 9's 78 files are recorded fixture hashes the shipped repair also refreshed); case 19 added no lasting test and kept a recorded red/green run; existing expectations changed in cases 0 (shared fixture, cited, deliberate break), 5 (scenario added, originals kept), 13 (one oracle value the Fix required) and 15 (above).
+  - Reading under Q2 2a: B 19 >= A 19, so B takes pairs; B fails 1 of 20 (<= 2), so no reader. Hold check, A's reading: case 15 is not a serious defect A caught (a field-order difference in a generated editor map, no data, spend or contract outcome), so no hold. It is the one case where B rewrote an existing expectation to fit its own output, the shared-mistake pattern the reader was meant to catch, recorded for the operator.
+  - Limits: the scorers are A's own shipped tests (7 of 20 A first repairs shipped unchanged, so A passes those by construction); n = 20, one case is 5 points; per-finding grading does not see a new defect a repair adds elsewhere, which B's re-check caught on A's side in some cases (frame notes).
+
 ## Taken
 
 Operator, 2026-12-07 (verbatim), before the switch to semi-autopilot, so these answers are the operator's:
