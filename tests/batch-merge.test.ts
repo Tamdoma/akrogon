@@ -399,7 +399,7 @@ test.serial('check.fix keeps the B repair commit on the branch', async () => {
     const repaired: string = await repairCommit(holder);
     // A merge leaf exits to check.repair itself; the repair seat takes check.fix from there.
     expect((await cli(f, ['phase', 'hold', 'check.repair'], f.root, proc.env)).code).toBe(0);
-    const moved: Result = await cli(f, ['phase', 'hold', 'check.fix', '--slot', 'B'], f.root, proc.env);
+    const moved: Result = await cli(f, ['phase', 'hold', 'check.fix', '--slot', 'B', '--pairs', '0'], f.root, proc.env);
     expect(moved.code).toBe(0);
     expect(readState(holder.path).phase).toBe('check.fix');
     expect(await command(['git', 'rev-parse', 'refs/heads/hold'], f.root)).toBe(repaired);

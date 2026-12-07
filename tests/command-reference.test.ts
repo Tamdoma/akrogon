@@ -12,7 +12,7 @@ const contracts: Record<string, string> = {
   init: '[--from <proposal.yaml>] [--toolkit <lang>=<runner>]',
   config: '',
   preflight: '',
-  phase: '<slug> <phase> --slot <A|B> [--verdict <verdict>] [--reason <text>] [--check] [--attempt <id>]',
+  phase: '<slug> <phase> --slot <A|B> [--verdict <verdict>] [--reason <text>] [--check] [--attempt <id>] [--pairs <n>]',
   land: '<slug> --attempt <id>',
   direct: '<slug> --reviewer <address> [--source <owner/repo#n>]',
   'direct-drop': '<slug> --chart <chart>',

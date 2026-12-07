@@ -64,21 +64,44 @@ function ledgers(f: Fixture): void {
     // outside: merged before the window, never counted.
     move(f, { slug: 'outside', from: 'check.review', to: 'check.repair', ts: at(28) }),
     move(f, { slug: 'outside', from: 'merge', to: 'merged', ts: at(29) }),
+    // b-pre: a pair repaired before the window; its rows reach back before it, so the pair never counts.
+    move(f, { slug: 'b-pre', from: 'check.review', to: 'check.repair', ts: at(25) }),
+    move(f, { slug: 'b-pre', from: 'check.repair', to: 'merge', ts: at(26), pairs: 2 }),
     // b-rep: one round from review, merged once in the window.
     move(f, { slug: 'b-rep', from: 'check.review', to: 'check.repair', ts: at(36) }),
-    move(f, { slug: 'b-rep', from: 'check.repair', to: 'merge', ts: at(37) }),
+    move(f, { slug: 'b-rep', from: 'check.repair', to: 'check.fix', ts: at(36, 12), pairs: 1 }),
+    move(f, { slug: 'b-rep', from: 'check.repair', to: 'merge', ts: at(37), pairs: 2 }),
     move(f, { slug: 'twice', from: 'check.review', to: 'merge', ts: at(37, 12) }),
     move(f, { slug: 'b-rep', from: 'merge', to: 'merged', ts: at(38) }),
     move(f, { slug: 'twice', from: 'merge', to: 'merged', ts: at(38, 12) }),
     // a-fix: one round from review straight into check.fix, fix_rounds 0 everywhere.
     move(f, { slug: 'a-fix', from: 'check.review', to: 'check.fix', ts: at(39) }),
-    move(f, { slug: 'a-fix', from: 'check.fix', to: 'check.review', ts: at(40) }),
+    move(f, { slug: 'a-fix', from: 'check.fix', to: 'failed', ts: at(40) }),
+    // The resumption into check.fix is the same trip, not a new one.
+    move(f, { slug: 'a-fix', from: 'failed', to: 'check.fix', ts: at(40, 6) }),
+    move(f, { slug: 'a-fix', from: 'check.fix', to: 'check.review', ts: at(40, 12) }),
     move(f, { slug: 'a-fix', from: 'check.review', to: 'merge', ts: at(41) }),
     move(f, { slug: 'a-fix', from: 'merge', to: 'merged', ts: at(42) }),
+    // a-rf: two trips — the failed visit came from check.repair, so the resumption is a new trip.
+    move(f, { slug: 'a-rf', from: 'check.review', to: 'check.fix', ts: at(42, 6) }),
+    move(f, { slug: 'a-rf', from: 'check.repair', to: 'failed', ts: at(42, 12) }),
+    move(f, { slug: 'a-rf', from: 'failed', to: 'check.fix', ts: at(42, 18) }),
+    move(f, { slug: 'a-rf', from: 'check.fix', to: 'check.review', ts: at(42, 24) }),
+    move(f, { slug: 'a-rf', from: 'check.review', to: 'merge', ts: at(42, 30) }),
+    move(f, { slug: 'a-rf', from: 'merge', to: 'merged', ts: at(42, 36) }),
+    // a-vf: two trips — the failed visit came from check.review, so the resumption is a new trip.
+    move(f, { slug: 'a-vf', from: 'check.review', to: 'check.fix', ts: at(42, 42) }),
+    move(f, { slug: 'a-vf', from: 'check.review', to: 'failed', ts: at(42, 48) }),
+    move(f, { slug: 'a-vf', from: 'failed', to: 'check.fix', ts: at(42, 54) }),
+    move(f, { slug: 'a-vf', from: 'check.fix', to: 'check.review', ts: at(43) }),
+    move(f, { slug: 'a-vf', from: 'check.review', to: 'merge', ts: at(43, 6) }),
+    move(f, { slug: 'a-vf', from: 'merge', to: 'merged', ts: at(43, 12) }),
     // m-round: one round out of merge.
-    move(f, { slug: 'm-round', from: 'merge', to: 'check.repair', ts: at(43) }),
+    move(f, { slug: 'm-round', from: 'merge', to: 'check.repair', ts: at(43, 18) }),
     move(f, { slug: 'm-round', from: 'check.repair', to: 'merge', ts: at(44) }),
     move(f, { slug: 'm-round', from: 'merge', to: 'merged', ts: at(45) }),
+    // b-pre merges inside the window with no rows inside it; its pre-window pair never counts.
+    move(f, { slug: 'b-pre', from: 'merge', to: 'merged', ts: at(45, 12) }),
     // twice's second merge counts only rounds after its first merge.
     move(f, { slug: 'twice', from: 'merge', to: 'check.repair', ts: at(46) }),
     // A merge into check.fix counts by the same token as into check.repair.
@@ -223,10 +246,22 @@ function ledgers(f: Fixture): void {
 
 const EXPECTED: string = [
   'window: 2025-11-05 .. 2025-11-25',
-  'repair rounds: 6 rounds across 6 leaves, 1.00 per leaf',
-  '  from review: 3 rounds across 6 leaves, 0.50 per leaf',
-  '  from merge: 3 rounds across 6 leaves, 0.50 per leaf',
-  '  leaves with no round: 1 of 6 (16.7%)',
+  'repair rounds: 9 rounds across 9 leaves, 1.00 per leaf',
+  '  from review: 6 rounds across 9 leaves, 0.67 per leaf',
+  '  from merge: 3 rounds across 9 leaves, 0.33 per leaf',
+  '  leaves with no round: 1 of 9 (11.1%)',
+  'b pair repairs: 3 pairs across 1 leaves with pairs',
+  '  b-rep merged 2025-11-08T00:00:00.000Z: 3 pairs',
+  'a trips per merged leaf: 5 trips across 9 merged leaves',
+  '  b-rep: 1 trips',
+  '  twice: 1 trips',
+  '  a-fix: 1 trips',
+  '  a-rf: 2 trips',
+  '  a-vf: 2 trips',
+  '  m-round: 0 trips',
+  '  b-pre: 0 trips',
+  '  twice: 0 trips',
+  '  clean: 0 trips',
   'merge verify first-run red: 3 of 6 (50.0%)',
   'merge verify final red: 2 of 6 (33.3%)',
   'merge verify rescued: 1 of 6 (16.7%)',
@@ -264,6 +299,8 @@ test('scoreboard on empty ledgers prints no data and empty earliest rows', async
       [
         'window: 2025-11-05 .. 2025-11-25',
         'repair rounds: no data',
+        'b pair repairs: no data',
+        'a trips per merged leaf: no data',
         'merge verify first-run red: no data',
         'merge verify final red: no data',
         'merge verify rescued: no data',

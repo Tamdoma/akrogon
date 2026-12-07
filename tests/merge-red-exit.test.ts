@@ -808,7 +808,7 @@ test('an unchanged red leaf gets a base pass when main and the merge top stay pu
     expect((await land(f, 'aa', first.attempt)).code).toBe(0);
     expect(readState(aa).phase).toBe('check.repair');
     await idleAll(f);
-    expect((await cli(f, ['phase', 'aa', 'merge', '--slot', 'B'], f.root, f.env)).code).toBe(0);
+    expect((await cli(f, ['phase', 'aa', 'merge', '--slot', 'B', '--pairs', '0'], f.root, f.env)).code).toBe(0);
     const second = await claimed(f, aa);
     expect(second.top).toBe(first.top);
     expect((await land(f, 'aa', second.attempt)).code).toBe(0);
@@ -841,7 +841,7 @@ test('a covered repeat and a new uncovered failure do not trigger a base pass', 
     await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
 
     await idleAll(f);
-    expect((await cli(f, ['phase', 'aa', 'merge', '--slot', 'B'], f.root, f.env)).code).toBe(0);
+    expect((await cli(f, ['phase', 'aa', 'merge', '--slot', 'B', '--pairs', '0'], f.root, f.env)).code).toBe(0);
     const second = await claimed(f, aa);
     expect(second.top).not.toBe(first.top);
     expect((await land(f, 'aa', second.attempt)).code).toBe(0);
@@ -885,7 +885,7 @@ test('a base verdict names the green leaf receipt reused when main landed', asyn
     ).toEqual([greenRun]);
 
     await idleAll(f);
-    expect((await cli(f, ['phase', 'aa', 'merge', '--slot', 'B'], f.root, f.env)).code).toBe(0);
+    expect((await cli(f, ['phase', 'aa', 'merge', '--slot', 'B', '--pairs', '0'], f.root, f.env)).code).toBe(0);
     const second = await claimed(f, aa);
     expect((await land(f, 'aa', second.attempt)).code).toBe(0);
     expect(verifyRuns(f).filter((run) => run.compares !== undefined)).toHaveLength(0);
