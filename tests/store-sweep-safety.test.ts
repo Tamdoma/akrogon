@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { lstatSync, mkdirSync, symlinkSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, cpSync, lstatSync, mkdirSync, symlinkSync, existsSync, utimesSync, writeFileSync, readFileSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
 import { leafTemp, readRepo, type Repo } from '../src/config';
 import { retiredLeafTempRoot } from '../src/config';
@@ -272,5 +272,62 @@ test('F6 kept filesystem reports include actionable clearing conditions', async 
     expect(host.kept.length).toBeGreaterThan(0);
   } finally {
     f.clean();
+  }
+});
+
+// Kept for the data-loss boundary at the live-seat guard: a change that drops or misorders the
+// ctime comparison against a live seat's visit start removes an active seat's scratch copies —
+// real user data loss — while every snapshot-free future scenario of the recorded run still reads
+// green. No existing test runs the host sweep's seat guard: this file's other cases never stage a
+// live seat of an unfinished leaf, and tests/leaf-slices.test.ts covers slice stopping, never a
+// state-home scratch candidate.
+test('an unfinished leaf with a live seat keeps a scratch folder newer than its start while an older one is swept', async () => {
+  const f: HcFixture = await hcFixture();
+  try {
+    const tab: string = 'akseatscratchtab9';
+    leaf(f, 'seat-scratch', 'implement', { tab });
+    writeFileSync(resolve(f.home, 'paused.yaml'), `${f.repo}: true\n`);
+    const slice: string = leafSlice({ name: f.repo }, 'seat-scratch', f.home);
+    const cgRoot: string = resolve(f.home, 'cgroups');
+    mkdirSync(resolve(cgRoot, 'leaf'), { recursive: true });
+    writeFileSync(resolve(cgRoot, 'leaf/cgroup.procs'), '');
+    writeFileSync(f.systemctl.db, JSON.stringify({ units: [{ unit: slice, sub: 'active', cgroup: '/leaf' }] }));
+    const run = await f.core.hc(['run', '--bg', '--json', '--no-parent', '--label', `herdr.tab=${tab}`, '--', 'cat']);
+    expect(run.code, run.stderr).toBe(0);
+    const older: string = resolve(f.home, 'scratch-older');
+    mkdirSync(older);
+    appendFileSync(
+      resolve(f.root, 'issues/timings.jsonl'),
+      JSON.stringify({
+        ts: new Date().toISOString(),
+        repo: f.repo,
+        slug: 'seat-scratch',
+        kind: 'visit_start',
+        phase: 'implement',
+        visit: 0,
+      }) + '\n',
+    );
+    const newerSource: string = resolve(f.home, 'newer-source');
+    mkdirSync(newerSource);
+    utimesSync(newerSource, new Date(0), new Date(0));
+    cpSync(newerSource, resolve(f.home, 'scratch-newer'), { recursive: true });
+    const env: NodeJS.ProcessEnv = {
+      ...f.env,
+      ...f.systemctl.env,
+      AKROGON_CGROUP_ROOT: cgRoot,
+    };
+    const pass = await cli(f, ['next', '--all'], f.root, env);
+    expect(pass.code, pass.stderr).toBe(0);
+    expect(existsSync(older)).toBe(false);
+    expect(existsSync(resolve(f.home, 'scratch-newer'))).toBe(true);
+    const host = z
+      .object({ kept: z.array(z.object({ path: z.string(), reason: z.string() })) })
+      .parse(JSON.parse(readFileSync(resolve(f.home, 'reconcile-host.json'), 'utf8')));
+    const kept = host.kept.find((entry) => entry.path === resolve(f.home, 'scratch-newer'));
+    expect(kept, JSON.stringify(host.kept)).toBeDefined();
+    expect(kept!.reason).toContain('live seat of unfinished leaf');
+    expect(kept!.reason).toContain('started before the folder ctime');
+  } finally {
+    await f.clean();
   }
 });
