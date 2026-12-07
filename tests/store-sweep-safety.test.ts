@@ -1,5 +1,15 @@
 import { test, expect } from 'bun:test';
-import { appendFileSync, cpSync, lstatSync, mkdirSync, symlinkSync, existsSync, utimesSync, writeFileSync, readFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  lstatSync,
+  mkdirSync,
+  symlinkSync,
+  existsSync,
+  utimesSync,
+  writeFileSync,
+  readFileSync,
+} from 'node:fs';
 import { resolve, relative } from 'node:path';
 import { leafTemp, readRepo, type Repo } from '../src/config';
 import { retiredLeafTempRoot } from '../src/config';
@@ -299,7 +309,17 @@ test('an unfinished leaf with a live seat keeps a scratch folder newer than its 
     mkdirSync(older);
     // The seat program is a sleeper, not cat: cat exits when its stdin closes, and a pass landing
     // in that window sees no live seat and drops both folders (observed as scratch-newer removed).
-    const run = await f.core.hc(['run', '--bg', '--json', '--no-parent', '--label', `herdr.tab=${tab}`, '--', 'sleep', '300']);
+    const run = await f.core.hc([
+      'run',
+      '--bg',
+      '--json',
+      '--no-parent',
+      '--label',
+      `herdr.tab=${tab}`,
+      '--',
+      'sleep',
+      '300',
+    ]);
     expect(run.code, run.stderr).toBe(0);
     // The pass reads panes milliseconds later: the seat must be listed live with its label before
     // the visit start is written, or the registration window can hide it and drop both folders.
@@ -318,6 +338,9 @@ test('an unfinished leaf with a live seat keeps a scratch folder newer than its 
         visit: 0,
       }) + '\n',
     );
+    // Clock quantization noise is up to two milliseconds either way, so the newer folder's creation
+    // must follow the visit start by a real margin to be a provable maker case.
+    await Bun.sleep(5);
     const newerSource: string = resolve(f.home, 'newer-source');
     mkdirSync(newerSource);
     utimesSync(newerSource, new Date(0), new Date(0));
