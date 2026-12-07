@@ -35,3 +35,11 @@ Correction 2026-12-06 (A's, after the final-shape check slots/final-check-B.md, 
   - Land-slice `cpu.pressure` not captured (the runner read akrogon-land.slice at the top level; it nests under akrogon.slice).
   - Verdict: U fails pass rules 2 (new timeouts) and 4 (mean U wall 19.5 min vs slower A 11.1 min). Placement 1a is out. Next per this fork: the L arm (A L A L), or cut.
 - 2026-12-06 L arm, operator "o1" (door t126): run A L A L in the next natural quiet window with nothing paused (30 straight 10 s polls with no production run before each arm; an arm a production run overlaps is voided and rerun, at most 3 tries; deadline 24 h). akrogon-light.slice installed at ~/.config/systemd/user (CPUWeight=10, MemoryMax=16611385344 = 3 x one cheap run's slice memory.peak 5537128448, sampled 12:2x UTC); removed at chart end. Runner /var/tmp/llr/run-l.sh, logs /var/tmp/llr/logs/l.
+  - Result, 2026-12-06 23:43 to 2026-12-07 01:43 UTC: A1 try 1 voided (one production poll), A1 try 2 clean 673 s. L1 three tries, all voided by framework live runs (41, 12 and 3 polls of 10 s): suite wall 1030 s, 1029 s, 1011 s. Try 3 overlapped production for about 30 s and still ran 1011 s against A's 673 s, 50% over pass rule 4's slower-A bar; one variant-parity click timeout seen in the L1 suite logs. The runner stopped at "L1 voided 3 times" (exit 3); A2 and L2 never ran.
+  - Verdict: no clean L run exists, but the near-clean try misses rule 4 by far more than 30 s of overlap explains. Placement in akrogon-light.slice (CPUWeight=10) does not keep the land's wall on this host.
+
+## Operator decision 2026-12-07
+
+> Land light runs - o2, scrap it
+
+O2 as offered: accept the 30 s overlap run as sufficient, so the light-slice placement fails and the chart closes without a leaf. Today's rule stays: every run of a repo that arrives after its live land waits for the land (src/admission.ts `holds`). Foreclosed: a clean rerun with framework paused (O1), parking (O3).
