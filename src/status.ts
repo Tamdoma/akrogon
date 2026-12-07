@@ -34,7 +34,7 @@ import {
 import { mergedSlugs, readLog, type LogRecord } from './log';
 import { seedFiles } from './pull';
 import { readTimings, type TimingEvent } from './timing';
-import { mergeQueue, type QueueEntry } from './turn';
+import { mergeQueue, unmergedDeps, type QueueEntry } from './turn';
 import { issueFolders } from './park';
 import { gaps, readReadiness, type Gap, type Readiness } from './readiness';
 import { readPaused } from './pause';
@@ -274,13 +274,15 @@ function rows(scan: Scan & { ok: true }, now: number, stopped: Set<string>, unna
     while (shared < groups.length && shared < previous.length && groups[shared] === previous[shared]) shared++;
     const separator: string[][] = previous.length > 0 && shared < groups.length ? [['', '', '', '', '', '']] : [];
     previous = groups;
+    // A leaf waiting on an unmerged blocker is not in work: no running TIME and no busy note.
+    const waiting: boolean = unmergedDeps(scan.repo, leaf, scan.leaves).length > 0;
     return [
       ...separator,
       ...groups.slice(shared).map((group, offset) => [`${indent(shared + offset)}${group}`, '', '', '', '', '']),
       cells(
-        leaf,
+        waiting ? { ...leaf, state: { ...leaf.state, busy_since: {} } } : leaf,
         scan.log,
-        leafStart(leaf.state, started),
+        waiting ? undefined : leafStart(leaf.state, started),
         now,
         indent(groups.length),
         queue,
