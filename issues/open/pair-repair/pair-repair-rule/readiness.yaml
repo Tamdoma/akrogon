@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: B repairing code-plus-proof pairs under the drafted rule text (codex gpt-6.1-sol high)
+    command: slots/replay-run.sh over 20 frozen cases, graded by slots/replay-grade.sh
+    identity: logged-in codex harness account, standing grant 2026-11-23
+    target: isolated clones of pinned reviewed heads under /var/tmp/pr-replay
+    version: akrogon release 1b80d927
+    date: 2026-12-07
+    result: B 19 of 20, A first repair 19 of 20 on A shipped tests; no reader under operator 2a
+    cleanup: clones and pins removed at chart end (CHART.md Pending steps)
+    limits: scorers are A shipped tests; n = 20; per-finding grading misses defects added elsewhere
+    record: issues/chart/pair-repair/forks/replay.md

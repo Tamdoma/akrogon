@@ -22,7 +22,10 @@ B repairs code-plus-proof pairs in check.repair, A keeps the three exceptions, a
 
 ## Pending steps
 
-- Remove the replay pins at chart end: `git for-each-ref refs/replay/pair-repair --format='delete %(refname)' | git update-ref --stdin` in framework and akrogon (pinned 2026-12-07, framework 456, akrogon 62, including direct review-to-fix hand-offs).
+- Done 2026-12-07: replay pins removed (framework 456, akrogon 62, none left) and `/var/tmp/pr-replay` deleted.
+- Waiting on the merges of `pair-repair-switch` and `pair-repair-rule` and a release carrying both: set `pair_repair: true` in akrogon's `issues/config.yaml` on main, verify `akrogon config` prints it, record the switch date here and on Tamdoma/akrogon#198 (the trial checkpoint is 14 days later).
+
+Route: Lifecycle
 
 ## Mode record
 
@@ -35,3 +38,14 @@ B repairs code-plus-proof pairs in check.repair, A keeps the three exceptions, a
 - rule-text: A, by P2, 1a, 4b; dissent B (sourceless correction)
 - trial: A, by 4b, 5a; dissent D (no command change)
 - replay: B 19/20, A 19/20 on A's shipped scorers; 2a gives B the pairs with no reader; case 15 (B rewrote an expectation to fit its own output) recorded for the operator, not held
+- split: A, one issue `pair-repair`, two parallel leaves (`pair-repair-switch`, `pair-repair-rule`), no blocked-by: the key is false in every repo until the door's step after both land; leaf drafts reviewed by B, C, D (`slots/leaf-review-B.md`, `-C.md`, `-D.md`), corrections tagged in the contracts
+- handoff review: A, lifecycle route (direct not offered under autopilot); no grants, inputs or seats block; held disagreement C (`--pairs 0` with the key false) kept as decided
+- seed filed: Tamdoma/akrogon#198, trial checkpoint (dates, scoreboard command, bar)
+- closed: none
+
+
+## Left open
+
+- none
+
+Handed off 2026-12-07

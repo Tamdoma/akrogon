@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: akrogon config prints repo issues/config.yaml keys (implement pattern) and akrogon scoreboard reads issues/log.jsonl
+    command: akrogon config; akrogon scoreboard --since 2026-11-23
+    identity: local operator shell
+    target: akrogon registered repo
+    version: akrogon release 1b80d927
+    date: 2026-12-07
+    result: config printed implement inline from the repo file; scoreboard printed repair rounds 47 across 45 leaves
+    cleanup: none, read-only
+    limits: does not show pair_repair or pairs, which the leaf builds
+    record: issues/chart/pair-repair/forks/trial.md

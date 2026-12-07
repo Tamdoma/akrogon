@@ -1,0 +1,90 @@
+# Design: pair-repair-rule
+
+## Binding decisions, verbatim
+
+### issues/chart/pair-repair/forks/signposts.md
+
+## Taken
+
+Operator, 2026-12-07 (verbatim):
+
+> P2 1a 2c 3d 4b 5a,
+
+Account: design P2, B repairs every Fix except a locked brief or design change, a new or widened live action and a recorded model choice (about 70% of A trips removed by B's keyword count, low confidence). 1a: fewer escaped bugs ranks first, time second. 2c: before the rule changes, a paid replay of about 20 past pairs A repaired, B repairing alone from the same reviewed head, scored by the tests A's shipped repair carried (a proof B did not write), under the standing grant of 2026-11-23. 3d: the replay decides the reader: no added reader if B's replay repairs pass as often as A's first repairs passed re-check, else a fresh reader per B pair repair. 4b: skills plus the command code that counts and routes the trip; the recorded-model-choice exception stays with A. 5a: akrogon first as the trial, every repo once it passes; in-flight leaves keep their written lists. Foreclosed: P1, P3 (merged review and repair, round cap), P4 (B writes tests first), P5 (A makes every fix); 2a, 2b alone; 4a, 4c; 5b. The 2026-10-02 seat-role-swap lock is relaxed for this chart by the choice of P2.
+
+### issues/chart/pair-repair/forks/replay.md
+
+## Taken
+
+Operator, 2026-12-07 (verbatim), before the switch to semi-autopilot, so these answers are the operator's:
+
+> 1a 2a, do this on autopilot
+
+Account. Q1 1a: 20 cases; both repos; every handed item since 2026-11-23 read and classified, direct review-to-fix hand-offs included; frame and seeded draw frozen before any result, proportional within A-first-repair outcome strata, reviewing model recorded per case; B starts at the recorded reviewed head in an isolated clone with the files as of the hand-off; configured B harness, one attempt, 30-minute cap; each scorer (A's shipped tests for that Fix) qualified before any paid run, red on the reviewed head for the named reason and green on A's shipped repair, unscorable cases swapped from reserves before B runs, never adapted after; the run vehicle proven on one case first. Q2 2a: both A's pinned first-repair head and B's replay head are scored by the same tests on the same cases; B takes pairs when B passes at least as many as A; the reader is dropped only when B also fails at most 2 of 20, otherwise B takes pairs with a fresh reader; a serious defect B misses that A caught holds the result for the operator whatever the score. D's literal re-check comparison is reported beside it. C's blind audit of passing diffs is a recorded reading for the operator, not a bar. Foreclosed: 1b (10 cases), 2b (parity alone).
+
+### issues/chart/pair-repair/forks/rule-text.md
+
+## Taken
+
+A's pick under semi-autopilot, 2026-12-07 (signposts P2, 1a, 4b decided it; shape `slots/final-shape-1.md` with corrections `slots/final-shape-2.md`, checks `slots/final-shape-1-B.md`, `-C.md`, `-D.md`, `slots/final-shape-2-B.md`, `-C.md`, `-D.md`):
+
+- B repairs every Fix except a locked brief or design change, a new or widened live action and a recorded model choice, when `akrogon config` prints `pair_repair: true` (boolean, `z.boolean().default(false)`, C). One switch sentence in check-issue says so; while the key is false, each old sentence holds: in `## check.repair` the "B routes before any edit" sentence, the correction condition "when the product code ... stays unchanged by B in this leaf", the live-proof clause, the acceptance clause "accepted only by a proof B did not write or change in this leaf" (scoped to key false, D), the merge-exit lines sending a leaf-caused cause to A, and "besides that reproduction test, B changes or adds a test in repair only under the correction rule above"; the review-time echo in `## check.review`. Docs: `docs/guide/09-lifecycle.md:162`, `docs/guide/10-merging.md:85` (B, D), `docs/reference/config.md`, `docs/reference/state-and-phases.md`. implement-issue unchanged (C). The removal leaf deletes the old sentences and the key.
+- Acceptance of a B code repair with the key true: a kept proof that already covers it, adding nothing (D); otherwise B's reproduction from the Fix's realistic source, red on the head before the repair and green after (B), in standing-design's proof order: a recorded red/green run, a step in a kept small test, a new test file last (C); then the leaf receipt and land. Test-Change and frozen-citation gates unchanged.
+- B may correct an existing test on code B changed in this leaf under the existing cited-source, old-red and deliberate-break evidence, never deleting a case, skipping a test or widening an assertion beyond the source (B, C).
+- Mixed lists: B repairs the pair part; the remaining exceptions go to A in one list; an item inseparable from a recorded choice or grant goes to A whole (B, C, D).
+- Unchanged: a correction with no source stays under `Handed to A` (A, C, D); no size escape (B, D); direct leaves keep going through check.fix.
+- Rejected: a size escape (C); the sourceless correction as B's code repair (B).
+- Standing dissent: B holds that a sourceless correction under `Handed to A` is a fourth route to A that P2's three exceptions exclude; A keeps today's route because it is not a pair and the operator's question was pairs.
+
+### issues/chart/pair-repair/forks/trial.md
+
+## Taken
+
+A's pick under semi-autopilot, 2026-12-07 (signposts 4b and 5a decided it; same shape and checks as forks/rule-text.md):
+
+- Q1 marker: B's `check.repair -> merge` and `check.repair -> check.fix` moves on a non-direct leaf with the key true take `--pairs <n>` (explicit 0 allowed) and are refused without it; `--pairs` is refused on any other move and above 0 with the key false; `check.repair -> failed` takes only `--reason` as today (B, C). `pairs` is an optional log field, so old rows parse (C). The scoreboard sums `pairs` over every row of a leaf (B) and adds A trips per merged leaf counted from hand-offs into check.fix, collapsing a `check.fix -> failed -> check.fix` resumption into one trip (C, D). `fix_rounds` unchanged.
+- Q2 akrogon first: the temporary repo key `pair_repair` in `issues/config.yaml`, default false, printed by `akrogon config`, true in akrogon only (B, C). Check-issue already reads `akrogon config` once (line 16), as for `implement: inline`.
+- Q3 trial: pass when at least 5 B pair-repaired akrogon leaves are each 7 days past merge with zero escapes traced to a repaired behavior and its SHA (a repeat finding, a leaf-caused land red, or a post-merge fix of that behavior; conflicts, base reds and bare path touches excluded) and zero leaf-caused land reds among them; baseline 0 of 45 akrogon leaves since 2026-11-23, all six returns conflicts (C, D), an all-leaf baseline, not a pair rate; reviewing model recorded per leaf (B). Checkpoint 14 days after the switch, re-dated +14 days while short (pending, never a pass). A pass turns the key on in every repo; the removal leaf is dated from a second checkpoint on framework's first 30 B pair-repaired leaves read the same way, because zero events in 5 cases still allows a failure rate near 45% (B). Owner: the door files one seed issue at handoff with the dates, the scoreboard command and this bar; the operator decides each promotion.
+- In-flight: lists written before the switch are finished as written; B never withdraws one (A, B, D).
+- Rejected: no marker, joining review prose to rows (A, D: prose is a fragile input and the trial would be read by hand); a dated prose instruction (D: nothing enforces it and other repos read a sentence that does not apply); "the replay is the trial" (A, withdrawn: contradicts 5a).
+- Standing dissent: D prefers no command change beyond what a demonstrated gap needs.
+
+### issues/chart/pair-repair/forks/reader.md
+
+## Taken
+
+Not needed, 2026-12-07: the replay (forks/replay.md `## Charting proofs`) read under the operator's Q2 2a gives no reader (B 19 of 20 >= A 19 of 20, B fails 1 of 20 <= 2). No reader is built; the old acceptance clause holds only while `pair_repair` is false. Recorded by A under semi-autopilot; nothing to pick.
+
+### Standing design
+
+Installed path: `/home/ivan/.akrogon/current/skills/chart-issues/assets/standing-design.md`.
+
+Interpretation for this leaf: the change is skill and guide text only, so no test file is added (no vanity tests, no committed wording test). Proof is a recorded run plus reading. Criterion 6 is a recorded `akrogon run-check` inventory of the retired phrases. Criterion 7 is A's trace in `implementation/report.md` of what the acting seat reads in six cases, which B checks at its normal review (D). Criteria 1-5 are read against the decisions below. Behaviour of B under the new text was measured at charting by the replay (forks/replay.md `## Charting proofs`, run with the drafted rule text in `slots/replay-task-template.md`), so no paid run is made in the leaf (signposts 1a; the standing 2026-11-23 grant is not used).
+
+### Exclusions
+
+- The reader fork's options are not built (forks/reader.md: not needed).
+- The removal leaf that deletes the key and the key-false sentences is not part of this handoff. It is dated from the framework checkpoint (forks/trial.md Q3).
+- Turning the key on in akrogon's `issues/config.yaml` is a step on main the door makes after both leaves land (CHART.md Pending steps), not leaf work.
+
+## Leaf architecture
+
+Owned surfaces: `skills/check-issue/SKILL.md` (`## check.review` routing paragraph, `## check.repair` repair split, merge-exit bullets, finish line), `docs/guide/09-lifecycle.md` (check.repair passage and `Handed to A` list), `docs/guide/10-merging.md` (check.repair outcomes 1-3) (C).
+
+- Key absent: if this leaf releases before `pair-repair-switch`, `akrogon config` prints no `pair_repair` line; the text treats absent as false (B).
+- No test pins the sentences this leaf scopes (B checked `tests/hold-retired.test.ts`, `tests/lessons.test.ts`, `tests/run-units.test.ts`).
+
+- Key read: check-issue already reads `akrogon config` once (Shared context), as for `implement: inline`. The switch sentence names `pair_repair` as printed there. No new read step.
+- State the change relies on: the `--pairs` flag and its refusals are owned by `pair-repair-switch` (its brief criteria 2-3). This leaf only writes the text that passes it. The two leaves are parallel because the key is false in every repo until the door's step after both land. Open for the plan: whether the switch sentence or the finish line carries the `--pairs` definition of `n`. It must appear once.
+- Direct leaves: check.repair and check.fix are the door's work (`src/routing.ts`), so case 7(d) names the door (B).
+- Consumers of the changed text:
+  - B in `check.review` (routing at review).
+  - B in `check.repair` (repair split and finish).
+  - A in `check.fix`: implement-issue is unchanged (rule-text Taken), because A repairs only what `Handed to A` lists.
+  - The direct route in chart-issues: direct leaves keep going through check.fix, so it is unchanged.
+- Exclusions:
+  - implement-issue: no change (rule-text Taken, C).
+  - chart-issues and plan-issue: no change.
+  - `docs/reference/*`: owned by `pair-repair-switch`.
+  - Command code: owned by `pair-repair-switch`.
+- Release: skills reach seats at the next release link (`src/install.ts`). The door sets the key only after the release that carries both leaves.
