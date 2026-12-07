@@ -23,7 +23,7 @@ B repairs code-plus-proof pairs in check.repair, A keeps the three exceptions, a
 ## Pending steps
 
 - Done 2026-12-07: replay pins removed (framework 456, akrogon 62, none left) and `/var/tmp/pr-replay` deleted.
-- Waiting on the release that carries both `pair-repair-switch` and `pair-repair-rule`: record its date here and as a comment on Tamdoma/akrogon#198 (the reading is 14 days later).
+- Done 2026-12-07: release `353acaae` carries both `pair-repair-switch` and `pair-repair-rule`, live 2026-12-07 12:13Z. Recorded on Tamdoma/akrogon#198. The two-week reading is due 2026-12-21.
 
 Route: Lifecycle
 
