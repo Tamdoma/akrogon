@@ -292,10 +292,13 @@ test('an unfinished leaf with a live seat keeps a scratch folder newer than its 
     mkdirSync(resolve(cgRoot, 'leaf'), { recursive: true });
     writeFileSync(resolve(cgRoot, 'leaf/cgroup.procs'), '');
     writeFileSync(f.systemctl.db, JSON.stringify({ units: [{ unit: slice, sub: 'active', cgroup: '/leaf' }] }));
-    const run = await f.core.hc(['run', '--bg', '--json', '--no-parent', '--label', `herdr.tab=${tab}`, '--', 'cat']);
-    expect(run.code, run.stderr).toBe(0);
+    // The older folder is created before the terminal spawn so the real spawn time separates its
+    // ctime from the visit start written after it: millisecond truncation makes same-tick events a
+    // tie, which the guard keeps.
     const older: string = resolve(f.home, 'scratch-older');
     mkdirSync(older);
+    const run = await f.core.hc(['run', '--bg', '--json', '--no-parent', '--label', `herdr.tab=${tab}`, '--', 'cat']);
+    expect(run.code, run.stderr).toBe(0);
     appendFileSync(
       resolve(f.root, 'issues/timings.jsonl'),
       JSON.stringify({
