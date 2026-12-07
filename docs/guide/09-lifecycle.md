@@ -103,7 +103,7 @@ Any active phase can also stop in `failed` when a seat hits a blocker only a per
 
 ### Planning (`plan.synthesis`)
 
-Akrogon starts slot A with [plan-issue](../../skills/plan-issue/SKILL.md). Every mode picks each done-criterion's proof in the same order: a recorded run, then a kept small test that already catches the failure, then a step added to one, and a new small test file last; a fixed bug gets no new test file by default.
+Akrogon starts slot A with [plan-issue](../../skills/plan-issue/SKILL.md). Every mode picks each done-criterion's proof in the same order: a recorded run, then a kept small test that already catches the failure, then a step added to one, and a new small test file last. A recorded run is a run the leaf itself makes of the real product for any done-criterion or fixed bug, shown red first (red before the fix for a bug, red while the behavior is missing or deliberately broken for new behavior) and quoted in the report. A case, step or assertion joins the suite only with a keep reason: the later change that could pass green while a caller or a person gets a wrong result, and the nearest kept test that would still pass. A fixed bug gets no new test, case or step by default: its red-before and green-after run is the record.
 
 Under `implement: inline`, planning is a test step. Slot A reads `brief.md` and `design.md` in the leaf folder and:
 
@@ -117,7 +117,7 @@ Under `implement: subagents`, working from `brief.md`, `design.md`, and the repo
 2. Writes red-first criterion tests in the `csv-export` worktree for any done-criterion not already covered by existing tests or `checks`, runs each through `akrogon run-check` to confirm it fails before product code exists, records the failing output in `plan.md`, and commits those tests on branch `csv-export`.
 3. Moves the leaf to `implement` with `akrogon phase csv-export implement --slot A`.
 
-At the `plan.synthesis` to `implement` transition, Akrogon snapshots every file changed on the branch into `state.yaml`'s `frozen` map. After that point, editing an existing test file, altering a planned test file, or adding a new test file requires a `Test-Change: <path> <source and reason>` commit trailer, so tests cannot be quietly weakened during building. Every move, planning included, also needs that trailer for an added test file, so a new test file always carries a reason.
+At the `plan.synthesis` to `implement` transition, Akrogon snapshots every file changed on the branch into `state.yaml`'s `frozen` map. After that point, editing an existing test file, altering a planned test file, or adding a new test file requires a `Test-Change: <path> <source and reason>` commit trailer, so tests cannot be quietly weakened during building. The trailer reason for an added test file or case is its keep reason. Every move, planning included, also needs that trailer for an added test file, so a new test file always carries a reason.
 
 ### Building (`implement`)
 
@@ -153,7 +153,7 @@ Under `implement: inline`, B's verdict moves the leaf immediately: `fix` sends i
 
 ### Repair (`check.repair`) and exceptions (`check.fix`)
 
-In `check.repair`, **slot B** reads every Fix from the initial review files (B only under `implement: inline`, A and B under `implement: subagents`) or its latest re-check entry and **repairs most Fixes itself** directly in the `csv-export` worktree, making one commit per Fix (with a red-before, green-after reproduction run kept as the record for proven bugs, and no new test file by default), rerunning affected proofs and `akrogon verify`, and recording its commits and evidence in `review-B.md`. If B repaired every Fix and no operator action is open, B moves the leaf straight to `merge` (`akrogon phase csv-export merge --slot B --pairs <n>`, with this visit's pair count or explicit `0` when none).
+In `check.repair`, **slot B** reads every Fix from the initial review files (B only under `implement: inline`, A and B under `implement: subagents`) or its latest re-check entry and **repairs most Fixes itself** directly in the `csv-export` worktree, making one commit per Fix (with a red-before, green-after reproduction run kept as the record for proven bugs, and no new test, case or step by default), rerunning affected proofs and `akrogon verify`, and recording its commits and evidence in `review-B.md`. If B repaired every Fix and no operator action is open, B moves the leaf straight to `merge` (`akrogon phase csv-export merge --slot B --pairs <n>`, with this visit's pair count or explicit `0` when none).
 
 Slot B hands a Fix back to slot A under a `Handed to A` heading in `review-B.md` only for named exceptions:
 
