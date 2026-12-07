@@ -1,6 +1,7 @@
 import {
   closeSync,
   existsSync,
+  fstatSync,
   mkdirSync,
   mkdtempSync,
   openSync,
@@ -48,6 +49,8 @@ import {
   sliceUnit,
   startRunGuard,
   stopRunUnits,
+  unitPopulated,
+  unitProcs,
 } from './scope';
 import { claimRunFolder, recordRunRoot, releaseRunFolder } from './run-folder';
 import { isToolEntryDir, relocateFromToolCgroup } from './tool-cgroup';
@@ -127,12 +130,18 @@ function scratchEnv(folder: string): { TMPDIR: string; BUN_RUNTIME_TRANSPILER_CA
 // launch, so a killed wrapper leaves its output where the check would publish.
 // Reads go through fds opened beside the writer sinks: the holder may be
 // renamed under us while the command runs, which removes the paths but not
-// the captured bytes.
+// the captured bytes. `stdin` defaults to 'ignore'; only the run-check CLI
+// resolves 'inherit' after its fd-0 stat, so every verify leg still discards.
+// The onExited hook of the held path runs the moment the child's exit is
+// observed, before the capture files are read whole, so a short-lived
+// leftover is still inside the read.
 export async function spawnLogged(
   argv: string[],
   cwd: string,
   env: Record<string, string>,
   capture: { out: string; outFd: number; err: string },
+  stdin: 'ignore' | 'inherit' = 'ignore',
+  onExited?: () => Promise<void>,
 ): Promise<Result> {
   const outRead: number = openSync(capture.out, 'r');
   const errRead: number = openSync(capture.err, 'r');
@@ -140,11 +149,12 @@ export async function spawnLogged(
     const child: Bun.Subprocess = Bun.spawn(argv, {
       cwd,
       env,
-      stdin: 'ignore',
+      stdin,
       stdout: capture.outFd,
       stderr: Bun.file(capture.err),
     });
     const code: number = await child.exited;
+    if (onExited !== undefined) await onExited();
     return { code, stdout: readFileSync(outRead, 'utf8'), stderr: readFileSync(errRead, 'utf8') };
   } finally {
     closeSync(outRead);
@@ -309,7 +319,17 @@ export async function runCheck(
   // under a slice its caller must never ask for.
   refuseRunSliceOverride();
   const caller: LeafTarget = await leafTarget(repo, cwd, leafOverride, holder);
-  const result: { code: number; log: string; stderr_final_nl: boolean } = await checkedRun(
+  // fd 0 forwards into the command only as a regular file or FIFO: a
+  // here-document, here-string, shell pipe or `< file` reaches it, while a
+  // terminal, /dev/null, an idle socket or anything else keeps /dev/null.
+  const stat = fstatSync(0);
+  const stdinInput: 'ignore' | 'inherit' = stat.isFile() || stat.isFIFO() ? 'inherit' : 'ignore';
+  const result: {
+    code: number;
+    log: string;
+    stderr_final_nl: boolean;
+    leftover?: { populated: boolean; pids: { pid: number; name: string }[] };
+  } = await checkedRun(
     repo,
     caller,
     await base(repo, cwd),
@@ -318,10 +338,28 @@ export async function runCheck(
     cwd,
     false,
     'run-check',
+    undefined,
+    undefined,
+    undefined,
+    stdinInput,
   );
+  // The held path sampled its payload scope when the command exited: a scope
+  // still populated then had work run-check's own end now stopped. The line
+  // reports the sample, never that run-check killed the listed processes, and
+  // it sits before the check line, which stays last. A cancelled run (stop-run
+  // observed at sample time) never got a sample, and a non-zero exit or a
+  // nested run prints nothing.
+  const leftoverLine: string =
+    result.code === 0 && result.leftover !== undefined && result.leftover.populated
+      ? `run-check scope still held processes when the command exited: ${
+          result.leftover.pids.length === 0
+            ? 'none readable'
+            : result.leftover.pids.map(({ pid, name }) => `${pid} ${name}`).join(', ')
+        }; run-check stopped the scope\n`
+      : '';
   await writeSwallowingEpipe(
     2,
-    `${result.stderr_final_nl ? '' : '\n'}check ${name ?? 'run'}: ${result.code} ${result.log}\n`,
+    `${result.stderr_final_nl ? '' : '\n'}${leftoverLine}check ${name ?? 'run'}: ${result.code} ${result.log}\n`,
   );
   return result.code;
 }
@@ -479,6 +517,7 @@ export async function checkedRun(
   rerunNames?: string,
   legDeadline?: LegDeadline,
   comparePass?: boolean,
+  stdinInput: 'ignore' | 'inherit' = 'ignore',
 ): Promise<{
   code: number;
   log: string;
@@ -486,6 +525,7 @@ export async function checkedRun(
   stderr_final_nl: boolean;
   duration_ms: number;
   deadline?: { ms: number; names: string[]; inflight: string[] };
+  leftover?: { populated: boolean; pids: { pid: number; name: string }[] };
 }> {
   // A direct library call gets the same relocation the CLI entry runs: the
   // writer leaves its t- before any record or capture.
@@ -602,6 +642,12 @@ export async function checkedRun(
             let stoppedScan: { names: string[]; inflight: string[] } | undefined;
             let deadlineLine: string | undefined;
             let stopPromise: Promise<void> | undefined;
+            // The payload scope's leftovers, sampled the moment the command's
+            // exit is observed and before the capture reads: the held path
+            // supplies the read, the nested path never does (it owns no
+            // scope) and a stop-run's cancel mark suppresses the sample so no
+            // line is printed for a stopping the operator already asked for.
+            let leftover: { populated: boolean; pids: { pid: number; name: string }[] } | undefined;
             const spawnHeld = async (held: Extract<Admission, { kind: 'held' }>): Promise<Result> => {
               // With run_root set, a held run's TMPDIR is a claimed RAM folder the run
               // removes once its units are empty, else reclaim-runs; the run root and
@@ -630,6 +676,12 @@ export async function checkedRun(
                     XDG_RUNTIME_DIR: runtimeDir(),
                   },
                   { out: captureOut, outFd: capFd, err: captureErr },
+                  stdinInput,
+                  async (): Promise<void> => {
+                    if (await runCancelled(held.record_path, repo.name)) return;
+                    const populated: boolean = unitPopulated(slice, runUnit);
+                    leftover = { populated, pids: populated ? unitProcs(slice, runUnit) : [] };
+                  },
                 );
                 // The deferred is armed with the leg and raced against the spawn: a stop
                 // that fails while the command still runs rejects checkedRun at once
@@ -687,11 +739,13 @@ export async function checkedRun(
             };
             const result: Result =
               admission.kind === 'nested'
-                ? await spawnLogged(['flock', '-s', lockPath, ...argv], cwd, env, {
-                    out: captureOut,
-                    outFd: capFd,
-                    err: captureErr,
-                  })
+                ? await spawnLogged(
+                    ['flock', '-s', lockPath, ...argv],
+                    cwd,
+                    env,
+                    { out: captureOut, outFd: capFd, err: captureErr },
+                    stdinInput,
+                  )
                 : await spawnHeld(admission);
             const refusedReason: string | undefined = await ownerRefusal(target, repo, true);
             if (refusedReason !== undefined) {
@@ -740,6 +794,7 @@ export async function checkedRun(
               ...(stopped && stoppedScan !== undefined && legDeadline !== undefined
                 ? { deadline: { ms: legDeadline.ms, names: stoppedScan.names, inflight: stoppedScan.inflight } }
                 : {}),
+              ...(leftover === undefined ? {} : { leftover }),
             };
           } finally {
             closeSync(capFd);

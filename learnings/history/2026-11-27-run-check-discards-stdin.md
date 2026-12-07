@@ -13,3 +13,5 @@ The leaf's `implementation/check-review-b-removal-surfaces-1795818251761-3110767
 Pass scripts to run-check as arguments or files. Read back the kept evidence before using a green result to support a verdict.
 
 Report: https://github.com/Tamdoma/akrogon/issues/176
+
+Applied 2026-12-07 by src/run-check.ts:325: run-check forwards regular-file and FIFO stdin; terminals and sockets stay on /dev/null

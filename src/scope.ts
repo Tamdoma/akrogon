@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import { isAbsolute, resolve } from 'node:path';
@@ -184,6 +184,43 @@ export const sliceUnit = (slice: string, unit: string): RunUnit => ({
   unit,
   gone: (): boolean => !unitPopulated(slice, unit),
 });
+
+// The pids in a unit's cgroup and every cgroup below it, each with its command
+// name read from procfs. A pid gone before its read is skipped, and control
+// characters in a name are escaped so the list can ride one printed line. A
+// cgroup vanishing mid-walk reads as empty, matching unitPopulated's race.
+export function unitProcs(slice: string, unit: string): { pid: number; name: string }[] {
+  const found: { pid: number; name: string }[] = [];
+  const visit = (dir: string): void => {
+    let procs: string = '';
+    try {
+      procs = readFileSync(resolve(dir, 'cgroup.procs'), 'utf8');
+    } catch {
+      // The cgroup went away mid-walk: nothing to read in it.
+    }
+    for (const token of procs.split('\n').filter((line) => line !== '')) {
+      try {
+        const raw: string = readFileSync(resolve(procRoot(), token, 'comm'), 'utf8').trimEnd();
+        const name: string = raw.replace(
+          /[\x00-\x1f\x7f]/g,
+          (char) => `\\x${char.charCodeAt(0).toString(16).padStart(2, '0')}`,
+        );
+        found.push({ pid: Number(token), name });
+      } catch {
+        // The pid exited before its read: skipped.
+      }
+    }
+    let members: import('node:fs').Dirent[] = [];
+    try {
+      members = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const member of members) if (member.isDirectory()) visit(resolve(dir, member.name));
+  };
+  visit(resolve(sliceCgroup(slice), unit));
+  return found;
+}
 
 export function procRoot(): string {
   const override: string | undefined = process.env.AKROGON_PROC_ROOT;

@@ -79,7 +79,7 @@ Each registered checkout has `issues/config.yaml`. The [init-akrogon skill](../.
 
 Checks run on every leaf, while merge checks run only when a leaf lands.
 
-Environment variable names in `env` and `pass_env` use capital letters, digits and `_`. A few names akrogon sets itself, such as `TMPDIR`, `AKROGON_BASE`, `AKROGON_CHECK_CALLER` and `AKROGON_EVIDENCE`, are refused. So are `AKROGON_SESSIONS` and `AKROGON_SESSION_MINUTES`, because a paid test's budget is passed in its command, never stored in a repo file, and `AKROGON_CHECK_DEADLINE_MS`, because the leg deadline is an operator's per-run override, never a repo setting. `DISPLAY`, `XAUTHORITY`, `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` reach check commands without being listed in `pass_env`, and listing them stays valid.
+Environment variable names in `env` and `pass_env` use capital letters, digits and `_`. A few names akrogon sets itself, such as `TMPDIR`, `AKROGON_BASE`, `AKROGON_CHECK_CALLER` and `AKROGON_EVIDENCE`, are refused. So are `AKROGON_SESSIONS` and `AKROGON_SESSION_MINUTES`, because a paid test's budget is passed in its command, never stored in a repo file, `AKROGON_CHECK_DEADLINE_MS`, because the leg deadline is an operator's per-run override, never a repo setting, and `DBUS_SESSION_BUS_ADDRESS`, because every checked command gets its session bus cut (`unix:path=/nonexistent`) so a test browser stays inside the run's cgroup instead of escaping onto the desktop session; a login kept in the keyring, such as agy or gh, is unreachable inside a checked command, and the worktree `setup` runs under the same cut. `DISPLAY`, `XAUTHORITY`, `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` reach check commands without being listed in `pass_env`, and listing them stays valid.
 
 ```yaml
 remote: origin
