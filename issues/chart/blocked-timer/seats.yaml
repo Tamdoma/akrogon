@@ -1,0 +1,18 @@
+opened: '2026-12-07T10:35:22Z'
+seats:
+  - seat: A
+    address: t126
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/9a605da1-8d65-4859-92a8-cd3775ce1134.jsonl
+  - seat: B
+    address: t5tw
+    name: ak-slot-b-t126
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/de9bd446-d248-4de7-aea8-9f2a837e02e4.jsonl
+spans:
+  - from: '2026-12-07T10:35:22Z'
