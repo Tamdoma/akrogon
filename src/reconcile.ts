@@ -1490,12 +1490,20 @@ export async function reconcileHost(
           if (!(await seatLive(row.leaf, view as Seen[]))) continue;
           const key: string = `${row.repo.name}/${row.leaf.state.slug}`;
           if (row.startMs === undefined) {
-            keep(path, `no start recorded for unfinished leaf ${key}`, 'removed once nothing unfinished could be a maker');
+            keep(
+              path,
+              `no start recorded for unfinished leaf ${key}`,
+              'removed once nothing unfinished could be a maker',
+            );
             guarded = true;
             break;
           }
-          // A tie keeps the folder: truncation can collapse distinct events into one millisecond.
-          if (row.startMs <= ctimeMs) {
+          // A tie keeps the folder. Both clocks quantize: the ISO row truncates to whole milliseconds
+          // and the kernel floors ctime to its timer tick, each costing up to one millisecond
+          // (measured on this host), so two events in wall-clock order can read inverted by up to
+          // two milliseconds. The possible-maker test asks only whether the start could precede the
+          // creation, so the tolerance joins the tie on the keep side.
+          if (row.startMs <= ctimeMs + 2) {
             keep(
               path,
               `live seat of unfinished leaf ${key} started before the folder ctime`,
@@ -1506,7 +1514,7 @@ export async function reconcileHost(
           }
         }
         if (guarded) continue;
-        if (runs.some((record) => record.sinceMs <= ctimeMs)) {
+        if (runs.some((record) => record.sinceMs <= ctimeMs + 2)) {
           keep(path, 'live run started before the folder ctime', 'removed once no live run could have made it');
           continue;
         }
