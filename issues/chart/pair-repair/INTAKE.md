@@ -24,3 +24,7 @@ Screenshot text (operator's B terminal in framework heavy-out):
 - 2026-12-06 (A): framework heavy-out `review-B.md` (issues/open/lean-tests/test-trim/heavy-out): re-check found F4, F7, F8; F7 routed to A as a code-plus-proof pair; section "User routing override" records the operator's "why not fix it yourself?" and B finishing F7 itself. Leaf in `check.repair`, B busy since 22:39:46Z. A live case of the proposed change.
 - 2026-12-06 (A): the akrogon-speed chart's review-to-fix leaf (merged, commits 68cbce54..96d7175c) already sends a review whose every Fix is handed to A straight to `check.fix`, skipping one B turn. This chart concerns the remaining case: B keeps the pair itself.
 - 2026-12-06 (A): open: no leaf in `failed` on akrogon; `akrogon flaky` lists only 2026-10 tests, none related.
+
+## Source: operator 2026-12-07, after the signposts round was reprinted (verbatim)
+
+> Is there a better review architecture that is still faster and cheaper with real quality. Ask the consultants about this. Im not married to this same system as long as the new one isnt more xomplicated.

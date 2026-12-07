@@ -130,6 +130,15 @@ Challenge check
 
 Research returns: `slots/signposts-research-B.md`, `slots/signposts-research-C.md`, `slots/signposts-research-D.md`. A's counts: `issues/log.jsonl` across akrogon, framework, lens, blepsis, herdr-setup since 2026-09-06 (check.repair to check.fix: akrogon 127, framework 787; check.fix visit median 9 and 7 min). Pair rule date: dd61e865, 2026-11-23. Source check by a web-fetch agent 2026-12-06: arXiv 2611.21176, 2611.02207, 2603.04582, 2604.06996, 2609.28614, 2611.16289, 2608.18091, Anthropic harness-design and Cursor Bugbot Autofix all exist. 2611.21176 compares different configurations (77.1% vs 88.8% is not a controlled A/B). 2603.04582 reports a reduced rate, not removal. 2609.28614's 40.5% holds under detailed feedback only. 2611.16289 does not say the shortcuts pass checks.
 
+## Revised round 2026-12-07
+
+Operator 2026-12-07 widened the question (INTAKE.md `## Source: operator 2026-12-07`). Second research exchange: `slots/architecture-brief.md`, returns `slots/architecture-B.md`, `-C.md`, `-D.md`. A's own count: `issues/log.jsonl`, merged leaves implemented since 2026-11-23, framework 190 (check.fix 20.8% of implement-to-merged wall, review loop 40.5%), akrogon 42.
+
+New question printed first, P (design): P1 keep today, B's hand-back carries a replayable failing input (D O1); P2 B repairs pairs too, recommended (B C1, C C1 part); P3 P2 plus review and repair merged into one step and a 2-round cap (C C1); P4 B writes the tests before A builds (C C2); P5 A makes every fix, B only reviews (D O2).
+Changed recommendations: Q2 2c (B's replay design: past pairs, B repairs alone, A's shipped tests as the proof B did not write); Q3 3d added and recommended (the replay decides: no reader if B's replays pass as often as A's first repairs, else 3b).
+Side findings, not this chart: A's blind review catches 1.8% (framework) and 0% (akrogon) and still runs in 10 repos on `implement: subagents` (C); a cheaper reviewer model loses 6-15 F1 points (B, Qodo) and cheap-model routing predictors reach AUC 0.55 or less (D, Azman).
+Disagreements: C counts empty B repair wakes (57.7%) as waste; D measured the wake wait at a median 5-8 s, so merging review and repair saves little time (A agrees with D). B wants no reader on B's repairs; C and D want an independent look; B's own sample shows re-checks catch defects that repairs introduced (14 of 79 fw Fixes).
+
 ## Taken
 
 ## Needs
