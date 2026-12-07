@@ -147,6 +147,8 @@ Operator, 2026-12-07 (verbatim):
 
 Account: design P2, B repairs every Fix except a locked brief or design change, a new or widened live action and a recorded model choice (about 70% of A trips removed by B's keyword count, low confidence). 1a: fewer escaped bugs ranks first, time second. 2c: before the rule changes, a paid replay of about 20 past pairs A repaired, B repairing alone from the same reviewed head, scored by the tests A's shipped repair carried (a proof B did not write), under the standing grant of 2026-11-23. 3d: the replay decides the reader: no added reader if B's replay repairs pass as often as A's first repairs passed re-check, else a fresh reader per B pair repair. 4b: skills plus the command code that counts and routes the trip; the recorded-model-choice exception stays with A. 5a: akrogon first as the trial, every repo once it passes; in-flight leaves keep their written lists. Foreclosed: P1, P3 (merged review and repair, round cap), P4 (B writes tests first), P5 (A makes every fix); 2a, 2b alone; 4a, 4c; 5b. The 2026-10-02 seat-role-swap lock is relaxed for this chart by the choice of P2.
 
+Correction, operator 2026-12-07 after handoff: 5a is replaced by "We'll run it everywhere immediately" with the log kept for a two-week reading (verbatim and account in forks/trial.md).
+
 ## Needs
 
 - none needing an answer. Paid replay runs (2c) are covered by the standing grant of 2026-11-23. Keys and accounts: none new.

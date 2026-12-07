@@ -2,14 +2,14 @@
 
 ## Destination
 
-B repairs code-plus-proof pairs in check.repair, A keeps the three exceptions, a blind replay of past pairs decides whether a fresh reader checks B's pair repairs, akrogon goes first, and in-flight lists finish as written.
+B repairs code-plus-proof pairs in check.repair, A keeps the three exceptions, a blind replay of past pairs decides whether a fresh reader checks B's pair repairs, the rule runs in every repo at once with a `--pairs` log read after two weeks (operator correction 2026-12-07), and in-flight lists finish as written.
 
 ## Forks taken
 
 - [Signposts](forks/signposts.md): taken 2026-12-07: session priorities, proof bar, B's independence, reach, rollout
 - [Replay](forks/replay.md): operator 1a 2a: 20 cases, same tests score A's first repair and B; reader dropped only at B >= A and at most 2 of 20 B failures
 - [Rule text](forks/rule-text.md): A's pick: every Fix but three when `pair_repair: true`; acceptance by kept proof or B's red/green reproduction in proof order
-- [Counting and trial](forks/trial.md): A's pick: `--pairs` marker, temporary repo key, 5-leaf zero-escape akrogon trial, framework checkpoint before removal
+- [Counting and trial](forks/trial.md): A's pick, corrected by the operator 2026-12-07: `--pairs` marker and scoreboard kept, no key, no trial, everywhere at once, two-week reading in Tamdoma/akrogon#198
 - [Reader form](forks/reader.md): not needed: the replay gives no reader (B 19/20, A 19/20, B fails 1 <= 2)
 
 ## Open forks
@@ -23,7 +23,7 @@ B repairs code-plus-proof pairs in check.repair, A keeps the three exceptions, a
 ## Pending steps
 
 - Done 2026-12-07: replay pins removed (framework 456, akrogon 62, none left) and `/var/tmp/pr-replay` deleted.
-- Waiting on the merges of `pair-repair-switch` and `pair-repair-rule` and a release carrying both: set `pair_repair: true` in akrogon's `issues/config.yaml` on main, verify `akrogon config` prints it, record the switch date here and on Tamdoma/akrogon#198 (the trial checkpoint is 14 days later).
+- Waiting on the release that carries both `pair-repair-switch` and `pair-repair-rule`: record its date here and as a comment on Tamdoma/akrogon#198 (the reading is 14 days later).
 
 Route: Lifecycle
 
@@ -43,6 +43,7 @@ Route: Lifecycle
 - seed filed: Tamdoma/akrogon#198, trial checkpoint (dates, scoreboard command, bar)
 - closed: none
 
+- correction: operator 2026-12-07 after handoff, "We'll run it everywhere immediately" and keep the log for two weeks; both planning seats stopped 4 min in and the contracts rewritten (no key; `pair-repair-rule` blocked-by `pair-repair-switch`); #198 rewritten as the two-week reading
 
 ## Left open
 

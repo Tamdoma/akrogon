@@ -12,6 +12,8 @@ Operator, 2026-12-07 (verbatim):
 
 Account: design P2, B repairs every Fix except a locked brief or design change, a new or widened live action and a recorded model choice (about 70% of A trips removed by B's keyword count, low confidence). 1a: fewer escaped bugs ranks first, time second. 2c: before the rule changes, a paid replay of about 20 past pairs A repaired, B repairing alone from the same reviewed head, scored by the tests A's shipped repair carried (a proof B did not write), under the standing grant of 2026-11-23. 3d: the replay decides the reader: no added reader if B's replay repairs pass as often as A's first repairs passed re-check, else a fresh reader per B pair repair. 4b: skills plus the command code that counts and routes the trip; the recorded-model-choice exception stays with A. 5a: akrogon first as the trial, every repo once it passes; in-flight leaves keep their written lists. Foreclosed: P1, P3 (merged review and repair, round cap), P4 (B writes tests first), P5 (A makes every fix); 2a, 2b alone; 4a, 4c; 5b. The 2026-10-02 seat-role-swap lock is relaxed for this chart by the choice of P2.
 
+Correction, operator 2026-12-07 after handoff: 5a is replaced by "We'll run it everywhere immediately" with the log kept for a two-week reading (verbatim and account in forks/trial.md).
+
 ### issues/chart/pair-repair/forks/replay.md
 
 ## Taken
@@ -49,6 +51,14 @@ A's pick under semi-autopilot, 2026-12-07 (signposts 4b and 5a decided it; same 
 - Rejected: no marker, joining review prose to rows (A, D: prose is a fragile input and the trial would be read by hand); a dated prose instruction (D: nothing enforces it and other repos read a sentence that does not apply); "the replay is the trial" (A, withdrawn: contradicts 5a).
 - Standing dissent: D prefers no command change beyond what a demonstrated gap needs.
 
+Correction, operator 2026-12-07 after handoff (verbatim):
+
+> We'll run it everywhere immediately.
+
+> But we'll still run it everywhere immediately, but we'll still keep the log so we know what happens after two weeks.
+
+Account: Q2 and the trial part of Q3 are replaced. No `pair_repair` key, no akrogon-first trial, no promotion step and no removal leaf. The rule applies in every repo at the release that carries it, and the old pair sentences are deleted, not scoped. Q1 stands: the `--pairs` marker and the two scoreboard lines are kept as the log, now required on B's `check.repair -> merge` and `check.repair -> check.fix` moves of every non-direct leaf. Tamdoma/akrogon#198 becomes the two-week reading across every repo, read with the same bar and reported to the operator, with no automatic consequence. The rule leaf now consumes the switch leaf's `--pairs` flag, so it is `blocked-by` the switch leaf.
+
 ### issues/chart/pair-repair/forks/reader.md
 
 ## Taken
@@ -64,18 +74,15 @@ Interpretation for this leaf: the change is skill and guide text only, so no tes
 ### Exclusions
 
 - The reader fork's options are not built (forks/reader.md: not needed).
-- The removal leaf that deletes the key and the key-false sentences is not part of this handoff. It is dated from the framework checkpoint (forks/trial.md Q3).
-- Turning the key on in akrogon's `issues/config.yaml` is a step on main the door makes after both leaves land (CHART.md Pending steps), not leaf work.
+- No `pair_repair` key, no akrogon-first trial and no removal leaf (operator correction 2026-12-07 in forks/trial.md). Where the rule-text and trial decisions above say "key true", "key false" or "the removal leaf", read the correction: the rule holds unconditionally.
 
 ## Leaf architecture
 
 Owned surfaces: `skills/check-issue/SKILL.md` (`## check.review` routing paragraph, `## check.repair` repair split, merge-exit bullets, finish line), `docs/guide/09-lifecycle.md` (check.repair passage and `Handed to A` list), `docs/guide/10-merging.md` (check.repair outcomes 1-3) (C).
 
-- Key absent: if this leaf releases before `pair-repair-switch`, `akrogon config` prints no `pair_repair` line; the text treats absent as false (B).
 - No test pins the sentences this leaf scopes (B checked `tests/hold-retired.test.ts`, `tests/lessons.test.ts`, `tests/run-units.test.ts`).
 
-- Key read: check-issue already reads `akrogon config` once (Shared context), as for `implement: inline`. The switch sentence names `pair_repair` as printed there. No new read step.
-- State the change relies on: the `--pairs` flag and its refusals are owned by `pair-repair-switch` (its brief criteria 2-3). This leaf only writes the text that passes it. The two leaves are parallel because the key is false in every repo until the door's step after both land. Open for the plan: whether the switch sentence or the finish line carries the `--pairs` definition of `n`. It must appear once.
+- State the change relies on: the `--pairs` flag and its refusals, built by `pair-repair-switch` (its brief criteria 1-2); this leaf is blocked-by it, so the flag exists at this leaf's `AKROGON_BASE`. Open for the plan: whether the repair split or the finish line carries the definition of `n`. It must appear once.
 - Direct leaves: check.repair and check.fix are the door's work (`src/routing.ts`), so case 7(d) names the door (B).
 - Consumers of the changed text:
   - B in `check.review` (routing at review).
@@ -87,4 +94,4 @@ Owned surfaces: `skills/check-issue/SKILL.md` (`## check.review` routing paragra
   - chart-issues and plan-issue: no change.
   - `docs/reference/*`: owned by `pair-repair-switch`.
   - Command code: owned by `pair-repair-switch`.
-- Release: skills reach seats at the next release link (`src/install.ts`). The door sets the key only after the release that carries both leaves.
+- Release: skills reach every repo's seats at the next release link (`src/install.ts`), which is when the rule turns on everywhere.

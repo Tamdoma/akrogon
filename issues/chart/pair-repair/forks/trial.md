@@ -26,3 +26,11 @@ A's pick under semi-autopilot, 2026-12-07 (signposts 4b and 5a decided it; same 
 - In-flight: lists written before the switch are finished as written; B never withdraws one (A, B, D).
 - Rejected: no marker, joining review prose to rows (A, D: prose is a fragile input and the trial would be read by hand); a dated prose instruction (D: nothing enforces it and other repos read a sentence that does not apply); "the replay is the trial" (A, withdrawn: contradicts 5a).
 - Standing dissent: D prefers no command change beyond what a demonstrated gap needs.
+
+Correction, operator 2026-12-07 after handoff (verbatim):
+
+> We'll run it everywhere immediately.
+
+> But we'll still run it everywhere immediately, but we'll still keep the log so we know what happens after two weeks.
+
+Account: Q2 and the trial part of Q3 are replaced. No `pair_repair` key, no akrogon-first trial, no promotion step and no removal leaf. The rule applies in every repo at the release that carries it, and the old pair sentences are deleted, not scoped. Q1 stands: the `--pairs` marker and the two scoreboard lines are kept as the log, now required on B's `check.repair -> merge` and `check.repair -> check.fix` moves of every non-direct leaf. Tamdoma/akrogon#198 becomes the two-week reading across every repo, read with the same bar and reported to the operator, with no automatic consequence. The rule leaf now consumes the switch leaf's `--pairs` flag, so it is `blocked-by` the switch leaf.
