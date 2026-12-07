@@ -2089,7 +2089,8 @@ async function reconcileRepos(repos: Repo[], invocation: Invocation, isAutomatic
       report(invocation, repo.name, repo.root, error);
     }
   }
-  await reconcileHost(registeredRepos(readGlobal(), invocation).repos, acting, null, hostOnce, repoTerminals);
+  const hostRegistered: ReturnType<typeof registeredRepos> = registeredRepos(readGlobal(), invocation);
+  await reconcileHost(hostRegistered.repos, acting, null, hostOnce, repoTerminals, hostRegistered.unknown);
 }
 
 export async function nextCommand(input: string | undefined, pressureDir: string = '/proc/pressure'): Promise<void> {

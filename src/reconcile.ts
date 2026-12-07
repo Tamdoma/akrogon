@@ -46,6 +46,7 @@ import {
 } from './state';
 import { cgroupRoot, leafSlice, ownSlices, procRoot, sessionBusEnv } from './scope';
 import { liveRuns, liveStartTime } from './admission';
+import { readTimings } from './timing';
 import { CommandError, command, run, spawnCaptured, type Result } from './shell';
 import {
   closeTab,
@@ -1308,6 +1309,7 @@ export async function reconcileHost(
   live: Seen[] | null,
   panesOnce: () => Promise<Seen[] | null>,
   panesForRepo: (repo: Repo) => Promise<Seen[] | null>,
+  unknown: boolean,
 ): Promise<void> {
   const kept: KeptEntry[] = [];
   const keep = (unit: string, reason: string, clears: string): void => {
@@ -1335,10 +1337,19 @@ export async function reconcileHost(
   let scanned: Map<number, string[]> | undefined;
   const targets = (): Map<number, string[]> => scanned ?? (scanned = procTargets());
   const loaded: Set<string> | null = await loadedLeafSlices();
+  // One leaf inventory per repo per pass, shared by the slice step and the scratch sweep.
+  const inventories: Map<string, Inventory> = new Map();
+  const inventoryOf = (repo: Repo): Inventory => {
+    const cached: Inventory | undefined = inventories.get(repo.name);
+    if (cached !== undefined) return cached;
+    const read: Inventory = repoInventory(repo, ['open', 'closed']);
+    inventories.set(repo.name, read);
+    return read;
+  };
   if (loaded !== null) {
     const leafOf: Map<string, { repo: Repo; leaf: Leaf }> = new Map();
     for (const repo of repos)
-      for (const leaf of repoInventory(repo, ['open', 'closed']).leaves)
+      for (const leaf of inventoryOf(repo).leaves)
         leafOf.set(leafSlice(repo, leaf.state.slug, homePath()), { repo, leaf });
     const own: Set<string> = ownSlices();
     const runs: Set<string> = new Set(liveRuns().map((record) => record.slice));
@@ -1404,6 +1415,111 @@ export async function reconcileHost(
     if (lstatSync(path, { throwIfNoEntry: false }) !== undefined)
       keep(path, 'delete failed: path still present', 'resolve the deletion failure and retry cleanup');
   };
+
+  // Scratch sweep (H1 to H3): directories named scratch-* directly under the state home are removed
+  // once nothing works on them — a possible maker judged against the folder's ctime, since copy tools
+  // backdate mtimes but can never set a ctime back. With no scratch candidate the sweep reads nothing
+  // of its own: panes, inventories, timings and live runs stay untouched.
+  const sweepHome: string = homePath();
+  const scratchCandidates: string[] = existsSync(sweepHome)
+    ? readdirSync(sweepHome, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && entry.name.startsWith('scratch-'))
+        .map((entry) => resolve(sweepHome, entry.name))
+        .sort()
+    : [];
+  if (scratchCandidates.length > 0) {
+    // A live seat is a live tab of the leaf or a loaded slice holding a process (H2).
+    const seatLive = async (leaf: Leaf, view: Seen[]): Promise<boolean> => {
+      if (tabLive(view, leaf.state.tab)) return true;
+      const slice: string = leafSlice({ name: leaf.state.repo }, leaf.state.slug, homePath());
+      return loaded !== null && loaded.has(slice) && (await sliceHasProcess(slice));
+    };
+    type GuardRow = { repo: Repo; leaf: Leaf; startMs: number | undefined };
+    const rows: GuardRow[] = [];
+    let directLeaf: { repo: Repo; leaf: Leaf } | undefined;
+    for (const repo of repos)
+      for (const leaf of inventoryOf(repo).leaves) {
+        if (finished(leaf)) continue;
+        if (leaf.state.direct === true) {
+          directLeaf ??= { repo, leaf };
+          continue;
+        }
+        const start: string | undefined = readTimings(repo.root)
+          .filter((event) => event.kind === 'visit_start' && event.slug === leaf.state.slug)
+          .map((event) => event.ts)
+          .sort()[0];
+        rows.push({ repo, leaf, startMs: start === undefined ? undefined : Date.parse(start) });
+      }
+    // Guard inputs are per-pass constants: a run record read once, the pane and unit inventories
+    // as fetched, and each repo's leaf inventory completeness (H2's fail-safe cases).
+    const runs: { sinceMs: number }[] = liveRuns().map((record) => ({ sinceMs: Date.parse(record.since) }));
+    const inventoryUnsafe: boolean = repos.some((repo) => {
+      const inv: Inventory = inventoryOf(repo);
+      return inv.unreadable.length + inv.unknown.length + inv.foreign.length > 0;
+    });
+    for (const path of scratchCandidates) {
+      try {
+        const stat: Stats | undefined = lstatSync(path, { throwIfNoEntry: false });
+        if (stat === undefined || stat.isSymbolicLink()) continue;
+        const ctimeMs: number = stat.ctimeMs;
+        const view: Seen[] | null = await livePanes();
+        const unsafe: string | null =
+          view === null
+            ? 'scratch cleanup unsafe: pane inventory unavailable'
+            : loaded === null
+              ? 'scratch cleanup unsafe: unit inventory unavailable'
+              : unknown
+                ? 'scratch cleanup unsafe: registered repo unreadable'
+                : inventoryUnsafe
+                  ? 'scratch cleanup unsafe: leaf inventory incomplete'
+                  : null;
+        if (unsafe !== null) {
+          keep(path, unsafe, 'restore the missing inventory and retry cleanup');
+          continue;
+        }
+        if (directLeaf !== undefined) {
+          keep(
+            path,
+            `unfinished direct leaf ${directLeaf.repo.name}/${directLeaf.leaf.state.slug}`,
+            'removed once the direct leaf finishes',
+          );
+          continue;
+        }
+        let guarded: boolean = false;
+        for (const row of rows) {
+          if (!(await seatLive(row.leaf, view as Seen[]))) continue;
+          const key: string = `${row.repo.name}/${row.leaf.state.slug}`;
+          if (row.startMs === undefined) {
+            keep(path, `no start recorded for unfinished leaf ${key}`, 'removed once nothing unfinished could be a maker');
+            guarded = true;
+            break;
+          }
+          // A tie keeps the folder: truncation can collapse distinct events into one millisecond.
+          if (row.startMs <= ctimeMs) {
+            keep(
+              path,
+              `live seat of unfinished leaf ${key} started before the folder ctime`,
+              'removed once no unfinished leaf could have made it',
+            );
+            guarded = true;
+            break;
+          }
+        }
+        if (guarded) continue;
+        if (runs.some((record) => record.sinceMs <= ctimeMs)) {
+          keep(path, 'live run started before the folder ctime', 'removed once no live run could have made it');
+          continue;
+        }
+        await dropPath(path, true);
+      } catch (error) {
+        keep(
+          path,
+          `cannot inspect: ${error instanceof Error ? error.message : String(error)}`,
+          'resolve the filesystem error and retry cleanup',
+        );
+      }
+    }
+  }
 
   const retired: string = retiredLeafTempRoot();
   if (lstatSync(retired, { throwIfNoEntry: false }) !== undefined) await dropPath(retired, true);
