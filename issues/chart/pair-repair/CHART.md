@@ -2,7 +2,7 @@
 
 ## Destination
 
-pending map (operator note 2026-12-06, INTAKE.md): whether slot B repairs a code-plus-proof pair itself and retests, instead of the check.fix trip to A.
+B repairs code-plus-proof pairs in check.repair, A keeps the three exceptions, a blind replay of past pairs decides whether a fresh reader checks B's pair repairs, akrogon goes first, and in-flight lists finish as written.
 
 ## Forks taken
 
@@ -10,7 +10,10 @@ pending map (operator note 2026-12-06, INTAKE.md): whether slot B repairs a code
 
 ## Open forks
 
-- pending map
+- [Replay](forks/replay.md): replay setup and size; how its result decides B's pairs and the reader
+- [Rule text](forks/rule-text.md): what B repairs, what accepts it, mixed lists
+- [Counting and trial](forks/trial.md): log marker, akrogon-first switch, trial pass and owner
+- [Reader form](forks/reader.md): only if the replay calls for a reader
 
 ## Fog
 
@@ -18,7 +21,7 @@ pending map (operator note 2026-12-06, INTAKE.md): whether slot B repairs a code
 
 ## Pending steps
 
-- Remove the replay pins at chart end: `git for-each-ref refs/replay/pair-repair --format='delete %(refname)' | git update-ref --stdin` in framework and akrogon (pinned 2026-12-07, framework 450, akrogon 60).
+- Remove the replay pins at chart end: `git for-each-ref refs/replay/pair-repair --format='delete %(refname)' | git update-ref --stdin` in framework and akrogon (pinned 2026-12-07, framework 456, akrogon 62, including direct review-to-fix hand-offs).
 
 ## Mode record
 
