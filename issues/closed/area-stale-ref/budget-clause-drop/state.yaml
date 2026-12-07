@@ -1,0 +1,49 @@
+slug: budget-clause-drop
+phase: merged
+created: 2026-12-07
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#169"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak161179a39ec2c4e3a1034143f0c2d2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5v8
+  B:
+    session: infra
+    address: t5vg
+prompted:
+  B:
+    turn: 1
+    address: t5vg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-07T12:53:14.657Z
+broadcast:
+  kind: issue
+  name: area-stale-ref
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/area-stale-ref
+  pushed: 3e8c96fb0c21a0aab1e1f1788902705ef7c9079e
+  sources:
+    - "Tamdoma/akrogon#169"
+frozen: {}
+frozen_cited: []

@@ -16,6 +16,12 @@
 - Rewrite :53 (A,B,C,D). D: a criterion that cannot be met from verify or land runs goes back to the door, never dropped silently.
 - shapes.md:431 allows a repo-wide `checks` command as proof when the chart names the property. `akrogon verify` reuses a green receipt per tree (src/verify.ts:1350-1354), so a criterion asking for repeated whole runs cannot be met from a seat after the guard (C R5). Same hold: lean-proof-rules owns both files (B R8, its design.md:131, :135).
 
+## Charting proofs
+
+- docs-links test. Command: `bun test --timeout=120000 ./tests/docs-links.test.ts`. Identity: operator user, no secrets. Version: akrogon main 8cb99f5f, bun 1.4.5. Date: 2026-12-07. Result: 17 pass, 0 fail. Cleanup: none. Limits: green on main before the change only.
+- Target lines re-read on main 8cb99f5f (2026-12-07) after lean-proof-rules landed: the clause "a whole run the brief names stays" is at skills/plan-issue/SKILL.md:55, the audit sentence at skills/chart-issues/assets/shapes.md:431, the summary at skills/AREA.md:31. Text unchanged in substance.
+- Receipt reuse. Read `greenRun` and `verify` in src/verify.ts on main 8cb99f5f (2026-12-07), with the kept `reuse receipt <run> tree=<tree>` assertions in tests/verify.test.ts: a prior completed all-green run on the same tree and command set is returned without a pass, whichever leaf made it. Limits: a read, not a run.
+
 ## Taken
 
 A's pick (semi-autopilot, 2026-12-06), signposts 3a and 6a, B and C:

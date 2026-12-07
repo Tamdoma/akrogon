@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: tests/docs-links.test.ts in the repo's checks (criterion 3)
+    command: bun test --timeout=120000 ./tests/docs-links.test.ts
+    identity: operator user ivan, no secrets
+    target: akrogon main checkout
+    version: akrogon main 8cb99f5f, bun 1.4.5
+    date: '2026-12-07'
+    result: 17 pass, 0 fail, 88 expect() calls
+    cleanup: none
+    limits: proves the docs-links test is green on main before the change; criterion 3 needs it green on the leaf head through the leaf's akrogon verify
+    record: issues/chart/seat-suite-fence/forks/plan-whole-run.md
+  - operation: akrogon verify receipt reuse (the brief's "may reuse a matching green receipt")
+    command: read greenRun and verify in src/verify.ts; kept tests in tests/verify.test.ts assert the `reuse receipt <run> tree=<tree>` line
+    identity: operator user ivan
+    target: akrogon main checkout
+    version: akrogon main 8cb99f5f
+    date: '2026-12-07'
+    result: verify returns a prior receipt without a pass when greenRun finds a completed run on the same tree with the same command set and every command exit 0; the receipt need not belong to the same leaf
+    cleanup: none, read only
+    limits: a code read and kept-test citation, not a run; the leaf changes no code, so it only needs the behavior to exist as described
+    record: issues/chart/seat-suite-fence/forks/plan-whole-run.md

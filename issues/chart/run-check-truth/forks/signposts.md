@@ -1,201 +1,179 @@
-Verbatim copy; original in issues/chart/lean-proofs/forks/signposts.md.
+Verbatim copy. Original: issues/chart/test-keep-reason/forks/signposts.md.
 
-# Signposts: lean-proofs
+# Signposts: test-keep-reason
 
-Original for the door session opened 2026-12-06T17:27:50Z by t57w (semi-autopilot). Other charts of this session get a verbatim copy.
+Original for the door session opened 2026-12-07T16:53:25Z by t57w (full autopilot). Other charts of this session get a verbatim copy.
 
 ## Question
 
-This round sets the rules I follow for the whole session: which of the 21 pulled issues to close, how to group the rest, and the limits on fixes. You answer it once. After that I make every chart decision myself under these answers. The consultants found that none of the 21 issues is already fixed in the code, so "no longer relevant" has to mean something else (questions 1 and 2). It covers about 7 charts. Still in force from earlier: your words "fastest, cheapest, no quality loss, or a little quality loss when the gain is large", and #166's decision (the watcher unsticks stuck seats itself). The needs sheet below has 0 rows under the recommended answers.
+This round sets the rules for this session's 2 charts: run-check-truth (a ready code fix for 2 false results in `akrogon run-check`, #176 and #171) and test-keep-reason (#197: akrogon's tests keep growing). Under full autopilot I answer it myself and record each pick as mine. Last session's answers are the proposed picks: the close rule (1a) is used up, since #196 and #175 are closed and #198 waits until 2026-12-21. Its "your decisions hold" (2a), "code only with harm" (3a), "akrogon only" (5a) and "no paid sessions" (7a) carry into questions 2, 3, 4 and 6 below. Its test line (4a) and chart order (6a) no longer fit and are replaced by questions 1 and 5. Still in force: your words "fastest, cheapest, no quality loss, or a little quality loss when the gain is large", your 2026-12-06 "o1" (no chart to cut akrogon's existing tests), and your 2026-12-07 direction quoted in #197: "We're removing all the test bloat, and keeping them at minimum to keep the quality as high as possible". The needs sheet has 0 rows under the recommended answers.
 
-### 1 · When do I close an issue as no longer worth fixing?
+### 1 · When a change is proven, does its proof stay in the test suite forever?
 
-Some issues describe a real gap that has caused no harm in weeks, and the only fix would add a new check. Example: #179 (a merge attempt written twice) happened once, on 2026-10-11, and never again in 206 rows. Closing means `akrogon close` on GitHub with the reason written as the comment. You can reopen any of them.
+Today a planner proves each goal of a change with a test that then runs on every later change. Example: the land-check-deadline change added 18 test cases and 847 lines to 9 existing files. The 2026-12-04 rule only stopped new test files, so growth moved inside existing files: about 106 cases added and 4 deleted since 2026-12-05, with 17 more since (B). A "recorded run" is a command the change runs once, through `akrogon run-check`, with its output quoted in the report.
 
-Research: better-than-training · code at akrogon 96d7175c and issues/merge-attempts.jsonl, read 2026-12-06 · 0 of 21 issues are fixed in code; #172, #175 and #179 show no harm for weeks · this is why "fixed" cannot be the only close reason. Practitioner (search summaries only): Drew DeVault argues closing by age loses real bugs, Jeff Geerling defends pruning so the list stays readable · every close here needs a reason other than age.
+Research: better-than-training · #197 intake and git on main 496da8fe..63576bc9, read 2026-12-07 · 29 of 58 planned goals became steps in existing files, 6 used a recorded run; suite-guard, whose design named recorded runs, added 0 cases (C) · this is why the question is about any added case, not files. Practitioner: Schmalbach (about 6,000 tests to 63, kept only "things that would really hurt") and Steinberger's test-audit ("Can the existing suite catch this defect?") keep a test only for a reason; Clipboard's Rocky Warren kept 87 of 174 after owners found coverage a first cut missed, so the reason is judged per case, not by a count.
 
-- **1a (recommended)** Close when an issue is decided earlier, owned by another tool, or has had no harm for 30+ days and its only fix adds a new check. About 6 to 9 of the 21 close. Fewer leaves and less merge-line time. Cost: the lesson line behind a closed issue stays in learnings/LESSONS.md, so a later /learn-issues run can file it again.
-- **1b** Close only what the code shows fixed, what an operator decision already rules out, or what an existing rule already covers. About 3 close. Everything else becomes a leaf.
-- **1c** Close nothing. All 21 become charts.
-
-```
-affects 21 decisions in 7 charts
-1a  21 issues -> close ~6-9 -> chart ~12-15
-1b  21 issues -> close ~3   -> chart ~18
-1c  21 issues -> close 0    -> chart 21
-```
-
-How to choose: 1a matches "see if some are no longer relevant" and "removing over adding". Pick 1b if you want every real gap fixed, even ones that never hurt.
-
-Pitfalls avoided: 1a: a list full of issues nobody will fix. 1b: closing a gap that still exists only because it is old. 1c: deciding nothing for you.
-
-Steers: the close or chart call for every issue in all 7 charts.
-
-### 2 · If an issue asks again for something an earlier chart already decided, do I reopen it?
-
-Five issues ask again for things decided before. You decided two of those yourself: on 2026-10-13 you ruled out blocking `pkill` with wrapper scripts, which covers #180 and #184. The other three were my own earlier autopilot picks: #173, #174 and #181. #174 has new evidence: the doc text chosen in October was deleted a day later.
-
-Research: better-than-training · issues/chart/permit-bypass/forks/cross-leaf-kill.md, consumer-lesson-fixes/forks/worker-stash.md, run-scratch/forks/design.md, run-check-fidelity/forks/check-contract.md, read 2026-12-06 · two decisions are yours and three are A's; only #174 has evidence newer than its decision · reopening only on new evidence keeps already-argued questions closed.
-
-- **2a (recommended)** Your own decisions hold. My earlier picks reopen only when the evidence is newer than the pick. #180 and #184 close as decided. #173 and #181 stay decided. #174 reopens.
-- **2b** Every earlier decision holds. All five close as decided, #174 included.
-- **2c** Every issue reopens its question. All five are argued again.
+- **1a (recommended)** Every goal and every fixed bug is proven by a recorded run by default. A test case, step or assertion joins the suite, in a new or existing file, only with a stated reason it must keep running and only when no kept test already catches it. A new case that fully replaces an old one deletes it. Covers planning (about 92% of the growth) and fixes (about 8%). Cost: an old goal with no kept test can break later without anything going red.
+- **1b** Fixes only: a fixed bug's red-then-green run is the record. Planned goals keep today's rule. Stops about 8% of the growth.
+- **1c** Today's rule, plus a new case that replaces an old one deletes it. Stops little for new behavior.
 
 ```
-affects 5 decisions in 3 charts
-        #180 #184 | #173 #181 | #174
-2a      close      stay        reopen
-2b      close      stay        close
-2c      reopen     reopen      reopen
+affects 4 decisions in 2 charts
+1a  goal or bug -> run once, quote output in report
+    kept case   -> only with a reason, nothing else catches it
+1b  bug  -> run once, quote output
+    goal -> kept case (as today)
+1c  goal or bug -> kept case (as today)
+    replaced old case -> deleted
 ```
 
-How to choose: 2a is the safe one. Pick 2c only if you have lost trust in the earlier picks.
+How to choose: 1a follows your 2026-12-07 words. Pick 1b if you trust planned tests and only fixes look wasteful.
 
-Pitfalls avoided: 2a: keeping a fix whose doc text was deleted. 2b: ignoring evidence that arrived after a pick. 2c: paying the consultants to argue the same thing again.
+Pitfalls avoided: 1a: the suite growing with every change and nothing ever removing it. 1b: rewriting planning rules that only cause part of the growth. 1c: dropping a real check while trimming.
 
-Steers: #180, #184 (seat-shell chart), #173, #174 (run-check chart), #181 (seat-shell chart).
+Steers: the keep rule and which seat skills change (test-keep-reason), the fix-time rule (test-keep-reason), which tests the run-check-truth leaf may keep (run-check-truth).
 
-### 3 · When a rule in the skill text was not followed, do I add code that enforces it, or only reword the text?
+### 2 · Who decides whether a kept test's reason is good enough?
 
-Some issues say "only the skill text forbids this, nothing stops it". Example: #191, a seat set its own slice to the land's and ran the full test suite beside a merge, at load 157. The fix there removes an unchecked setting in one function (`src/scope.ts`). Others, like `pkill` from a seat (#180), have no akrogon code point to put a guard in.
+A reason can be judged by the model that plans (and then the reviewer reading it), or by a counter in `akrogon phase` that refuses a change adding too many cases. akrogon already refuses any test-file change without a `Test-Change:` line naming why (src/phase.ts `requireTestChangeCitations`). The review skill today calls extra cases minor notes ("Nits"), which never force a repair.
 
-Research: better-than-training · src/scope.ts runSlice, src/run-check.ts merge_checks refusal and stdin handling, read 2026-12-06 · #191, #193 and #176 each fix at one existing code point, and #176 gave 2 of 2 false greens · code is cheap only where a code point already exists. Practitioner (search summaries only): 2026 posts on agent guardrails agree "prompts steer, hooks enforce".
+Research: better-than-training · src/phase.ts and the installed check-issue `## check.review` and standing-design.md, read 2026-12-07 · the trailer gate exists; standing-design forbids a count standing in for a model's choice unless your words supply the number, and under autopilot my pick cannot supply it. Operator: framework regrowth 2b (2026-12-04), "akrogon's planner keeps the keep-or-not decision". Practitioner: myco PR #2196's line-ratio gate names its own gaming risk; xqa's team blocks only objective faults.
 
-- **3a (recommended)** Code only when there was real harm, the text rule already existed or cannot reach the case, and the fix changes code akrogon already has, preferring a removal. Otherwise text or a lesson. #191, #193 and #176 get code. #180 and #181 do not.
-- **3b** No new code guards this session. Text and lessons only.
-- **3c** Code wherever possible, including harness hooks and separate system users for seats.
-
-```
-affects 9 decisions in 4 charts
-3a  harm? + code point? -> change code (#191 #193 #176)
-                   no   -> text/lesson (#180 #181 #183)
-3b  every case          -> text/lesson
-3c  every case          -> code, hooks, OS users
-```
-
-How to choose: 3a wins on harm per hour. 3c costs paid runs per harness and changes to your machine.
-
-Pitfalls avoided: 3a: guards that nothing calls, and a repeat of the load-157 incident. 3b: the same false green coming back. 3c: building machinery to stop rare mistakes.
-
-Steers: #191, #193 (seat-suite chart), #176 (run-check chart), #180, #181, #184 (seat-shell chart), #183, #177 (small-fixes chart), #169, #172 (checks chart).
-
-### 4 · How far does the framework's new test rule (#194) reach in akrogon?
-
-The rule: a run that builds a site, boots a server or drives a browser happens once, through `akrogon run-check`, with its log in the leaf report, and is not kept as a test. The suite keeps only small, fast tests of the crucial parts. Your 2026-12-04 decision said "small focused end-to-end tests always beat unit tests". The 12-06 rule narrows that. The old wording sits in 11 files, not the 4 the issue names.
-
-Research: operator · framework issues/chart/lean-tests/forks/scoped-verify.md Taken Q4 and akrogon issues/chart/solo-leaf-implement/forks/test-stacking.md, read 2026-12-06 · the framework rule names build, boot and browser and keeps in-process mock servers that answer in under a second · a small CLI test is not what the rule cuts. Better-than-training: grep of akrogon at 96d7175c · 312 test files, none builds, boots or drives a browser.
-
-- **4a (recommended)** Use the framework's own definition. Only build, boot or browser runs become one-time proofs. Small CLI and HTTP tests stay. All 11 files are reworded, and your 12-04 decision gets a dated correction line naming the 12-06 words. akrogon's own tests are not cut.
-- **4b** Make every end-to-end test one-time, small CLI ones included, in every repo. akrogon's own tests/e2e files get rewritten or removed.
-- **4c** Keep the 12-04 rule as the default and let each repo opt in to the framework rule.
+- **2a (recommended)** The planner decides and writes the reason in the plan and the `Test-Change:` line. The reviewer reads it, and a case with no real reason is a required fix, not a minor note. No new counter. Text change only.
+- **2b** A per-change count or line limit in `akrogon phase`. Needs your number, so this chart would wait for you.
+- **2c** Both.
 
 ```
-affects 4 decisions in 1 chart
-4a  build/boot/browser -> one run, log in report
-    small CLI/HTTP     -> stays a kept test
-4b  any end-to-end     -> one run, log in report
-4c  default: kept e2e  ; repo opt-in -> one run
+affects 3 decisions in 1 chart
+2a  planner writes reason -> reviewer reads -> weak = Fix
+2b  phase move counts new cases -> over limit = refused
+2c  2a, then 2b's counter on top
 ```
 
-How to choose: 4a follows the framework's words exactly. 4b removes more but cuts tests the framework rule keeps.
+How to choose: 2a is the cheap one and needs nothing from you. Pick 2b only if reasons turn into boilerplate later.
 
-Pitfalls avoided: 4a: losing cheap CLI tests that catch real bugs. 4b: slow browser and build tests still being written in client repos. 4c: two rules that disagree.
+Pitfalls avoided: 2a: a counter that cannot tell a needed race test from padding. 2b: a reason that becomes a copy-pasted sentence. 2c: neither alone being enough.
 
-Steers: #194's wording, the 12-04 correction line, akrogon's own tests/e2e files (lean-proofs chart), and how #192 and #183 word their skill edits.
+Steers: the gate (test-keep-reason), whether src/phase.ts changes (test-keep-reason), the reviewer's Nit-or-Fix line (test-keep-reason).
 
-### 5 · Do fixes stay in akrogon, or may I also hand off work to the framework repo or change your machine?
+### 3 · Does the rule reach every repo, and how is a reason worded?
 
-Some issues are really problems in other places. #170 is a bug in hc. #168 is herdr-app and Hyprland freezing your window. #173's open part is a framework capture script. Part of #193 is framework's test-stage runner. Separate system users for seats (#184) would change your machine.
+The rule lives in the shared seat skills, so it reaches all 12 registered repos at the next release. A fixed list of "keep" kinds (login, money, data loss, races, migrations) fits the framework, but most akrogon code is gates and records, so a loose list would keep nearly everything.
 
-Research: better-than-training · framework issues/chart/lean-tests/forks/seat-full-verify.md (S1 to S3 already hold a framework step for #193), `systemctl --user list-units` (10 hc-shutdown units today under hc 0.1.23), read 2026-12-06 · the framework half of #193 already has a framework owner · akrogon-only loses nothing there.
+Research: better-than-training · ~/.akrogon/config.yaml (12 repos) and src/install.ts `planSkillLinks`, read 2026-12-07 · one skill text serves every repo. Operator: framework cut-rule 1a (2026-12-05), "a test stays only with a named keep reason ... A small detail ... is not a keep reason even when silent". D: a global list exports framework policy to unrelated repos.
 
-- **5a (recommended)** akrogon only. The akrogon part of each issue is charted. Another repo's part is filed as a seed to that repo, and machine changes are written down for you. No leaf goes outside akrogon.
-- **5b** Framework leaves allowed too. Charts with a framework part wait on the framework's merge line, which has 4 runs queued now.
-- **5c** Machine changes allowed. Each one becomes a needs row you must approve before that chart can hand off.
-
-```
-affects 6 decisions in 4 charts
-5a  akrogon part -> leaf ; other part -> seed/record
-5b  akrogon part -> leaf ; framework part -> leaf (waits)
-5c  akrogon part -> leaf ; machine part -> needs row (waits on you)
-```
-
-How to choose: 5a keeps every chart moving without you. Pick 5c only if you want separate seat users.
-
-Pitfalls avoided: 5a: charts stuck waiting on another door or on you. 5b: a framework fix with no framework owner. 5c: an approved machine change that never gets made.
-
-Steers: #168, #170 (outside chart), #173, #174 (run-check chart), #184 (seat-shell chart), #193 (seat-suite chart).
-
-### 6 · How do I group the issues into charts, and in what order?
-
-After #194, the order decides which leaves take akrogon's free slots first (2 of 4 are free now). #191 and #193 also block door t126's land-light-runs chart, which cannot let light runs pass beside a land until #193 is fixed. Six issues fix the same file, `src/run-check.ts`. Two leaves editing one file in parallel clash at merge.
-
-Research: better-than-training · issues/chart/land-light-runs/INTAKE.md (#193 blocks its fence), issues/log.jsonl (16 akrogon leaves since 12-04, median 0.72 h each), read 2026-12-06 · grouping by file avoids merge clashes, and fixing #193 early unblocks another door · harm and unblocking first.
-
-- **6a (recommended)** About 7 charts, one per area, with leaves split so no two open leaves edit the same file. Order: #194, then the seat full-suite fence (#191, #193, #192), then #166, then run-check false results (#176, #174, #173, #171), then the rest. I chart #191 and #193 here and tell t126.
-- **6b** Two charts: #194, then everything else in one. Fewer exchanges, but one huge chart.
-- **6c** Cheapest first: the closes, then the small fixes, then the big ones.
+- **3a (recommended)** One shared rule for every repo. The reason answers one question: what later change could pass green while a user gets a wrong result, and which kept test would miss it? Example kinds (login and access, money, data loss, outside contracts, crash and recovery, races, migrations) are listed as examples, and a repo's own docs may add its own. No setting.
+- **3b** One shared fixed list of kinds, nothing else counts.
+- **3c** akrogon only, through a new repo setting. Two rules live side by side.
 
 ```
-affects every decision in 7 charts
-6a  #194 -> fence #191/#193 -> #166 -> run-check -> rest
-6b  #194 -> one big chart
-6c  #194 -> closes -> small fixes -> big fixes
+affects 3 decisions in 1 chart
+3a  all 12 repos -> "what wrong result passes green
+                     without it?" + example kinds
+3b  all 12 repos -> fixed kinds list only
+3c  akrogon -> new rule ; other repos -> old rule
 ```
 
-How to choose: 6a fixes the worst harm first. Pick 6c if you want the list to shrink fastest.
+How to choose: 3a fits small and large repos. Pick 3b if you want the framework's list everywhere.
 
-Pitfalls avoided: 6a: two leaves clashing in one file, and t126's chart staying blocked. 6b: a chart too big to review. 6c: the load-157 problem waiting behind small fixes.
+Pitfalls avoided: 3a: a label anyone can attach. 3b: a repo's own critical checks falling outside a foreign list. 3c: a setting nobody turns on.
 
-Steers: chart order and grouping for all 7 charts, and who owns #191 and #193.
+Steers: where the text lives and the reason wording (test-keep-reason), whether a config key is added (test-keep-reason).
 
-### 7 · Do I pay for real model sessions to prove any of this?
+### 4 · Does this cut any tests akrogon already has?
 
-Proving skill text with real seats costs paid sessions. Example: the 12-04 brake test ran 3 paid sessions of up to 30 minutes. #166 could be proven with a real stuck Claude seat, or with a stuck shell in a real hc terminal and no paid model.
+On 2026-12-06 you said no to cutting akrogon's existing suite ("o1"). #197 also notes slow cases (5 over 10 s on the latest merge, slowest 23 s) and a 120-second per-test timeout. Some slow cases are the only check that seats get their messages.
 
-Research: better-than-training · tests/e2e/brake.e2e.ts header and issues/chart/consumer-lesson-fixes/forks/signposts.md 3a, read 2026-12-06 · a previous session ran with no paid launches, and #194's own rule says a text change gets one recorded run, not a new paid test.
+Research: operator · lean-proofs CHART.md Off route ("o1", 2026-12-06) · still about 2 minutes per test leg on the last six merges (B, C). Better-than-training: issues/verify-runs.jsonl, read 2026-12-07 · the one 392 s leg came from a change that edited many test files, each rerun 5 more times.
 
-- **7a (recommended)** No paid model sessions this session unless a done-criterion cannot be shown any other way. Then the leaf uses the standing 2026-11-23 paid grant and names why.
-- **7b** One bounded paid proof each for #194 (rerun the brake test) and #166 (a real stuck Claude seat).
+- **4a (recommended)** No. Existing tests stay, your "o1" holds. The new rule covers added tests only. The slow cases and the timeout are written down for you, with no leaf.
+- **4b** Same, plus a new kept case that runs for seconds says why it must be slow.
+- **4c** Reopen "o1": cut slow cases and lower the timeout. Only you can reopen it, so this chart would wait for you.
+
+```
+affects 3 decisions in 1 chart
+4a  old tests: untouched   new tests: new rule
+    slow cases, timeout: written down only
+4b  4a + slow new case: states why
+4c  old tests: cut slow ones, timeout lowered (waits on you)
+```
+
+How to choose: 4a keeps your earlier answer. 4c is yours alone to pick.
+
+Pitfalls avoided: 4a: losing the only check of seat delivery. 4b: slow new cases creeping in. 4c: a 2-minute suite that keeps growing anyway.
+
+Steers: test-keep-reason scope, whether issues/config.yaml and old test files enter it (test-keep-reason), the Off route record (test-keep-reason).
+
+### 5 · Which chart goes first, and does the run-check fix wait for the new rule?
+
+run-check-truth's leaf is fully decided, and its goals are already written as runs through the leaf's own `run-check`. Both charts might edit docs/reference/checks.md (C), and no two open leaves may edit one file.
+
+Research: better-than-training · run-check-truth slots/final-shape.md items 3 and 10, `akrogon status` (no open leaves), read 2026-12-07 · the fix needs nothing from #197; #176 gave 2 of 2 false greens.
+
+- **5a (recommended)** run-check-truth's leaf is written now, its design naming the recorded runs as the proof and keeping a test only with a reason. Then `akrogon next`. Then test-keep-reason is charted and handed off, keeping checks.md out or waiting if the first leaf is still open. Then `akrogon next`.
+- **5b** test-keep-reason first and landed, then run-check-truth under the new rule. The false-green fix waits about a day.
+- **5c** 5a's order, but run-check-truth's tests follow today's rule.
 
 ```
 affects 3 decisions in 2 charts
-7a  text change -> recorded run + reviewer read ($0)
-    #166        -> stuck shell in real hc ($0)
-7b  #194 -> brake rerun (3 paid sessions)
-    #166 -> real stuck Claude seat (paid)
+5a  run-check-truth leaf -> next -> test-keep-reason -> next
+5b  test-keep-reason -> lands -> run-check-truth -> next
+5c  5a order, run-check-truth keeps cases as today
 ```
 
-How to choose: 7a is cheaper and follows #194's own rule. Pick 7b if you doubt seats follow reworded text.
+How to choose: 5a fixes the false greens first. 5b only if every new test must follow the new rule.
 
-Pitfalls avoided: 7a: paying to prove text a reviewer can read. 7b: trusting text that real seats ignore.
+Pitfalls avoided: 5a: the false-green fix waiting on a rule change. 5b: two leaves editing one file. 5c: hundreds of new test lines right before the rule lands.
 
-Steers: proofs for #194 (lean-proofs chart) and #166 (watch-unstick chart), and any per-harness proof.
+Steers: run-check-truth's pending step and tests (run-check-truth), session order (both charts), test-keep-reason's file list (test-keep-reason).
 
-Reply `1a 2a 3a 4a 5a 6a 7a`, or a numbered free-text answer.
+### 6 · Do I pay for real model sessions to prove the new rule, and how do we see if it works?
+
+The rule is text in the skills. A reviewer can read it. The 2026-12-04 brake test costs 3 paid sessions of up to 30 minutes and only checks for new files, which this growth goes around. #194's effect was never measured.
+
+Research: better-than-training · tests/e2e/brake.e2e.ts header, issues/log.jsonl (30 leaves merged since 2026-12-05), read 2026-12-07 · a free count from git after 10 leaves shows whether seats follow the text.
+
+- **6a (recommended)** No paid sessions. The reviewer reads the text. #197 closes when its leaf merges. A dated step reads cases and lines added per leaf from git after the next 10 leaves, for you.
+- **6b** Rerun the brake test under the new text: 3 paid sessions, standing 2026-11-23 grant.
+- **6c** No paid sessions and no later count.
+
+```
+affects 3 decisions in 2 charts
+6a  $0: reviewer reads -> merge -> 10 leaves -> git count
+6b  3 paid sessions -> brake test -> merge
+6c  $0: reviewer reads -> merge
+```
+
+How to choose: 6a is free and checks real leaves. Pick 6b if you doubt seats follow text at all.
+
+Pitfalls avoided: 6a: paying to prove text a reviewer can read. 6b: a third test rule with no evidence it works. 6c: never learning whether it worked.
+
+Steers: test-keep-reason's goals and pending step (test-keep-reason), run-check-truth's proofs (run-check-truth), #197's close (test-keep-reason).
+
+Reply `1a 2a 3a 4a 5a 6a`, or a numbered free-text answer.
 
 Challenge check
-A practitioner could say 1a closes real gaps (#172, #175, #179) only because they are quiet, and the re-filing loop C found means a closed issue may come back from /learn-issues. B leaned 1a (2b in its numbering), C offered a two-tier cut, D wanted "fixed" to need a real control or a passing old case. On 3a, C proposed thin PATH shims for `pkill` and `git stash` in seat tool-entry; your 2026-10-13 decision ruled out deny-pkill wrappers, so 3a leaves them out. On 6a, C and B agree #191 and #193 go second; D agrees. On 4a, all three agree the framework definition (build, boot, browser) is the line.
+A practitioner could say 1a lets an old goal break silently, and that seats ignored the last two text rules, so 6b's paid check is the honest proof (B). B also notes your 2026-12-07 words ("cutting and trimming the fat") could be read as reopening "o1"; under 2a only you can reopen it, so 4a holds and 4c stays open for you. C wanted a base list of kinds with repo overrides; D warned a global list exports framework policy; 3a takes D's question with C's kinds as examples. C found the checks.md overlap; 5a handles it. All three: no operator-only needs.
 
 ## Findings
 
-Research returns: slots/signposts-research-B.md, slots/signposts-research-C.md, slots/signposts-research-D.md (2026-12-06). All three: no seed fixed in code at 96d7175c. B and C: #194's old wording is in 11 files. B: five seeds reargue an earlier Taken (two operator, three A). C: #191 to #193 block t126's land-light-runs. D: separate decision-point fixes (#194, #192) from boundary fixes (#191, #193).
+Research returns: slots/signposts-research-B.md, -C.md, -D.md (2026-12-07, main 63576bc9). All three: no previous answer reopens an operator decision; 4a and 6a no longer fit; no needs. B: 17 cases added since the seed's window, 0 new files; test leg about 2 minutes on the last six merges; one 392 s outlier. C: `requireTestChangeCitations` already gates every changed test file; check-issue rates extra cases as Nits; suite-guard (recorded runs named in its design) added 0 cases; checks.md overlap. D: keep the leaf's real-boundary probes for run-check-truth; reason as a question, not a label; framework kinds are not portable.
 
 ## Taken
 
-Operator 2026-12-06 (door t57w, verbatim): "1a | 2a | 3a | 4a | 5a | 6a | 7a"
+A's picks under full autopilot, 2026-12-07: 1a 2a 3a 4a 5a 6a. Not operator words.
 
 Traps each taken route was shown to avoid:
-- 1a: a list full of issues nobody will fix. Every close carries a reason other than age (decided earlier, owned by another tool, or no harm for 30+ days with a check-only fix). Accepted cost: a closed issue's lesson line stays and /learn-issues may file it again.
-- 2a: keeping a fix whose doc text was deleted (#174 reopens); operator decisions hold (#180, #184 close as decided); A's earlier picks (#173, #181) stay unless evidence is newer.
-- 3a: guards nothing calls, and a repeat of the load-157 incident. Code only with real harm, an existing or unreachable text rule, and an existing code point, preferring a removal.
-- 4a: losing cheap CLI tests that catch real bugs. Build, boot and browser runs become one-time run-check proofs with the log in the report; small CLI and HTTP tests stay; all 11 carriers reworded; the 2026-12-04 test-stacking decision gets a dated correction line.
-- 5a: charts stuck waiting on another door or on the operator. No leaf outside akrogon; another repo's part is filed as a seed to it; machine changes are recorded for the operator.
-- 6a: two leaves clashing in one file, and t126's land-light-runs staying blocked. About 7 charts by area, no two open leaves editing one file; order #194, seat full-suite fence (#191, #193, #192), #166, run-check false results (#176, #174, #173, #171), the rest; #191 and #193 charted here with one message to t126.
-- 7a: paying to prove text a reviewer can read. No paid model sessions unless a done-criterion cannot be shown otherwise, then the standing 2026-11-23 grant with the reason.
+- 1a: the suite growing with every change. Recorded run by default for goals and fixed bugs; a kept case needs a reason and no existing catcher; a full replacement deletes the old case. Accepted cost: an old goal with no kept test can break later without going red.
+- 2a: a counter that cannot judge worth. Planner decides and records the reason; reviewer reads it; a reasonless case is a Fix. No new code.
+- 3a: a label anyone can attach. Shared rule in every repo; the reason answers "what later change could pass green while a user gets a wrong result, and which kept test would miss it"; kinds are examples; repo docs may add kinds.
+- 4a: losing the only check of seat delivery. Existing tests untouched ("o1" holds); slow cases and timeout recorded only.
+- 5a: the false-green fix waiting on a rule change. run-check-truth first, then test-keep-reason, `akrogon next` after each; no two open leaves edit one file.
+- 6a: paying to prove text a reviewer can read. $0; #197 closes on merge; a dated git count after the next 10 leaves.
 
-What the session prioritizes and gives up: it closes quiet, check-only and already-decided issues and fixes real harm first, in akrogon only, with no paid proofs. It gives up permanent guards for rare same-user shell mistakes and any fix inside hc, herdr-app or framework.
+What the session prioritizes and gives up: it fixes run-check's false results first, then stops new tests piling up in every repo with a reviewer-judged reason and no counter, for $0. It gives up cutting akrogon's existing tests and a paid proof that seats follow the new text.
 
 ## Needs
 
-none (0 rows under the recommended answers; 5c or 7b would add rows)
+none (0 rows; 2b, 4c or 6b would add rows)

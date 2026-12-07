@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: bun test preload argv and early exit (the guard's token source and refusal point)
+    command: scratch folder with bunfig.toml [test] preload printing /proc/self/cmdline and, for --test-worker, /proc/<ppid>/cmdline; runs of bun test --parallel=2 whole, one-file, two-file, wrapped in sh -c, and with a preload that exits 1
+    identity: operator user ivan, no secrets
+    target: bun test in a scratch folder
+    version: bun 1.4.5
+    date: '2026-12-06'
+    result: one-file run is single-process with the real args in self cmdline; multi-file and whole runs use --test-worker children without selectors and the parent cmdline holds the real args, wrapped too; the refusing preload exits 1 in 45 ms with 0 test bodies
+    cleanup: scratch folder removed
+    limits: does not prove akrogon's own 113-file --parallel=4 --no-isolate timing, that run-check passes the caller value (run-fence's criterion), or the package.json service route
+    record: issues/chart/seat-suite-fence/forks/suite-guard.md
+  - operation: bun test name filter and --rerun-each (criteria 3 and 4's selection)
+    command: in a disposable one-file project, bun test -t 'standalone marker'; bun test --rerun-each=5 ./tests/a.test.ts -t 'standalone marker'
+    identity: operator user ivan, no secrets
+    target: bun test in a scratch folder
+    version: bun 1.4.5
+    date: '2026-12-07'
+    result: the marker ran once, exit 0; then five times, exit 0
+    cleanup: scratch folder removed
+    limits: Bun's own behavior; not the guard and not the caller export
+    record: issues/chart/seat-suite-fence/forks/suite-guard.md
+  - operation: one-file e2e load with no test body (criterion 2's e2e case)
+    command: TMPDIR=<scratch> bun test ./tests/e2e/notices.e2e.ts -t '__no_match_probe__'
+    identity: operator user ivan, no secrets
+    target: akrogon main checkout
+    version: akrogon main 3e8c96fb, bun 1.4.5
+    date: '2026-12-07'
+    result: Bun printed that the regex matched 0 tests and searched 1 file, skipping 1 test; exit 1 (Bun no-match exit); no session started
+    cleanup: scratch TMPDIR removed
+    limits: no guard yet; shows the output criterion 2 reads, not the guard's admission
+    record: issues/chart/seat-suite-fence/forks/suite-guard.md
+  - operation: /usr/bin/bun path (criterion 1's absolute-binary spelling)
+    command: ls -l /usr/bin/bun; command -v bun
+    identity: operator user ivan
+    target: host
+    version: bun 1.4.5
+    date: '2026-12-07'
+    result: /usr/bin/bun is a root-owned executable; command -v bun gives /usr/sbin/bun, a link into /usr/bin
+    cleanup: none, read only
+    limits: proves the path exists on this host only
+    record: issues/chart/seat-suite-fence/forks/suite-guard.md

@@ -21,6 +21,11 @@
 - Argv refusal: keep (A,B,C,D). It protects every repo with `merge_checks`, so no retirement seed on framework rollout (D R4).
 - No same-user fix stops a forged value. The export stops wrapped spellings in repos whose entry reads it (B Q3, D).
 
+## Charting proofs
+
+- Existing merge_checks argv refusal. Command: `bun test --timeout=120000 ./tests/run-check.test.ts -t 'refuses a merge_checks entry'`. Identity: operator user, no secrets. Version: akrogon main 8cb99f5f, bun 1.4.5. Date: 2026-12-07. Result: 1 pass, 0 fail, 22 expect() calls. Cleanup: the test's own fixture. Limits: proves the refusal on main before the change, not on the leaf head.
+- Code points re-read on main 8cb99f5f (2026-12-07): `copied`, `constructedEnv`, `checkedRun`, `runCheck`, `bunTestRefusal` src/run-check.ts; the reserved `constructed` set in the repo schema `superRefine` src/config.ts. Unchanged in substance.
+
 ## Taken
 
 A's pick (semi-autopilot, 2026-12-06), signposts 3a and 5a:

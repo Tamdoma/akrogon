@@ -34,7 +34,7 @@ none
 - done 2026-12-06: 4a dated correction lines on issues/chart/solo-leaf-implement/forks/test-stacking.md and issues/chart/agent-test-rules/forks/test-worth.md
 - done 2026-12-06: framework seed Tamdoma/tamdoma-framework#1032 for capture-website.ts ignoring AKROGON_EVIDENCE (5a); t4vv told
 - done 2026-12-06: operator record for #168, #170, #184 under Off route
-- #175 closes on or after 2026-12-07 with the forks/consolidation.md P1 reason (names the 2026-10-07 visibility.md decision and the flag path outside it)
+- done 2026-12-07: #175 closed with the forks/consolidation.md P1 reason (flag path now src/akrogon.ts:237-242)
 
 ## Mode record
 

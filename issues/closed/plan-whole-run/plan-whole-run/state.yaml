@@ -1,0 +1,49 @@
+slug: plan-whole-run
+phase: merged
+created: 2026-12-07
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#192"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak687274e196b55a5cce204b1ed4038e
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5w3
+  B:
+    session: infra
+    address: t5w8
+prompted:
+  B:
+    turn: 1
+    address: t5w8
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-07T13:38:18.360Z
+broadcast:
+  kind: issue
+  name: plan-whole-run
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/plan-whole-run
+  pushed: ac9619631ac3f4fdcf944b7aa8bdeb334384fc9f
+  sources:
+    - "Tamdoma/akrogon#192"
+frozen: {}
+frozen_cited: []

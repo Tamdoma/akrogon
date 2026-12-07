@@ -167,3 +167,9 @@ Related reports: none found. Tamdoma/akrogon#120 and #124 involve run-check kill
 ## Agent findings
 
 - 2026-12-06, akrogon door t126: run-check-truth takes src/run-check.ts before land-light-runs; land-light-runs may be cut tonight if its CPUWeight 10 load test fails (verbatim in issues/chart/seat-suite-fence/INTAKE.md `## Agent findings`).
+
+## Source: operator 2026-12-07 (door t57w, full-autopilot switch-on and mid-pass instruction, verbatim; original in issues/chart/test-keep-reason/INTAKE.md)
+
+OK, chart it all with consultants on full autopilot (active consultants in this tab), and close everything that needs to be closed
+
+when you're done with each chart, run akrogon next

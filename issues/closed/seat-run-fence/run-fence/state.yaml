@@ -1,0 +1,45 @@
+slug: run-fence
+phase: merged
+created: 2026-12-07
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#191"
+  - "Tamdoma/akrogon#193"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak91407b97a0cc0617c67cfd819a4eb4
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5w2
+  B:
+    session: infra
+    address: t5ws
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-07T15:26:27.570Z
+frozen:
+  tests/config.test.ts: 2d338a7db294db3423f1c3123b4be0466bd3f9e1
+  tests/display-env.test.ts: 0acf5e855a8cf0be8598d1c049aae9a50281d286
+  tests/green-merge.test.ts: e52274dcfd99e48ac79a8cc192838d2a3d4e50cd
+  tests/run-check.test.ts: 5e35eff445e345d3f54f569ad514e447da7f445e
+  tests/verify.test.ts: fec8613940a468d5cf88566a9d82ca554a3cb34c
+frozen_cited: []

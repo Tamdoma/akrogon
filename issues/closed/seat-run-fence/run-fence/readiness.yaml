@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: systemd-run --user --slice=akrogon-land.slice (the launch flag a land's pass unit and check runs take)
+    command: systemd-run --user --quiet --wait --collect --slice=akrogon-land.slice -p TimeoutStopSec=5 sh -c 'cat /proc/self/cgroup'
+    identity: operator user ivan, systemd user manager, no secrets
+    target: installed akrogon-land.slice (linked to release 353acaae at proof time, relinked to 8cb99f5f and 3e8c96fb later on 2026-12-07 with the same systemd folder content)
+    version: systemd 262 (262.2-1-arch), akrogon main 8cb99f5f
+    date: '2026-12-07'
+    result: exit 0; the unit's cgroup was /user.slice/user-1000.slice/user@1000.service/akrogon.slice/akrogon-land.slice/run-p608966-i147211197.service
+    cleanup: transient unit collected by --collect; nothing left
+    limits: proves the slice exists and places a transient unit under it; does not prove akrogon passes the flag from a land marker (criteria 2-5, the leaf's own proofs)
+    record: issues/chart/seat-suite-fence/forks/land-slice.md
+  - operation: real state home path (criterion 1's real-home comparison)
+    command: readlink -f ~/.akrogon; ls -ld ~/.akrogon; read canonicalPath in src/config.ts
+    identity: operator user ivan
+    target: /home/ivan/.akrogon
+    version: akrogon main 8cb99f5f
+    date: '2026-12-07'
+    result: ~/.akrogon is a real directory (not a symlink) resolving to /home/ivan/.akrogon; canonicalPath resolves the deepest existing ancestor, so a missing path still compares
+    cleanup: none, read only
+    limits: does not prove the refusal (criterion 1, the leaf's own proof); a symlinked private home is covered by canonicalPath on both sides, not by this read
+    record: issues/chart/seat-suite-fence/forks/land-slice.md
+  - operation: existing merge_checks argv refusal in akrogon run-check (criterion 9)
+    command: bun test --timeout=120000 ./tests/run-check.test.ts -t 'refuses a merge_checks entry'
+    identity: operator user ivan, no secrets
+    target: akrogon main checkout
+    version: akrogon main 8cb99f5f, bun 1.4.5
+    date: '2026-12-07'
+    result: 1 pass, 0 fail, 22 expect() calls
+    cleanup: test temp folders removed by the test's own fixture
+    limits: proves the refusal on main before the change; criterion 9 needs the same test green on the leaf head
+    record: issues/chart/seat-suite-fence/forks/check-caller.md
+  - operation: tests/docs-links.test.ts in the repo's checks (criterion 10's links)
+    command: bun test --timeout=120000 ./tests/docs-links.test.ts
+    identity: operator user ivan, no secrets
+    target: akrogon main checkout
+    version: akrogon main 8cb99f5f, bun 1.4.5
+    date: '2026-12-07'
+    result: 17 pass, 0 fail, 88 expect() calls
+    cleanup: none
+    limits: green on main before the change; the leaf head needs it green through its own akrogon verify
+    record: issues/chart/seat-suite-fence/forks/plan-whole-run.md
+  - operation: systemd-run --user -p UnsetEnvironment=<name> (the unset form the land and pass services take, criterion 2)
+    command: systemd-run --user --quiet --wait --pipe --collect --setenv=AKROGON_RUN_SLICE=probe.slice -p UnsetEnvironment=AKROGON_RUN_SLICE sh -c 'test -z "${AKROGON_RUN_SLICE+x}" && echo absent'; control without the -p prints the value
+    identity: operator user ivan, systemd user manager, no secrets; the manager's environment is not changed
+    target: systemd user manager
+    version: systemd 262 (262.2-1-arch), akrogon main 8cb99f5f
+    date: '2026-12-07'
+    result: printed absent, exit 0; the control printed present=probe.slice, exit 0 (D ran the first form independently, slots/leaf-recheck-D.md F2)
+    cleanup: transient units collected by --collect; nothing left
+    limits: proves the unit property UnsetEnvironment removes a name set for the unit; does not prove the launchers emit it (criterion 2, the leaf's own proof)
+    record: issues/chart/seat-suite-fence/forks/land-slice.md

@@ -55,6 +55,17 @@ none
 - switch-on: issues/chart/lean-proofs/INTAKE.md "Source: operator 2026-12-06 (door t57w, switch-on, verbatim)"
 - route: lifecycle
 - wait: 2026-12-07 recheck: land-leg-deadline landed 2026-12-06T21:31Z and the clause is still on main (b4f21359, now after "removed admission records"), but open leaf pair-repair/pair-repair-switch (phase implement, created 2026-12-07) plans tests/AREA.md edits (its plan.md `## Doc surface`); 6a holds this leaf until it lands — next: on re-entry re-grep main and recheck issues/open for tests/AREA.md owners, then draft budget-clause-drop
+- wait: cleared 2026-12-07: pair-repair-switch landed, no open leaf; clause still on main 8cb99f5f
+- handed off: area-stale-ref/budget-clause-drop (2026-12-07), sources Tamdoma/akrogon#169
+- main step: comment on Tamdoma/akrogon#169 naming the declined scan half, https://github.com/Tamdoma/akrogon/issues/169#issuecomment-7481897398 (forks/sources.md)
+- consultant: leaf review 2026-12-07 collected from B, C, D (slots/leaf-review-B.md to -D.md); applied: release 353acaae (B,C,D), proof passes only on a completed no-match grep (D), numstat and word-diff check of the untouched bullet text (B), sources Taken copied whole (B,D), criterion names no test file (D), lessons named by history path (B)
+- usage: USAGE.md, chart area-stale-ref - operator wait 9.7 min, operator turns 3; A=24227, B=17794, D=1985, C=unmeasured output (before handoff, outcome partial)
 - signposts: operator, original in issues/chart/lean-proofs/forks/signposts.md
 - consultant: B t5p5 (claude claude-fable-5-2 high), C t5p6 (agy neon xhigh), D t5p7 (pi openai/gpt-6.2-astra high), restarted 2026-12-06T20:30Z on chart entry; map and rebuttal exchanges collected from all three
 - wait: open leaf land-check-deadline/land-leg-deadline (phase implement) edits the same tests/AREA.md bullet; 6a holds this chart's leaf until it lands — next: on re-entry, re-grep main's tests/AREA.md for the clause; present → draft budget-clause-drop, leaf review, handoff review with the #169 comment; gone → close #169 at the review per forks/sources.md
+
+## Left open
+
+- none
+
+Handed off 2026-12-07

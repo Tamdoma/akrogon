@@ -21,6 +21,13 @@
 - Marker: an explicit argument from `land()` through verify and the pass record (B i, D). A merge receipt is not a land: a hand `verify --attempt` and `verify --holder` must not get land weight (B, D). The marker joins `PassKey`/`samePass` (src/verify.ts:1175-1190) or a land can join a hand verify's pass in `akrogon.slice` (B R3, C R2). `readPassRecord` uses a strict schema (src/verify-pass.ts:24, :60-66) (C R2).
 - Q-a: refuse loudly (B, C). Ignore (D).
 
+## Charting proofs
+
+- Land slice placement. Command: `systemd-run --user --quiet --wait --collect --slice=akrogon-land.slice -p TimeoutStopSec=5 sh -c 'cat /proc/self/cgroup'`. Identity: operator user, systemd user manager, no secrets. Version: systemd 262 (262.2-1-arch), akrogon main 8cb99f5f, akrogon-land.slice linked to release 353acaae. Date: 2026-12-07. Result: exit 0, cgroup `/user.slice/user-1000.slice/user@1000.service/akrogon.slice/akrogon-land.slice/run-p608966-i147211197.service`. Cleanup: transient unit collected. Limits: proves the slice exists and places a unit under it, not that akrogon passes the flag from a land marker (run-fence criteria 2-5).
+- Real state home. Command: `readlink -f ~/.akrogon; ls -ld ~/.akrogon`, and `canonicalPath` read in src/config.ts. Date: 2026-12-07. Result: a real directory resolving to /home/ivan/.akrogon; `canonicalPath` resolves the deepest existing ancestor. Cleanup: none, read only. Limits: does not prove the refusal (run-fence criterion 1).
+- Code points re-read on main 8cb99f5f (2026-12-07): `runSlice` src/scope.ts; `launchLand` and `land()` src/land.ts (the hold record still takes `akrogon-land.slice` through the env `launchLand` sets); `passForwarded`, `launchPass`, `samePass`/`PassKey` (now also comparing `caller.unit` and `caller.attempt`), `passOnce`, `waitPass` src/verify.ts; strict `passRecordSchema` src/verify-pass.ts; check-run slice in `checkedRun` src/run-check.ts. The mechanism the Taken answers rest on is unchanged; only lines moved.
+- Unset form for the land and pass services. Command: `systemd-run --user --quiet --wait --pipe --collect --setenv=AKROGON_RUN_SLICE=probe.slice -p UnsetEnvironment=AKROGON_RUN_SLICE sh -c 'test -z "${AKROGON_RUN_SLICE+x}" && echo absent'`, and the same without `-p` as control. Identity: operator user, systemd user manager unchanged, no secrets. Version: systemd 262, akrogon main 8cb99f5f. Date: 2026-12-07. Result: `absent`, exit 0; control `present=probe.slice`, exit 0 (D ran the first form independently). Cleanup: units collected. Limits: proves the unit property, not that the launchers emit it (run-fence criterion 2).
+
 ## Taken
 
 A's pick (semi-autopilot, 2026-12-06), signpost 3a and the evidence above:
