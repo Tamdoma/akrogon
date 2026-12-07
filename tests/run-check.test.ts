@@ -640,6 +640,52 @@ test('run-check echoes child output, returns its exit code and lands the log in 
   }
 });
 
+test('run-check forwards FIFO and regular-file stdin to the command and propagates its exit', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const { leafPath, worktree } = await leafWorktree(f, 'stdin-forwarding');
+    const argv: string[] = ['run-check', '--name', 'stdin-case', '--', 'bash', '-s'];
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      AKROGON_HOME: f.home,
+      HERDR_PANE_ID: '',
+      HOME: f.home,
+      AKROGON_LEAF_TEMP_ROOT: leafTempRoot(f),
+      AKROGON_RETIRED_TEMP_ROOT: resolve(f.home, 'retired-temp'),
+      AKROGON_RUN: '',
+      PATH: `${unitBin(f)}:${process.env.PATH}`,
+    };
+    // fd 0 through a shell pipe is a FIFO: bash -s must read the script, print
+    // its line and end the check with the script's own exit.
+    const pipeSpawn = spawnFiles(
+      ['sh', '-c', `printf 'echo fifo-line\\nexit 3\\n' | ${process.execPath} ${entry} ${argv.join(' ')}`],
+      { cwd: worktree, env },
+    );
+    const pipeResult = await finishCaptured(pipeSpawn.child, pipeSpawn.captured);
+    expect(pipeResult.code).toBe(3);
+    const fifoLogs: string[] = readdirSync(resolve(leafPath, 'implementation')).filter((name) =>
+      /^check-stdin-case-.+\.log$/.test(name),
+    );
+    expect(fifoLogs.length).toBe(1);
+    expect(readFileSync(resolve(leafPath, 'implementation', fifoLogs[0]), 'utf8')).toContain('fifo-line');
+    // fd 0 as a regular file forwards the same way.
+    const fileSpawn = spawnFiles([process.execPath, entry, ...argv], {
+      cwd: worktree,
+      env,
+      stdin: 'printf file-line\n',
+    });
+    const fileResult = await finishCaptured(fileSpawn.child, fileSpawn.captured);
+    expect(fileResult.code).toBe(0);
+    const fileLogs: string[] = readdirSync(resolve(leafPath, 'implementation')).filter(
+      (name) => /^check-stdin-case-.+\.log$/.test(name) && name !== fifoLogs[0],
+    );
+    expect(fileLogs.length).toBe(1);
+    expect(readFileSync(resolve(leafPath, 'implementation', fileLogs[0]), 'utf8')).toContain('file-line');
+  } finally {
+    f.clean();
+  }
+});
+
 test('run-check --leaf overrides the derived leaf and defaults name to run', async () => {
   const f: Fixture = await fixture();
   try {
