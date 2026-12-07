@@ -8,11 +8,11 @@ B repairs code-plus-proof pairs in check.repair, A keeps the three exceptions, a
 
 - [Signposts](forks/signposts.md): taken 2026-12-07: session priorities, proof bar, B's independence, reach, rollout
 - [Replay](forks/replay.md): operator 1a 2a: 20 cases, same tests score A's first repair and B; reader dropped only at B >= A and at most 2 of 20 B failures
+- [Rule text](forks/rule-text.md): A's pick: every Fix but three when `pair_repair: true`; acceptance by kept proof or B's red/green reproduction in proof order
+- [Counting and trial](forks/trial.md): A's pick: `--pairs` marker, temporary repo key, 5-leaf zero-escape akrogon trial, framework checkpoint before removal
 
 ## Open forks
 
-- [Rule text](forks/rule-text.md): what B repairs, what accepts it, mixed lists
-- [Counting and trial](forks/trial.md): log marker, akrogon-first switch, trial pass and owner
 - [Reader form](forks/reader.md): only if the replay calls for a reader
 
 ## Fog
@@ -31,3 +31,5 @@ B repairs code-plus-proof pairs in check.repair, A keeps the three exceptions, a
 ## Autopilot
 
 - signposts: operator 2026-12-07; replay fork: operator 2026-12-07
+- rule-text: A, by P2, 1a, 4b; dissent B (sourceless correction)
+- trial: A, by 4b, 5a; dissent D (no command change)
