@@ -24,6 +24,8 @@ Every process still in the scope of a run-check that was not started inside anot
 
 A run that prints `waiting for <repo>/<leaf> land` has not started: a land run holds the repo until it ends, so the wait is no failure and no hung check. Wait it out or rerun the same command.
 
+Scratch, repo copies and fan-out destinations go under the seat's own $TMPDIR, written out by the seat's shell before a run-check starts, since a checked command's $TMPDIR ends with its run; a path named in an earlier plan, verdict or record is never a destination.
+
 ## Unattended commands
 
 This rule binds every lifecycle seat (plan-issue, implement-issue, check-issue) and every implement worker, which receives it through its brief. No seat depends on a human to let a command run.
