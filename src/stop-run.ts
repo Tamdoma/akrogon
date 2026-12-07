@@ -1,4 +1,4 @@
-import { callerScope, cancelWaitingRun, liveRuns, type RunRecord } from './admission';
+import { callerScope, cancelRun, liveRuns, type RunRecord } from './admission';
 import { runUnitBase, sessionBusEnv } from './scope';
 import { CommandError, spawnCaptured, type SpawnResult } from './shell';
 import { listPassRecords, passLive, type PassRecord } from './verify-pass';
@@ -34,13 +34,8 @@ export async function stopRunCommand(id: string | undefined): Promise<void> {
   }
   if (found === undefined)
     throw new Error(id === undefined ? `No runs owned by scope ${scope}` : `No run ${id} owned by scope ${scope}`);
-  // A waiting run has no units yet: cancel its record under the queue locks
-  // and let its poll exit the run. If promotion beat the cancel, or the
-  // record vanished or was already cancelled, fall through or return.
-  if (found.state === 'waiting') {
-    const result: 'cancelled' | 'gone' | 'live' = await cancelWaitingRun(found);
-    if (result !== 'live') return;
-  }
+  const cancelled: 'cancelled' | 'gone' | 'live' = await cancelRun(found);
+  if (cancelled !== 'live') return;
   const argv: string[] = ['systemctl', '--user', 'stop', ...matched(found)];
   const result: SpawnResult = await spawnCaptured(argv, {
     env: sessionBusEnv(),

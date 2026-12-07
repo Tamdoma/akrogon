@@ -253,17 +253,14 @@ async function awaitTurn(record: RunRecord, skip: ReadonlySet<string>): Promise<
   }
 }
 
-// Cancel a waiting record under the lock pair its promotion uses, so the two
-// serialize. 'gone' covers a vanished record and one already cancelled; 'live'
-// means a promotion won and the caller should stop the run's units instead.
-export async function cancelWaitingRun(record: RunRecord): Promise<'cancelled' | 'gone' | 'live'> {
+// Serialize with promotion: cancel a waiter or mark a live run before its units stop.
+export async function cancelRun(record: RunRecord): Promise<'cancelled' | 'gone' | 'live'> {
   return withAdmissionLock(() =>
     withLock(lineLock(record.repo), async (): Promise<'cancelled' | 'gone' | 'live'> => {
       const current: RunRecord | undefined = readRecord(recordPath(record.token_hash));
       if (current === undefined || current.state === 'cancelled') return 'gone';
-      if (current.state !== 'waiting') return 'live';
-      writeRecord({ ...current, state: 'cancelled' });
-      return 'cancelled';
+      writeRecord(current.state === 'waiting' ? { ...current, state: 'cancelled' } : { ...current, cancel: true });
+      return current.state === 'waiting' ? 'cancelled' : 'live';
     }),
   );
 }
