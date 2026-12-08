@@ -31,7 +31,7 @@ Map: slots/map-A/B/C/D.md, merged slots/map-merged.md, rebuttals slots/map-rebut
 
 ## Pending steps
 
-- run-check-truth (issue, sources Tamdoma/akrogon#176, Tamdoma/akrogon#171) is written when seat-suite-fence's run-fence leaf has landed (6a: it owns src/run-check.ts, src/scope.ts, docs/reference/*.md, src/AREA.md, tests/run-check.test.ts). Owner: this door. The door re-reads the code points, drafts the leaf from slots/final-shape.md items 1-3 and 8-14, runs the leaf-review exchange and writes it ahead of land-light-runs. Check: `akrogon status` lists run-check-truth/run-check-stdin-and-leftovers.
+- done 2026-12-07: run-check-truth/run-check-stdin-and-leftovers written from slots/final-shape.md items 1-3 and 8-14 after the leaf-review exchange (slots/leaf-review-2-brief.md, returns leaf-review-2-B/C/D.md: repo-wide checks criterion dropped (C, D), proof rows added (B, C, D), installed standing-design path (B), stopLeg's reader and procRoot named (B), sample moment and stop-run gap made plan questions (D)); `akrogon status` lists it in plan.synthesis and `--reports` shows #171 and #176 owned by it
 
 ## Mode record
 
@@ -59,3 +59,11 @@ Map: slots/map-A/B/C/D.md, merged slots/map-merged.md, rebuttals slots/map-rebut
 - wait: seat-suite-fence's run-fence leaf landing (prerequisite for writing run-check-truth, 6a; run-fence itself waits on land-leg-deadline and suite-waits, failed on Tamdoma/akrogon#196) — next: Pending steps entry
 - friction: the release moved from 96d7175c to ffd8d1c0 mid-chart; the leaf review caught the stale standing-design path and proof versions, proofs re-run on ffd8d1c0
 - usage: chart run-check-truth - operator wait 31.2 min, operator turns 1; A=71856, B=93901, D=10083, C=unmeasured output (outcome partial; USAGE.md)
+- handed off: run-check-truth/run-check-stdin-and-leftovers (sources Tamdoma/akrogon#176, Tamdoma/akrogon#171), written 2026-12-07, `akrogon status` shows it in plan.synthesis; no grant, no paid launch, no seat block
+- handoff review: A, lifecycle route; tree issues/open/run-check-truth/run-check-stdin-and-leftovers; criteria 1, 2, 4 are local runs through the leaf's entry, 3 a seat-shell record, 5 and 6 reviewer reads; key parts reached by readiness.yaml proofs (FIFO through flock and systemd-run 2026-12-07; false green, fd types, detach and noise 2026-12-06); no live-run criterion
+- consultant 2026-12-07: B t5p5, C t5p6, D t5p7 (supplied), no loss
+- usage 2026-12-07: chart run-check-truth - operator wait 38.7 min, operator turns 2; A=90679, B=119015, D=10083, C=unmeasured output (outcome partial; USAGE.md)
+
+- akrogon next 2026-12-07 (operator instruction): exit 0, run-check-stdin-and-leftovers dispatched, seat t5wx, `akrogon status` shows plan.synthesis
+
+Handed off 2026-12-07

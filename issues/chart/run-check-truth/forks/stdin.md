@@ -39,6 +39,7 @@ B first picked 1b and withdrew it after the rebuttal; D asked that terminals and
 
 - Map: slots/map-A.md, map-B.md, map-C.md, map-D.md (blind; the map brief posed this fork), merged slots/map-merged.md `## F1`, rebuttals slots/map-rebuttal-B/C/D.md, check slots/final-check-B/C/D.md, re-check slots/final-recheck-B/C/D.md. Final shape slots/final-shape.md items 1-3.
 - Fd types observed 2026-12-06: claude tool shell `/dev/null` (A, B), pi `/dev/null` (D), agy PTY (C), verify service `/dev/null` (C), here-document FIFO or regular file (>64 KiB), empty here-document `/dev/null` (C), Node spawn default and `Bun.spawn` `stdin:'pipe'` socket, `Bun.spawn` default `/dev/null` (B, C, D).
+- Re-observed 2026-12-07 on main 63576bc9 (B, slots/leaf-review-2-B.md R2): a pipe and a here-document through `flock -s` and `systemd-run --user --scope` in runUnitArgv's argv shape reach the command as a FIFO with their bytes, exit 0.
 
 ## Taken
 

@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: copy tools keep an old folder mtime while ctime is the copy time (binding item 2, F's ctime)
+    command: 'cp -a, rsync -a, tar -c . | tar -x and git archive | tar -x into probe folders, then stat -c "%y %z %w" on each'
+    identity: consultants B and C from their own tool shells, free
+    target: this host's btrfs home
+    version: coreutils, rsync and tar as installed on 2026-12-07
+    date: '2026-12-07'
+    result: 'cp -a, rsync -a and tar -x keep the source folder''s old mtime while ctime and birth time are now; git archive | tar -x gives mtime now'
+    cleanup: probe folders removed by the consultants
+    limits: btrfs on this host; other filesystems not observed
+    record: issues/chart/state-home-scratch/forks/cleanup.md
+  - operation: an ISSUE.md slot block of harness agy, model neon, effort high starts a working seat (the leaf's reviewer B)
+    command: 'read issues/closed/builder-docs/charting-guide/ISSUE.md (slots a: { harness: agy, model: neon, effort: high }) and its closed leaf records; akrogon config harness line agy: "agy --model {model}-{effort} --mode auto"; agy models'
+    identity: door A (t57w) from its claude tool shell, local reads and agy models (free listing)
+    target: akrogon registered checkout and agy 1.5.22 on this host
+    version: akrogon main dab61187
+    date: '2026-12-07'
+    result: 'the charting-guide leaf ran slot A on that block (issues/log.jsonl 2026-11-27 rows carry sessions under ~/.gemini/antigravity-cli/conversations/), wrote review-A.md and closed; agy models lists gemini-4-neon-high'
+    cleanup: none needed (read-only)
+    limits: 'proves slot A on that block, whose first implement visit ended in failed (2026-11-27T10:08Z) and passed after a restart; no agy seat has yet recorded a check.review or check.repair move in akrogon or framework logs, so a failed first review on agy reads as this limit, not a leaf defect (lr: B V3)'
+    record: issues/chart/state-home-scratch/INTAKE.md
+  - operation: the host pass and its helpers do what the design's consumers section states
+    command: read src/reconcile.ts reconcileHost, dropPath, ownerKeeps, procTargets, hostReportPath; src/next.ts registeredRepos and the reconcileHost call; src/config.ts homePath, globalHome; src/leftovers.ts unitInUse; src/timing.ts stamp; src/admission.ts liveRuns
+    identity: door A (t57w) from its claude tool shell, local reads
+    target: akrogon registered checkout
+    version: akrogon main dab61187
+    date: '2026-12-07'
+    result: as stated in design.md `## Leaf architecture`
+    cleanup: none needed (read-only)
+    limits: code reads, no run of the host pass on a fixture home
+    record: issues/chart/state-home-scratch/slots/leaf-review-C.md
+  - operation: removing a scratch folder unlinks a symlink inside it and keeps the outside target (criterion 1)
+    command: 'bun -e with rmSync(dir, { recursive: true, force: true }) on a folder holding a symlink to an outside folder; lstat of a symlink named scratch-* (isDirectory false); statSync ctimeMs'
+    identity: consultant B from its own tool shell, free
+    target: bun on this host, scratchpad folders
+    version: bun 1.4.5
+    date: '2026-12-07'
+    result: the folder and its symlink are gone, the outside folder and its file stay; a symlink named scratch-* reports isDirectory() false; ctimeMs is a number
+    cleanup: scratchpad folders removed by the consultant
+    limits: bun 1.4.5 on btrfs
+    record: issues/chart/state-home-scratch/slots/leaf-review-B.md

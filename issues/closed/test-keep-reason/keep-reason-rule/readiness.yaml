@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the Test-Change gate accepts free-text reasons after the path (requireTestChangeCitations, trailerValues)
+    command: git log --format='%h%x09%(trailers:key=Test-Change,valueonly,unfold)' ac961963..63576bc9 (main), with src/phase.ts trailerValues and trailerCitedPaths read at dab61187
+    identity: door A (t57w) from its claude tool shell, local git read
+    target: akrogon main history and src/phase.ts
+    version: akrogon main dab61187 (code as 63576bc9)
+    date: '2026-12-07'
+    result: 'landed suite-guard commit 63576bc9 carries trailers such as "tests/isolation.ts design suite-guard.md pick 1: the preload gains the whole-run refusal ... no test body or expectation changed", accepted by the land gate; trailerValues keeps any value matching ^\S+\s+\S and cites the first token as the path'
+    cleanup: none needed (read-only)
+    limits: 'a reason whose second token starts with ledger: is read as a cut-ledger line; the leaf''s text does not prescribe such a reason; the frozen guard is a separate path check not observed here'
+    record: issues/chart/test-keep-reason/forks/keep-reason.md
+  - operation: a throwaway test file outside the worktree, importing repo code by absolute path, runs under akrogon run-check (binding item 5, fixture-bound recorded run)
+    command: akrogon run-check --name fixture-outside-worktree --holder /home/ivan/Work/infra/akrogon/issues/chart/test-keep-reason/direct -- bun test <scratch>/probe-import.test.ts (the file imports /home/ivan/Work/infra/akrogon/src/test-files.ts)
+    identity: door A (t57w) from its claude tool shell
+    target: akrogon run-check and bun test on this host
+    version: akrogon release dab61187, bun 1.4.5
+    date: '2026-12-07'
+    result: '1 pass; check fixture-outside-worktree: 0 (direct/check-fixture-outside-worktree-1796664649714-557710.log); not refused by the whole-suite refusal or the suite guard'
+    cleanup: scratch directory removed
+    limits: run from the registered checkout, not a leaf worktree; a direct package import from such a file fails (consultant B, slots/final-check-B.md P1, run without run-check)
+    record: issues/chart/test-keep-reason/forks/recorded-run.md
+  - operation: positive controls and archived plans named by criterion 4 exist and say what the design states
+    command: git -C /home/ivan/Work/infra/tamdoma/framework show -s --format=%B 931e540f4e 8a5f5899f8; read /home/ivan/Work/infra/akrogon/issues/closed/seat-run-fence/run-fence/plan.md and /home/ivan/Work/infra/akrogon/issues/closed/land-check-deadline/land-leg-deadline/plan.md
+    identity: door A (t57w) from its claude tool shell, local git and file reads
+    target: framework repo history; akrogon registered checkout
+    version: framework history as of 2026-12-07; akrogon main dab61187
+    date: '2026-12-07'
+    result: both commit messages state the restored and replaced catchers as the design's controls say; both plan.md files present
+    cleanup: none needed (read-only)
+    limits: reads messages and plans, not the tests' current behavior
+    record: issues/chart/test-keep-reason/forks/keep-reason.md

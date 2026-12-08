@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: here-document and pipe stdin carried through the held path's flock and systemd-run --scope argv
+    command: "printf 'pipe-line\\n' | flock -s <scratch lock> systemd-run --user --scope --quiet --expand-environment=no --unit=<unit> sh -c 'stat -L -c %F /proc/self/fd/0; cat' (and the same with a here-document)"
+    identity: operator's user systemd manager on this host, run by consultant B (t5p5) from its claude tool shell
+    target: systemd 262.2 user manager, flock, bun 1.4.5
+    version: akrogon main 63576bc9 (runUnitArgv argv shape)
+    date: '2026-12-07'
+    result: 'printed "fifo" then "pipe-line", exit 0; here-document printed "fifo" then "heredoc-line", exit 0 (slots/leaf-review-2-B.md R2); 2026-12-06: a finite pipe into systemd-run --scope -- bash -s printed the marker and returned 23 (slots/map-D.md P1)'
+    cleanup: scratch lock file removed
+    limits: proves the transport carries a FIFO stdin to the command; does not prove the changed run-check, which criterion 1 proves
+    record: issues/chart/run-check-truth/forks/stdin.md
+  - operation: installed run-check false green on a here-document (red before)
+    command: "akrogon run-check --name stdin-repro --holder /home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct -- bash -s <<'EOF' ... EOF"
+    identity: door A (t57w) from its claude tool shell
+    target: akrogon run-check on this host
+    version: akrogon release 96d7175c (2026-12-06); spawnLogged still sets stdin 'ignore' on 63576bc9
+    date: '2026-12-06'
+    result: 'exit 0, empty log (direct/check-stdin-repro-1796586416746-867349.log); D: heredoc with "echo script-read; exit 23" gave 0 and zero bytes (slots/map-D.md P1)'
+    cleanup: none needed
+    limits: older release; criterion 1 records red before again on the release installed when the leaf runs
+    record: issues/chart/run-check-truth/forks/stdin.md
+  - operation: fd 0 types handed to children on this host
+    command: stat -L -c %F /proc/self/fd/0 in each seat tool shell, a here-document, a pipe, script -qec, Node child_process.spawn default stdin and Bun.spawn stdin 'pipe'
+    identity: door A and consultants B, C, D from their own tool shells
+    target: claude, pi and agy tool shells; bun and node on this host
+    version: akrogon release 96d7175c, bun 1.4.5
+    date: '2026-12-06'
+    result: 'claude and pi tool shells /dev/null, agy a PTY, verify service /dev/null; here-document FIFO or regular file (over 64 KiB), empty here-document /dev/null; Node spawn default and Bun.spawn stdin pipe a socket; Bun.spawn default /dev/null (forks/stdin.md Findings)'
+    cleanup: none needed
+    limits: harness versions of 2026-12-06; criterion 3 re-records each seat's own type before any edit
+    record: issues/chart/run-check-truth/forks/stdin.md
+  - operation: setsid -f child under installed run-check, and leftover noise of an ordinary held run
+    command: akrogon run-check --name detach-repro --holder /home/ivan/Work/infra/akrogon/issues/chart/run-check-truth/direct -- sh -c 'setsid -f sleep 600; ...'; noise probe bun test of tests/config.test.ts, tests/run-check.test.ts and tests/docs-links.test.ts under run-check with cgroup.procs read after the test
+    identity: door A (t57w) from its claude tool shell
+    target: akrogon run-check and the cgroup v2 user hierarchy on this host
+    version: akrogon release 96d7175c
+    date: '2026-12-06'
+    result: 'detached child gone after exit 0 with no message (direct/check-detach-repro-1796586427420-977409.log); noise probe: only the probe''s own sh and cat in the scope (direct/check-noise-*.log)'
+    cleanup: none needed
+    limits: three test files, no browser; criterion 4 records red before again on the release installed when the leaf runs
+    record: issues/chart/run-check-truth/forks/leftover-line.md

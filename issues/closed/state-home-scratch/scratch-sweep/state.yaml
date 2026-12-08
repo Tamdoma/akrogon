@@ -1,0 +1,50 @@
+slug: scratch-sweep
+phase: merged
+created: 2026-12-07
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#199"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak40b6488510a250a2eeac2511c59a91
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5x2
+  B:
+    session: infra
+    address: t5y4
+prompted:
+  B:
+    turn: 2
+    address: t5y4
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-07T23:10:21.939Z
+broadcast:
+  kind: issue
+  name: state-home-scratch
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/state-home-scratch
+  pushed: 3094aa2ed28f4cb3f50cc16d6a7fa4f1dccbc784
+  sources:
+    - "Tamdoma/akrogon#199"
+frozen:
+  tests/store-sweep-safety.test.ts: 913ff2bb625ca441eac211c3ddb2b84a04d2e644
+frozen_cited: []

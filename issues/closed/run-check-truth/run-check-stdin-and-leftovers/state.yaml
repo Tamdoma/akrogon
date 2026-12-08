@@ -1,0 +1,52 @@
+slug: run-check-stdin-and-leftovers
+phase: merged
+created: 2026-12-07
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#176"
+  - "Tamdoma/akrogon#171"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak44b496db3895162acce1e69773eb25
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t5wx
+  B:
+    session: infra
+    address: t5x3
+prompted:
+  B:
+    turn: 2
+    address: t5x3
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-07T18:54:39.421Z
+broadcast:
+  kind: issue
+  name: run-check-truth
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/run-check-truth
+  pushed: bd926dede593e7bc826daec40533b35c84262137
+  sources:
+    - "Tamdoma/akrogon#176"
+    - "Tamdoma/akrogon#171"
+frozen:
+  tests/run-check.test.ts: 67ddec458c9a56fcc6452624412f4d51f8b5c24e
+frozen_cited: []

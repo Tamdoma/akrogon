@@ -1,0 +1,23 @@
+# Brief: keep-reason-rule
+
+## What
+
+Rewrite the shared seat rule for when a test joins a repo's suite, in text only, in every place the seats read it:
+
+- skills/chart-issues/assets/standing-design.md holds the full rule, including its slow or live-run line, whose fail-first test per in-branch fix becomes a fail-first recorded run (lr: B).
+- The same rule replaces every contradicting sentence where each seat acts: the compact proof line in skills/plan-issue/SKILL.md, skills/implement-issue/SKILL.md and skills/check-issue/SKILL.md; plan-issue's inline and subagents plan.synthesis paragraphs; implement-issue's test paragraphs and check.fix test lines; skills/implement-issue/brief-template.md `## 2. Numbered acceptance criteria` and `## 8. Done-when, evidence and report`; check-issue `## check.review` and `## check.repair`; the proof-order line in skills/AREA.md; docs/guide/09-lifecycle.md (`### Planning (plan.synthesis)` proof-order and `Test-Change:` paragraphs, `### Repair (check.repair) and exceptions (check.fix)` fixed-bug line).
+
+The rule, in short (the design holds it verbatim): a recorded run is a run the leaf itself makes of the real product for any done-criterion or fixed bug, red first and quoted; a test case, step or assertion joins the suite, in a new or existing file, only with a keep reason (the later change that could pass green, the wrong result a caller or a person then gets, the nearest kept test that would still pass) and only when no kept test already catches it; the reviewer makes a reason missing any part, or generic, or contradicted by a named kept catcher, a Fix, and B removes this leaf's unsupported addition in repair (A in check.fix on a Direct leaf) (lr: D); a new case that fully replaces an old one deletes it; a fixed bug adds no test by default.
+
+No code, test, config or docs/reference change.
+
+## Why
+
+Tamdoma/akrogon#197: #187's brake stopped new test files only. A case or step added to an existing file needs no reason ("citing no source"; check-issue: "extra cases and coverage gaps are Nits"), and planners read "recorded run" as build, boot and browser only, so akrogon added about 106 cases and deleted 4 outside one retirement since 2026-12-05 (the last ten merged leaves: +39/-3 cases, +1,784/-66 test lines). Every kept case runs on every later verify and nothing removes it. The operator's direction (2026-12-07): "We're removing all the test bloat, and keeping them at minimum to keep the quality as high as possible".
+
+## Done-criteria
+
+1. standing-design.md states the standing-design rules of binding shape items 5, 7, 10 and 11 (lr: C): the recorded run as the first proof form for any done-criterion and fixed bug, made by the leaf, red first and quoted so it survives owner close; the fixture-bound run kept outside the worktree and importing the leaf worktree's code; the keep reason's three parts and the existing-catcher condition for any added case, step or assertion; replacement deletion; a fixed bug, including one fixed in-branch by a slow or live-run leaf, adding no test, case or step by default (lr: B). Proof: the reviewing seat's reading of the diff, recorded in review-B.md.
+2. No carrier named under What still limits a recorded run to build, boot or browser, says an added case cites no source or needs no reason, calls extra cases Nits, limits the fixed-bug default to new test files, or orders a fail-first test per in-branch fix (lr: B); each states the rule where its seat acts (planner in both modes, implement and check.fix, the worker brief, review, repair, the Direct route). Proof: the reviewing seat's reading of the diff and of each carrier whole, recorded in review-B.md per carrier.
+3. check-issue states the review bar as a Fix-or-Nit decision only (binding item 8), and the two deletions it allows, each a named exception to "B never deletes a case" and "a change or deletion without a real cited source is a defect": B's removal of this leaf's unsupported addition with its limits (item 9) and the replacement deletion and missed-duplicate Fix with the survivor evidence (item 10), both made by A in check.fix on a Direct leaf (lr: D). Proof: the reviewing seat's reading, recorded in review-B.md.
+4. Walking /home/ivan/Work/infra/akrogon/issues/closed/seat-run-fence/run-fence/plan.md and /home/ivan/Work/infra/akrogon/issues/closed/land-check-deadline/land-leg-deadline/plan.md through the new plan-issue text gives a recorded run, not a kept case, for each criterion whose kept case has no keep reason, and the two positive controls stated in the design still meet the keep rule. Proof: the reviewing seat's reading, recorded per plan and per control in review-B.md.

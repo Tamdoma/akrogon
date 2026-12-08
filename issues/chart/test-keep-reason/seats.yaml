@@ -24,6 +24,14 @@ seats:
   recipe:
     harness: pi
   session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-06T20-31-08-856Z_3a35e9ea-7c5f-4822-9920-fc40839caa6c.jsonl
+- seat: A
+  address: t57w
+  name: null
+  recipe:
+    harness: claude
+  session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/ecb61242-5847-4d06-be86-9c7b04e2f98d.jsonl
 spans:
 - from: '2026-12-07T16:53:25Z'
   to: '2026-12-07T17:01:35Z'
+- from: '2026-12-07T17:09:46Z'
+  to: '2026-12-07T17:32:34Z'
