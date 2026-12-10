@@ -34,7 +34,7 @@ An operator-only item is a finding whose fix needs something only the operator c
 
 ## check.review
 
-Start from `brief.md`, `design.md` and the `base..HEAD` diff. Read `plan.md` and `implementation/report.md` only after forming your own view. Hunt concrete bugs, broken brief and design promises, and regressions in the diff and any helper it calls. Whenever the diff edits an existing test's call, setup or assertion, read the base test and ask whether the contract removed that caller, or the code broke it and the test was rewritten to pass. Block (`fix`) only for wrong behavior, a broken contract promise or an unproven done-criterion with a concrete consequence today.
+Start from `brief.md`, `design.md` and the `base..HEAD` diff. Read `plan.md` and `implementation/report.md` only after forming your own view. Hunt concrete bugs, broken brief and design promises, and regressions in the diff and any helper it calls. Block (`fix`) only for wrong behavior, a broken contract promise or an unproven done-criterion with a concrete consequence today.
 
 During a lifecycle leaf's initial review, both A and B work blind (B alone under `implement: inline`): do not contact or wait for the peer, or read the peer's current review. Record unresolved questions as findings in your own `review-<slot>.md` under the `leaf=` folder and account for them in your verdict under the Fix/Nit rules below. Uncertainty alone is not a Fix.
 
