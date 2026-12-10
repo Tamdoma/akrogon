@@ -19,7 +19,7 @@ afterEach(() => {
   else process.env.HOME = originalHome;
 });
 
-const POINTER: string = 'skills/check-issue/SKILL.md';
+const POINTER: string = 'skills/check-issue/repair.md';
 
 function legacyHeld(f: Fixture): string {
   const file: string = resolve(f.home, 'held.yaml');
