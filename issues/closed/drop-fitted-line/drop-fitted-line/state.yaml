@@ -1,0 +1,46 @@
+slug: drop-fitted-line
+phase: merged
+created: 2026-12-10T16:58:41.751Z
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t57w
+  B:
+    session: infra
+    address: t5z6
+prompted:
+  B:
+    turn: 25
+    address: t5z6
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T17:02:17.930Z
+broadcast:
+  kind: issue
+  name: drop-fitted-line
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/drop-fitted-line
+  pushed: fdd4bc4dddcc77491e8312a003b1ee9ecae6b791
+  sources: []
+direct: true
+frozen: {}

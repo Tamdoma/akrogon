@@ -1,0 +1,46 @@
+slug: short-review-rules
+phase: merged
+created: 2026-12-10T13:47:49.549Z
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t57w
+  B:
+    session: infra
+    address: t5z6
+prompted:
+  B:
+    turn: 18
+    address: t5z6
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-10T13:54:09.017Z
+broadcast:
+  kind: issue
+  name: review-from-contract
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/review-from-contract
+  pushed: 3e95493623fba8f4c29e16ad197f770f94d54c7d
+  sources: []
+direct: true
+frozen: {}
