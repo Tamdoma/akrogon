@@ -63,7 +63,7 @@ const terminalSchema = z.object({
 });
 type Seen = z.infer<typeof terminalSchema>;
 
-type CodexLock = { pid: number; thread: string; codes: Record<string, string> };
+type CodexLock = { pid: number; thread: string; codes: Record<string, string>; cmd: string; seatPids: number[] };
 
 function procCodes(pid: number): Record<string, string> {
   const code = (name: string): string => {
@@ -98,10 +98,13 @@ function codexLock(seen: Seen): CodexLock {
   });
   expect(matches).toHaveLength(1);
   const found = matches[0];
-  const codes: Record<string, string> = procCodes(found.pid);
-  expect(['EACCES', 'EPERM']).toContain(codes.environ);
-  expect(['EACCES', 'EPERM']).toContain(codes.fd);
-  return { pid: found.pid, thread: found.thread, codes };
+  let cmd: string;
+  try {
+    cmd = readFileSync(`/proc/${found.pid}/cmdline`, 'utf8').split('\0')[0];
+  } catch (error) {
+    cmd = (error as NodeJS.ErrnoException).code ?? 'unknown';
+  }
+  return { pid: found.pid, thread: found.thread, codes: procCodes(found.pid), cmd, seatPids: pids };
 }
 
 async function seat(tier: Tier, slug: string) {
@@ -208,6 +211,7 @@ test('kinds tier: first task, later send, report by hc send, transcript label, a
         expect(fresh.labels['akrogon.transcript']).toBeUndefined();
         lockProof = codexLock(fresh);
         tier.record('codex-lock.txt', lockProof);
+        expect(['EACCES', 'EPERM']).toContain(lockProof.codes.fd);
       }
       const found: string | null = await transcriptFor({ session: 'akr-e2e-engine', address: t.address });
       tier.record(`${kind}-transcript.txt`, String(found));

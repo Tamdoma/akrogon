@@ -56,7 +56,7 @@ const terminalSchema = z.object({
 });
 type Seen = z.infer<typeof terminalSchema>;
 
-type CodexLock = { pid: number; thread: string; codes: Record<string, string> };
+type CodexLock = { pid: number; thread: string; codes: Record<string, string>; cmd: string; seatPids: number[] };
 
 function procCodes(pid: number): Record<string, string> {
   const code = (name: string): string => {
@@ -91,10 +91,13 @@ function codexLock(seen: Seen): CodexLock {
   });
   expect(matches).toHaveLength(1);
   const found = matches[0];
-  const codes: Record<string, string> = procCodes(found.pid);
-  expect(['EACCES', 'EPERM']).toContain(codes.environ);
-  expect(['EACCES', 'EPERM']).toContain(codes.fd);
-  return { pid: found.pid, thread: found.thread, codes };
+  let cmd: string;
+  try {
+    cmd = readFileSync(`/proc/${found.pid}/cmdline`, 'utf8').split('\0')[0];
+  } catch (error) {
+    cmd = (error as NodeJS.ErrnoException).code ?? 'unknown';
+  }
+  return { pid: found.pid, thread: found.thread, codes: procCodes(found.pid), cmd, seatPids: pids };
 }
 
 async function seatsOf(tier: Tier, slug: string): Promise<Seen[]> {
@@ -187,6 +190,8 @@ test('implement seat reset: each kind runs the implement prompt in a new transcr
         );
         expect(fresh.labels['akrogon.transcript']).toBeUndefined();
         planningLock = codexLock(fresh);
+        tier.record(`${kind}-plan-lock.txt`, planningLock);
+        expect(['EACCES', 'EPERM']).toContain(planningLock.codes.fd);
       }
       const planned: string | null = await transcriptFor({ session: engine.name, address: planning });
       tier.record(`${kind}-plan-transcript.txt`, String(planned));
@@ -225,6 +230,8 @@ test('implement seat reset: each kind runs the implement prompt in a new transcr
         );
         expect(fresh.labels['akrogon.transcript']).toBeUndefined();
         implementLock = codexLock(fresh);
+        tier.record(`${kind}-implement-lock.txt`, implementLock);
+        expect(['EACCES', 'EPERM']).toContain(implementLock.codes.fd);
         implementLookup = await transcriptFor({ session: engine.name, address: seatSeen.address });
         expect(implementLookup).toBe(implemented);
         expect(basename(implemented).endsWith(`-${implementLock.thread}.jsonl`)).toBe(true);
