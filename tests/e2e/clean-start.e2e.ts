@@ -127,14 +127,20 @@ async function startDoor(tier: Tier, kind: string, envFile: string): Promise<Run
   tier.record(`${kind}-door-start.txt`, `${started.stdout}\n${started.stderr}`);
   expect(started.code).toBe(0);
   const address: string = z.object({ address: z.string() }).parse(JSON.parse(started.stdout)).address;
+  let checkingTrust: boolean = true;
   const working = async (): Promise<void> => {
-    for (let attempt: number = 0; attempt < 180; attempt += 1) {
+    for (let attempt: number = 0; checkingTrust && attempt < 180; attempt += 1) {
       const s = seenSchema.parse(JSON.parse((await tier.hc(['get', '--json', address])).stdout));
       if (s.status?.state === 'working') return;
       await Bun.sleep(1000);
     }
   };
-  await answerTrust(tier, kind, async () => address, 'Yes, I trust this folder', working());
+  try {
+    await answerTrust(tier, kind, async () => address, 'Yes, I trust this folder', working());
+  } finally {
+    // An hc lookup after stopTier would start the core again.
+    checkingTrust = false;
+  }
   const charts: string = resolve(tier.root, 'issues/chart');
   const chart = (): string | null => {
     const found: string[] = existsSync(charts) ? readdirSync(charts) : [];
