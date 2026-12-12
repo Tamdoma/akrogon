@@ -204,20 +204,19 @@ function heard(kind: Kind, record: TranscriptRecord): Input {
 
 const nonEmpty = (path: string): boolean => (statSync(path, { throwIfNoEntry: false })?.size ?? 0) > 0;
 
-// The seat this input is the counted report of: from its prompted address (any address while its start is
-// in flight, since the stamp is the batch's own return path), its stamped line, its return non-empty.
+// The return path identifies the batch. Only the prompted address identifies its writer.
 function reportOf(input: Input): Seat | undefined {
   return batch.seats.find(
     (s: Seat) =>
       (prompted(s) || s.state === 'reported') &&
-      (s.address === input.from || (s.address === null && s.state === 'starting')) &&
+      s.address === input.from &&
       input.text === reportLine(s.letter) &&
       nonEmpty(returnPath(s.letter)),
   );
 }
 
-function count(seat: Seat, input: Input): void {
-  if (seat.state !== 'reported') update(seat.letter, { state: 'reported', address: input.from, reason: null });
+function count(seat: Seat): void {
+  if (seat.state !== 'reported') update(seat.letter, { state: 'reported', reason: null });
   unknown.delete(seat.letter);
 }
 
@@ -235,7 +234,7 @@ function scan(path: string, from: number | 'startup', reportsOnly: boolean): num
     }
     const input: Input = heard(kind, record);
     const seat: Seat | undefined = reportOf(input);
-    if (seat !== undefined) count(seat, input);
+    if (seat !== undefined) count(seat);
     else if (!reportsOnly) finishWith('input', { input });
   }
   return next;
@@ -354,7 +353,7 @@ const createdAddresses = (): string[] =>
     .map((s: Seat) => z.string().parse(s.address));
 
 async function start(letter: string, recipe: SlotConfig): Promise<void> {
-  update(letter, { state: 'starting' });
+  update(letter, { state: 'starting', address: null });
   const started: Started | null = await startConsultant(
     global,
     repo,
