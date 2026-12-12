@@ -22,12 +22,15 @@ const batch: string | undefined = args[1];
 if (slotsArg === undefined || batch === undefined)
   die('usage: relabel.ts <slots-folder> <batch> (<path> <seat> <address> <session>)...');
 const rest: string[] = args.slice(2);
-if (rest.length % 4 !== 0)
-  die(`relabel.ts: argument count after <batch> is not a multiple of four: ${rest[0] ?? '(none)'}`);
+const remainder: number = rest.length % 4;
+if (remainder !== 0) die(`relabel.ts: incomplete group of four arguments for ${rest[rest.length - remainder]}`);
 const groups: Entry[] = [];
 for (let i: number = 0; i < rest.length; i += 4)
   groups.push({ path: rest[i], seat: rest[i + 1], address: rest[i + 2], session: rest[i + 3] });
-if (groups.length > 260) die(`relabel.ts: more than 260 files given (${groups.length})`);
+const pool: string[] = [...'abcdefghijklmnopqrstuvwxyz'].flatMap((letter) =>
+  Array.from({ length: 10 }, (_, digit) => `${letter}${digit}`),
+);
+if (groups.length > pool.length) die(`relabel.ts: more than ${pool.length} files given at ${groups[pool.length].path}`);
 
 const slots: string = resolve(slotsArg);
 const keyPath: string = join(slots, 'keys', `${batch}.b64`);
@@ -44,9 +47,6 @@ for (const g of groups) {
   if (!st.isFile()) die(`relabel.ts: input is not a file: ${g.path}`);
 }
 
-const pool: string[] = [...'abcdefghijklmnopqrstuvwxyz'].flatMap((letter) =>
-  Array.from({ length: 10 }, (_, digit) => `${letter}${digit}`),
-);
 const targetName = (label: string): string => `${batch}-${label}.md`;
 const existing: Set<string> = new Set(existsSync(slots) ? readdirSync(slots) : []);
 const collision: string | undefined = pool.map(targetName).find((name) => existing.has(name));
