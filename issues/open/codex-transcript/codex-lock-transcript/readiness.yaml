@@ -1,0 +1,60 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: the leaf's seats on this host (uid 1000)
+    account: the logged-in codex, claude, pi and agy harness accounts
+    credential:
+      name: harness logins
+      holder: machine
+    targets: [paid harness sessions started by tests/e2e/kinds.e2e.ts and tests/e2e/seat-reset.e2e.ts]
+    fixtures: []
+    operations: [start seats of each kind through the start verb, send prompts, reset and reopen seats, run through akrogon run-check]
+    effects: paid model sessions on the logged-in accounts; the tiers' own local state, which `tests/e2e/tier.ts` creates and `stopTier` removes (hc engine session akr-e2e-engine under ~/.config/herdr-app-sessions, ~/.local/state/herdr-core and /run/user/1000/herdr-core); the harnesses' folder-trust entries for the tiers' throwaway repos (answerTrust, agy trustedWorkspaces); results under the leaf's implementation/ folder
+    bounds: none
+    stop_line: no writes beyond the tiers' temp roots, the tier session's own paths named in effects, the harnesses' session records and folder-trust entries for the tiers' repos, and the leaf's implementation/ folder; a tier path left after stopTier is reported with its path
+retained: []
+proofs:
+  - operation: codex thread-writer lock to thread id to rollout
+    command: grep " <pid> " /proc/locks; stat -c %i ~/.codex/thread-writer-locks/*.lock; ls ~/.codex/sessions/2026/12/*/ | grep <thread-id>
+    identity: uid 1000 (operator login), read-only
+    target: codex-cli 0.177.1 pids 2853866 and 4049486 on this host
+    version: codex-cli 0.177.1, kernel 7.3.6-10-omarchy
+    date: '2026-12-12'
+    result: each pid holds one FLOCK WRITE whose inode equals one <thread-id>.lock; the matching rollout exists; /proc/locks device 00:40 differs from stat dev 0x42
+    cleanup: none needed (read only)
+    limits: two steady processes; no sub-threads, other homes or resume observed
+    record: issues/chart/codex-transcript/forks/codex-route.md
+  - operation: codex lock at start and after /new
+    command: akrogon run-check --name new-probe --holder issues/chart/codex-transcript/direct -- new-probe.sh --turns 2 t64v <pid>
+    identity: uid 1000, logged-in codex account
+    target: a throwaway codex-cli 0.177.1 TUI in hc terminal t64v
+    version: codex-cli 0.177.1
+    date: '2026-12-12'
+    result: lock held at start before any prompt, rollout written only at the first message; after /new the old lock is released and a new thread's lock is held
+    cleanup: terminal killed and removed; the two probe rollouts stay in codex's own records
+    limits: one process, one /new; resume and fork not observed
+    record: issues/chart/codex-transcript/forks/codex-route.md
+  - operation: non-dumpable process holding an FLOCK
+    command: akrogon run-check --name standin-probe --holder issues/chart/codex-transcript/direct -- standin-probe.sh
+    identity: uid 1000 (operator login)
+    target: this host's /proc
+    version: python 3.14.10, kernel 7.3.6-10-omarchy
+    date: '2026-12-12'
+    result: /proc/locks lists FLOCK ADVISORY WRITE under the process's own pid; its fd and environ reads refused
+    cleanup: process killed and confirmed stopped, temp dir removed
+    limits: a stand-in, not codex; this kernel only
+    record: issues/chart/codex-transcript/forks/codex-route.md
+  - operation: a Bun program making itself non-dumpable
+    command: akrogon run-check --holder issues/chart/phase-log-eacces/direct --name bun-nondumpable -- bunprobe.sh
+    identity: uid 1000 (operator login)
+    target: this host's /proc
+    version: bun 1.4.5, kernel 7.3.6-10-omarchy
+    date: '2026-12-12'
+    result: prctl returned 0; cmdline ok, environ refused, fd refused
+    cleanup: child killed and confirmed stopped
+    limits: does not show the program running as an hc seat or taking a prompt
+    record: issues/chart/phase-log-eacces/forks/unreadable-process.md
