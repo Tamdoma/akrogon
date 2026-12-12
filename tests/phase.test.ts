@@ -177,7 +177,7 @@ test('review fix routes to check.repair, B hands to A past the configured count,
       from: 'check.review',
       to: 'check.repair',
       slot: 'B',
-      verdict: { A: 'nits', B: 'fix' },
+      verdict: { B: 'fix' },
       fix_rounds: 0,
       session: null,
     });
