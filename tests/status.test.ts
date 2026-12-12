@@ -1176,3 +1176,37 @@ test('status shows the run line only while a listed run waits', async () => {
     f.clean();
   }
 });
+
+test('plain status names charts with waiting steps in both layouts', async () => {
+  const f: Fixture = await fixture();
+  const g: Fixture = await fixture();
+  try {
+    register(f, { [f.repo]: f.root, other: g.root });
+    const store: string = resolve(f.root, 'issues/chart');
+    const write = (file: string, body: string): void => {
+      mkdirSync(resolve(file, '..'), { recursive: true });
+      writeFileSync(file, body);
+    };
+    const waiting: string =
+      '- Owner: the door. Origin: issues/chart/solo-leaf-implement/CHART.md Off route ("a later chart under signpost 4a, opened after 15 akrogon leaves run inline"). Action: open that chart. Due check: a read of the leaf count. Done check: the chart is opened.\n';
+    const ago = (days: number): string => {
+      const date: Date = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+      return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+    };
+    write(resolve(store, 'CHART.md'), `# root\n\n## Waiting steps\n${waiting}`);
+    write(resolve(store, 'waiting-ended/CHART.md'), `# ended\n\n## Waiting steps\n${waiting}\nClosed ${ago(61)}\n`);
+    write(resolve(store, 'waiting-open/CHART.md'), `# open\n\n## Waiting steps\n${waiting}`);
+    write(resolve(store, 'none-chart/CHART.md'), '# none\n\n## Waiting steps\n- none\n');
+    write(resolve(store, 'pending-only/CHART.md'), `# pending\n\n## Pending steps\n${waiting}`);
+    write(resolve(store, 'offroute-only/CHART.md'), `# off\n\n## Off route\n${waiting}`);
+    write(resolve(store, 'empty-chart/CHART.md'), '# empty\n\n## Waiting steps\n');
+    write(resolve(g.root, 'issues/chart/quiet/CHART.md'), '# quiet\n\n## Waiting steps\n- nothing\n');
+    const result: Result = await cli(f, ['status'], '/');
+    expect(result.code, result.stderr).toBe(0);
+    const lines: string[] = result.stdout.split('\n').filter((line: string) => line.includes('waiting steps:'));
+    expect(lines).toEqual(['  waiting steps: chart, waiting-ended, waiting-open']);
+  } finally {
+    f.clean();
+    g.clean();
+  }
+});
