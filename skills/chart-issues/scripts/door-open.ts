@@ -3,10 +3,10 @@
 // `bun <skill-folder>/scripts/door-open.ts` from the door's working directory. It prints facts only:
 // each step's command, combined output and exit code, in SKILL.md's order, and keeps going after a
 // failed step. Due or not due, imports and seed decisions stay the door's judgment.
-import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { relative, resolve } from 'node:path';
-import { currentRepo, readGlobal, type Repo } from '../../../src/config';
+import { commonDirectory, expandPath, globalHome, readGlobal } from '../../../src/config';
 import { seedFiles } from '../../../src/pull';
 import { section } from '../../../src/waiting';
 
@@ -115,37 +115,50 @@ function skip(name: string, cwd: string): void {
   console.log(`skipped: ${name}: ${cwd} is not a registered akrogon checkout`);
 }
 
+// Match currentRepo's checkout without parsing issues/config.yaml before the config step can report errors.
+async function registeredRoot(cwd: string): Promise<string | null> {
+  const common: string | null = await commonDirectory(cwd);
+  if (common === null) return null;
+  const matches: string[] = [];
+  for (const path of Object.values(readGlobal().repos)) {
+    const root: string = expandPath(path, globalHome());
+    if (existsSync(resolve(root, 'issues/config.yaml')) && (await commonDirectory(root)) === common)
+      matches.push(realpathSync(root));
+  }
+  if (matches.length > 1) throw new Error(`Multiple registered checkouts for ${cwd}`);
+  return matches[0] ?? null;
+}
+
 const cwd: string = process.cwd();
-const repo: Repo | null = await currentRepo(readGlobal(), cwd);
-const at: string = repo === null ? cwd : repo.root;
+const root: string | null = await registeredRoot(cwd);
 
 console.log('step: config');
-await akrogon('config', at);
+await akrogon('config', root ?? cwd);
 
-if (repo === null) skip('pull', cwd);
+if (root === null) skip('pull', cwd);
 else {
   console.log('step: pull');
   console.log(`pull time: ${new Date().toISOString()}`);
-  await akrogon('pull', at);
+  await akrogon('pull', root);
 }
 
-if (repo === null) skip('flaky', cwd);
+if (root === null) skip('flaky', cwd);
 else {
   console.log('step: flaky');
-  await akrogon('flaky', at);
+  await akrogon('flaky', root);
 }
 
 console.log('step: status');
-await akrogon('status', at);
+await akrogon('status', root ?? cwd);
 
-if (repo === null) skip('due', cwd);
+if (root === null) skip('due', cwd);
 else {
   console.log('step: due');
-  await dueChecks(at);
+  await dueChecks(root);
 }
 
-if (repo === null) skip('seeds', cwd);
+if (root === null) skip('seeds', cwd);
 else {
   console.log('step: seeds');
-  seedScan(at);
+  seedScan(root);
 }
