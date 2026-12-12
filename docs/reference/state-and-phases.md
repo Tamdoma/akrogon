@@ -29,15 +29,15 @@ A seat reports its work with one call:
 akrogon phase <slug> <next-phase> --slot <A|B> [--verdict <ready|nits|fix>] [--reason <text>] [--check] [--attempt <id>] [--pairs <n>]
 ```
 
-- In a phase with two seats, the first call only records that seat as done. The leaf moves when the last required seat calls. In a one-seat phase `--slot` may be left out.
+- Each phase that requires a seat has exactly one. If you omit `--slot`, Akrogon infers that seat.
 - B's moves from check.repair to merge or check.fix on a non-direct leaf need `--pairs <n>`, a non-negative integer recording how many pairs B repaired in the visit; the refusal names the flag and moves nothing. Every other call shape refuses `--pairs` naming the reason: any other move, a call without `--slot B`, a direct leaf, or a value that is not a non-negative integer. `check.repair -> failed` takes only `--reason`, direct leaves never take the flag and slotless operator recovery moves are unchanged. The row written with the flag carries the count as `pairs` in `issues/log.jsonl`; rows without it carry no `pairs` key and still parse.
-- check.review needs `--verdict`, and every other phase refuses it. When all required seats are done, any `fix` verdict sends the leaf to check.repair. Otherwise it goes to merge. The exception is the direct move: a requested `check.fix` is honoured when the verdict is `fix`, B is the sole required reviewer and the leaf is not direct, and refused otherwise, before any verdict is recorded.
+- check.review needs `--verdict`, and every other phase refuses it. B's verdict moves the leaf immediately. Any recorded `fix` sends it to check.repair. Otherwise it goes to merge. B can request `check.fix` directly only with a `fix` verdict on a non-direct leaf.
 - `--check` runs the same gates and moves nothing. It prints `ok` when the move would pass. A merge leaf refuses it, as the merge rule below states.
 - The gates refuse a move when the worktree has uncommitted work, the branch changes files under `issues/`, or a changed, deleted or added test file has no `Test-Change:` trailer. The move into check.review also needs a non-empty branch and a green `akrogon verify` receipt for HEAD. The move from check.repair to merge needs the same receipt, skipped only for a leaf returning unedited from a red merge exit as `merge_exit` below states.
 - A merge leaf holds no seat: a `phase` call on it carrying `--slot` or `--attempt` is refused, and `merged --check` is refused as the seat protocol. `check.fix` is refused there at all; a leaf-caused red takes check.fix from check.repair. A slot-less `merged` call on the leaf holding the turn lands an applied batch; on a non-holder it is refused naming the holder. See [merge-issue](../../skills/merge-issue/SKILL.md).
 - Every completed move clears the pass records: `done`, `verdict`, `prompted`, `prompted_at`, `delivery_error`, `attempts`, `lost` and `errored`.
 
-Any seat can stop the leaf:
+The required seat can stop the leaf with this command.
 
 ```sh
 akrogon phase <slug> failed --slot <A|B> --reason "<what blocks the work>"
@@ -52,7 +52,7 @@ akrogon phase <slug> implement
 akrogon next <slug>
 ```
 
-Recovery keeps `fix_rounds`, so a review after a repair round stays B only. A merged leaf never moves again.
+Recovery keeps `fix_rounds`. Slot B reviews every round. A merged leaf never moves again.
 
 ## State fields
 

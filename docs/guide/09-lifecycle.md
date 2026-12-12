@@ -75,7 +75,7 @@ After you start work with `akrogon next`, you do not copy prompts between panes.
 - Whenever a seat ends a turn, becomes `blocked`, finishes, or is lost, it triggers `akrogon next --wake` (the same automatic sweep without self-update).
 - Each committed `akrogon phase` transition also wakes the leaf and its repository's merge pass.
 
-Because progress lives in plain-text files under `issues/open/weekly-client-report/csv-export/` (`state.yaml`, `plan.md`, `implementation/report.md`, `review-A.md`, `review-B.md`) rather than in an agent's chat memory, a closed terminal or full context window never loses progress. The next pass reads the files and picks up where the leaf left off.
+Because progress lives in plain-text files under `issues/open/weekly-client-report/csv-export/` (`state.yaml`, `plan.md`, `implementation/report.md`, `review-B.md`) rather than in an agent's chat memory, a closed terminal or full context window never loses progress. The next pass reads the files and picks up where the leaf left off.
 
 ## Lifecycle phases at a glance
 
