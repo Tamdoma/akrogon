@@ -40,9 +40,9 @@ const seenSchema = z
 const stepSchema = z.object({ step: z.string(), result: z.string() }).passthrough();
 type Step = z.infer<typeof stepSchema>;
 
-type Run = { tier: Tier; bin: string; address: string; chart: () => string | null };
+type Run = { tier: Tier; address: string; chart: () => string | null };
 
-async function startDoor(kind: string): Promise<Run> {
+async function withDoor(kind: string, check: (run: Run) => Promise<void>): Promise<void> {
   const root: string = required('AKROGON_E2E_ROOT');
   const bin: string = resolve(root, `clean-start-${kind}-bin`);
   const envFile: string = resolve(bin, 'env.sh');
@@ -61,6 +61,16 @@ async function startDoor(kind: string): Promise<Run> {
     { a: door, b: door, consultant },
     { bin, dir: bin },
   );
+  try {
+    await check(await startDoor(tier, kind, envFile));
+  } finally {
+    const left: string[] = await stopTier(tier, [bin]);
+    tier.record(`${kind}-absence.txt`, JSON.stringify({ left }));
+    expect(left).toEqual([]);
+  }
+}
+
+async function startDoor(tier: Tier, kind: string, envFile: string): Promise<Run> {
   writeFileSync(envFile, `export AKROGON_HOME=${quote(tier.home)} XDG_RUNTIME_DIR=${quote(tier.runtime)}\n`);
   // transcriptFor runs in this process and must find the tier session where akrogon's runs find it.
   process.env.XDG_RUNTIME_DIR = tier.runtime;
@@ -98,7 +108,7 @@ async function startDoor(kind: string): Promise<Run> {
     const found: string[] = existsSync(charts) ? readdirSync(charts) : [];
     return found.length === 1 ? resolve(charts, found[0]) : null;
   };
-  return { tier, bin, address, chart };
+  return { tier, address, chart };
 }
 
 async function seen(run: Run): Promise<z.infer<typeof seenSchema>> {
@@ -189,8 +199,7 @@ function uses(path: string): Use[] {
 test('clean start fresh: the door resets after the answered signposts round and the fresh session maps', async () => {
   expect(required('AKROGON_E2E')).toBe('clean-start');
   reservedSessions(4);
-  const run: Run = await startDoor('fresh');
-  try {
+  await withDoor('fresh', async (run: Run) => {
     const { before, replyAt } = await toRound(run, 'fresh');
     const brief = (): string | null => {
       const chart: string = z.string().parse(run.chart());
@@ -239,18 +248,13 @@ test('clean start fresh: the door resets after the answered signposts round and 
     expect(fresh.some(writes)).toBe(true);
     expect(uses(before).some(writes)).toBe(false);
     expect(usage.code).toBe(0);
-  } finally {
-    const left: string[] = await stopTier(run.tier, [run.bin]);
-    run.tier.record('fresh-absence.txt', JSON.stringify({ left }));
-    expect(left).toEqual([]);
-  }
+  });
 }, 3_600_000);
 
 test('clean start superseded: input typed after the reset helper started cancels the reset and the old session continues', async () => {
   expect(required('AKROGON_E2E')).toBe('clean-start');
   reservedSessions(4);
-  const run: Run = await startDoor('superseded');
-  try {
+  await withDoor('superseded', async (run: Run) => {
     const { before } = await toRound(run, 'superseded');
     await until(
       run,
@@ -289,9 +293,5 @@ test('clean start superseded: input typed after the reset helper started cancels
       lines.findIndex((l: string) => l.includes(`continue no autopilot (handover ${entry?.time} superseded)`)),
     ).toBeGreaterThan(z.number().parse(entry?.index));
     expect(after).toBe(before);
-  } finally {
-    const left: string[] = await stopTier(run.tier, [run.bin]);
-    run.tier.record('superseded-absence.txt', JSON.stringify({ left }));
-    expect(left).toEqual([]);
-  }
+  });
 }, 3_600_000);
