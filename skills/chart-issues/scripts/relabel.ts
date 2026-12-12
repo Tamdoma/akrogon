@@ -66,7 +66,12 @@ groups.forEach((g, i) => {
   key[labels[i]] = { seat: g.seat, address: g.address, session: g.session, file: basename(g.path), written };
 });
 mkdirSync(join(slots, 'keys'), { recursive: true });
-writeFileSync(keyPath, Buffer.from(Bun.YAML.stringify(key), 'utf8').toString('base64') + '\n');
+try {
+  writeFileSync(keyPath, Buffer.from(Bun.YAML.stringify(key), 'utf8').toString('base64') + '\n', { flag: 'wx' });
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code === 'EEXIST') die(`relabel.ts: key already exists: ${keyPath}`);
+  throw error;
+}
 
 const targets: string[] = groups.map((_, i) => join(slots, `${batch}-${labels[i]}.md`));
 groups.forEach((g, i) => {
