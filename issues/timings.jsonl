@@ -26788,3 +26788,7 @@
 {"kind":"wait","slug":"final-contract-looks","reason":"merge_turn","ts":"2026-12-12T01:35:49.776Z","repo":"akrogon"}
 {"kind":"visit_start","slug":"final-contract-looks","phase":"merged","visit":0,"ts":"2026-12-12T01:35:54.050Z","repo":"akrogon"}
 {"kind":"wait","slug":"final-contract-looks","reason":"none","ts":"2026-12-12T01:36:04.915Z","repo":"akrogon"}
+{"kind":"check_start","slug":"checkout","run":"2452453b-d38a-4d7f-b67a-199386dd39e0","name":"unreadable-proc","scope":"leaf","wait_ms":7,"ts":"2026-12-12T10:22:58.081Z","repo":"akrogon"}
+{"kind":"check_end","slug":"checkout","run":"2452453b-d38a-4d7f-b67a-199386dd39e0","name":"unreadable-proc","scope":"leaf","exit":0,"duration_ms":1049,"log":"/home/ivan/Work/infra/akrogon/issues/chart/phase-log-eacces/direct/check-unreadable-proc-1797070979130-2094307.log","ts":"2026-12-12T10:22:59.130Z","repo":"akrogon"}
+{"kind":"check_start","slug":"checkout","run":"410b050c-c8bf-4dbd-b7cb-17ddefea70a5","name":"bun-nondumpable","scope":"leaf","wait_ms":7,"ts":"2026-12-12T10:28:57.831Z","repo":"akrogon"}
+{"kind":"check_end","slug":"checkout","run":"410b050c-c8bf-4dbd-b7cb-17ddefea70a5","name":"bun-nondumpable","scope":"leaf","exit":0,"duration_ms":1038,"log":"/home/ivan/Work/infra/akrogon/issues/chart/phase-log-eacces/direct/check-bun-nondumpable-1797071338869-2116898.log","ts":"2026-12-12T10:28:58.869Z","repo":"akrogon"}

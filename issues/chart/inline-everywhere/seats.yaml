@@ -1,0 +1,32 @@
+opened: '2026-12-12T09:57:44Z'
+seats:
+  - seat: A
+    address: t57w
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/2a8dd559-524f-4483-9435-9e56ddb32a0a.jsonl
+  - seat: B
+    address: t62s
+    name: ak-slot-b-t57w
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-12T10-01-18-768Z_e9139ba6-c519-4a2a-a3ff-f1b5da9c7207.jsonl
+  - seat: C
+    address: t62t
+    name: ak-slot-c-t57w
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/1517869a-a775-44b7-bee7-cdaf6c9df923.jsonl
+  - seat: D
+    address: t62v
+    name: ak-slot-d-t57w
+    recipe:
+      harness: pi
+      model: meta/muse-wonder-full-1.0
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-12T10-01-20-950Z_61444c0b-4393-4532-9eb1-189ccca0a6f9.jsonl
