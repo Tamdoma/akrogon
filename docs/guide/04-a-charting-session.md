@@ -41,7 +41,7 @@ Here is what consultants do during charting: **consultants map the codebase and 
 Specifically, for both the opening map and every open decision:
 
 1. The charting agent and each consultant inspect the code and research the question blind, without seeing the charting agent's draft or each other's notes.
-2. The charting agent merges the finished notes, tagging each point with the labels of the notes that raised it, such as `(x3)` or `(x3,k7)`. The tags show where a point came from, never who agreed, and the charting agent states its own current leaning as one position among the rest.
+2. With two or more consultant replies, each note gets a random label before the charting agent reads it. The agent merges the notes and tags each point with the labels of the notes that raised it, such as `(x3)` or `(x3,k7)`. With one consultant reply, the tags use seat letters. The agent presents its own view as one position among the rest.
 3. Each consultant reads the merged notes and sends back one short rebuttal listing only where it still disagrees.
 4. The charting agent presents the question to you with those remaining disagreements visible before you decide.
 
@@ -110,7 +110,7 @@ Every chart stays saved under `issues/chart/<slug>/` even after hand-off:
 - `INTAKE.md`: your original notes and any mirrored GitHub issues, kept separate from agent findings.
 - `forks/signposts.md`: the session's signposts and needs sheet.
 - `forks/<fork-slug>.md`: each question, its evidence, and its settled answer.
-- `slots/`: blind notes and rebuttals, relabelled under random labels before the charting agent reads them, with the committed `keys/` and `merged/` files kept so who wrote what can be graded later.
+- `slots/`: blind notes and rebuttals. Git keeps the merged notes in `merged/` and the label keys in `keys/` for later grading. A batch with one consultant reply records the seat in the merged notes and has no key.
 - `seats.yaml` and `USAGE.md`: recorded terminals and turn and token (AI usage) summary for the chart.
 
 ![The chart folder issues/chart/weekly-client-report/ holds CHART.md, INTAKE.md, forks/signposts.md, one forks file per question, slots/, seats.yaml and USAGE.md. From the t-client-portal tab, akrogon status --charts shows every chart.](../pictures/chart-records.svg)
