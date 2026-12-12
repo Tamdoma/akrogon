@@ -222,6 +222,16 @@ export function unitProcs(slice: string, unit: string): { pid: number; name: str
   return found;
 }
 
+export function readProc<T>(read: () => T): T | undefined {
+  try {
+    return read();
+  } catch (error) {
+    const code: string | undefined = (error as NodeJS.ErrnoException).code;
+    if (code !== 'ENOENT' && code !== 'EACCES' && code !== 'EPERM' && code !== 'ESRCH') throw error;
+    return undefined;
+  }
+}
+
 export function procRoot(): string {
   const override: string | undefined = process.env.AKROGON_PROC_ROOT;
   if (override !== undefined && (override.trim() === '' || !isAbsolute(override)))

@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync, readlinkSync, statSync, type Dir
 import { basename, dirname, join } from 'node:path';
 import { z } from 'zod';
 import { HcError, label, sessions, terminal, type Seen } from './hc';
+import { readProc } from './scope';
 
 // A process that exited between the hc read and the /proc read holds no transcript.
 function gone(error: unknown): boolean {
@@ -15,30 +16,26 @@ function gone(error: unknown): boolean {
 }
 
 function proc(pid: number): Proc | null {
-  try {
-    const fds: string = `/proc/${pid}/fd`;
-    const split = (file: string): string[] => readFileSync(`/proc/${pid}/${file}`, 'utf8').split('\0').filter(Boolean);
-    return {
-      argv: split('cmdline'),
-      env: new Map(
-        split('environ').map((entry: string): [string, string] => [
-          entry.slice(0, entry.indexOf('=')),
-          entry.slice(entry.indexOf('=') + 1),
-        ]),
-      ),
-      open: readdirSync(fds).flatMap((fd: string) => {
-        try {
-          return [readlinkSync(join(fds, fd))];
-        } catch (error) {
-          if (gone(error)) return [];
-          throw error;
-        }
-      }),
-    };
-  } catch (error) {
-    if (gone(error)) return null;
-    throw error;
-  }
+  return (
+    readProc((): Proc => {
+      const fds: string = `/proc/${pid}/fd`;
+      const split = (file: string): string[] =>
+        readFileSync(`/proc/${pid}/${file}`, 'utf8').split('\0').filter(Boolean);
+      return {
+        argv: split('cmdline'),
+        env: new Map(
+          split('environ').map((entry: string): [string, string] => [
+            entry.slice(0, entry.indexOf('=')),
+            entry.slice(entry.indexOf('=') + 1),
+          ]),
+        ),
+        open: readdirSync(fds).flatMap((fd: string) => {
+          const target: string | undefined = readProc((): string => readlinkSync(join(fds, fd)));
+          return target === undefined ? [] : [target];
+        }),
+      };
+    }) ?? null
+  );
 }
 
 function piSession(home: string, id: string): string | null {

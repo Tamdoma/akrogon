@@ -44,7 +44,7 @@ import {
   withLock,
   worktreeLock,
 } from './state';
-import { cgroupRoot, leafSlice, ownSlices, procRoot, sessionBusEnv } from './scope';
+import { cgroupRoot, leafSlice, ownSlices, procRoot, readProc, sessionBusEnv } from './scope';
 import { liveRuns, liveStartTime } from './admission';
 import { readTimings } from './timing';
 import { CommandError, command, run, spawnCaptured, type Result } from './shell';
@@ -380,16 +380,6 @@ function ownerKeeps(path: string): KeptEntry[] {
     }
   }
   return stat.isDirectory() ? readdirSync(path).flatMap((entry) => ownerKeeps(resolve(path, entry))) : [];
-}
-
-function readProc<T>(read: () => T): T | undefined {
-  try {
-    return read();
-  } catch (error) {
-    const code: string | undefined = (error as NodeJS.ErrnoException).code;
-    if (code !== 'ENOENT' && code !== 'EACCES' && code !== 'EPERM' && code !== 'ESRCH') throw error;
-    return undefined;
-  }
 }
 
 // One scan of this uid's processes: pid to the targets of its cwd and open

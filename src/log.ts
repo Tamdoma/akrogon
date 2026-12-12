@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { base, type Repo } from './config';
 import { command } from './shell';
 import { transcriptFor } from './transcript';
-import { HcError } from './hc';
 import { type State } from './state';
 import { historicalPhaseSchema, slotSchema, verdictSchema, type Slot } from './routing';
 
@@ -58,8 +57,13 @@ export async function logMove(
     seat === undefined
       ? null
       : await transcriptFor(seat).catch((error: unknown) => {
-          if (!(error instanceof HcError)) throw error;
-          console.warn(JSON.stringify({ warning: 'transcript lookup failed', slug: after.slug, error: error.message }));
+          console.warn(
+            JSON.stringify({
+              warning: 'transcript lookup failed',
+              slug: after.slug,
+              error: error instanceof Error ? error.message : String(error),
+            }),
+          );
           return null;
         });
   appendFileSync(
