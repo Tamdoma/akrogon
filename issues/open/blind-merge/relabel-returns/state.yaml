@@ -1,0 +1,7 @@
+slug: relabel-returns
+phase: plan.synthesis
+created: '2026-12-12'
+repo: akrogon
+blocked-by: []
+sources:
+  - Tamdoma/akrogon#204

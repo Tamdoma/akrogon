@@ -30,6 +30,110 @@ seats:
       model: meta/muse-wonder-full-1.0
       effort: high
     session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-12T10-01-20-950Z_61444c0b-4393-4532-9eb1-189ccca0a6f9.jsonl
+  - seat: A
+    address: t57w
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/8a15a2d1-997a-4889-9682-a51facd45485.jsonl
+  - seat: B
+    address: t63b
+    name: ak-slot-b-t57w
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-12T10-42-53-314Z_5db922ea-65ac-48f5-b08a-23e5dd09cafd.jsonl
+  - seat: C
+    address: t63c
+    name: ak-slot-c-t57w
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/c010fb85-6a5f-412e-8ddf-43ff8aa53b05.jsonl
+  - seat: D
+    address: t63d
+    name: ak-slot-d-t57w
+    recipe:
+      harness: pi
+      model: meta/muse-wonder-full-1.0
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-12T10-42-54-848Z_991a1b93-f0e2-4d19-9cb3-f65e9f5b426e.jsonl
+  - seat: B
+    address: t63g
+    name: ak-slot-b-t57w
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-blind-merge--/2026-12-12T12-01-07-915Z_55cd44fe-b93d-4609-b3a1-171db624c88b.jsonl
+  - seat: C
+    address: t63h
+    name: ak-slot-c-t57w
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon-issues-chart-blind-merge/bd603e83-84bd-4e49-8119-620c31dcd043.jsonl
+  - seat: D
+    address: t63j
+    name: ak-slot-d-t57w
+    recipe:
+      harness: pi
+      model: meta/muse-wonder-full-1.0
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-blind-merge--/2026-12-12T12-01-10-786Z_e25af3dd-43d8-4961-b29c-2da04a9dddb9.jsonl
+  - seat: B
+    address: t63k
+    name: ak-slot-b-t57w
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-blind-merge--/2026-12-12T12-12-42-380Z_e15d7f16-5ffd-445b-a727-60ffb4e98c55.jsonl
+  - seat: C
+    address: t63m
+    name: ak-slot-c-t57w
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon-issues-chart-blind-merge/a6e27b44-ca62-438c-97f5-8cdde7de76f9.jsonl
+  - seat: D
+    address: t63n
+    name: ak-slot-d-t57w
+    recipe:
+      harness: pi
+      model: meta/muse-wonder-full-1.0
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-blind-merge--/2026-12-12T12-12-44-210Z_75041356-4f7c-4236-b2c4-2ee8ded6717d.jsonl
+  - seat: B
+    address: t63p
+    name: ak-slot-b-t57w
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-blind-merge--/2026-12-12T12-22-39-654Z_4ba0a2ee-3496-40c3-a2eb-9b4a2b748864.jsonl
+  - seat: C
+    address: t63q
+    name: ak-slot-c-t57w
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon-issues-chart-blind-merge/9393ee1b-b2db-47bc-9737-0121250f7ca3.jsonl
+  - seat: D
+    address: t63r
+    name: ak-slot-d-t57w
+    recipe:
+      harness: pi
+      model: meta/muse-wonder-full-1.0
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-blind-merge--/2026-12-12T12-22-41-625Z_f90f246d-d48f-4195-8e80-65030e3378fb.jsonl
 spans:
   - from: '2026-12-12T09:57:44Z'
     to: '2026-12-12T10:13:12Z'
+  - from: '2026-12-12T10:41:54Z'
+    to: '2026-12-12T12:28:36Z'

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: a dropped slice commit stays readable by hash in the leaf worktree
+    command: scratch repo with git worktree add; commit common, commit slice, git reset --hard HEAD~1, git gc, git gc --prune=now in the main checkout, git cat-file -t and git show --stat on the slice hash
+    identity: local user, no remote
+    target: git 2.56.1
+    version: git 2.56.1
+    date: '2026-12-12'
+    result: commit; subject slice; f | 1 +
+    cleanup: scratch repo removed, confirmed
+    limits: retention holds while the leaf worktree and its reflog exist, not after owner close
+    record: issues/chart/blind-merge/forks/autopilot-drops.md

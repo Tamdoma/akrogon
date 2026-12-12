@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: git ignore semantics for the two allowlist lines
+    command: fresh git init under the scratchpad, .gitignore from allowlistBlock() at a14da4b4 plus the two lines, git status --porcelain --untracked-files=all and git check-ignore -v --no-index
+    identity: local user, no remote
+    target: git 2.56.1
+    version: akrogon a14da4b4
+    date: '2026-12-12'
+    result: keys/f.b64, merged/f.md and forks/f.md trackable; f-merged.md, map-B.md, f-x7.md and keys/f.yaml ignored
+    cleanup: scratch repo removed, confirmed
+    limits: does not prove adoption in other registered repos, which happens only when init or prune rewrites their block
+    record: issues/chart/blind-merge/forks/relabel-files.md
+  - operation: grading reader decodes a key with base64 -d
+    command: sample key YAML encoded with base64 -w0, decoded with base64 -d, cmp against the original
+    identity: local user
+    target: GNU coreutils base64
+    version: GNU coreutils 9.12
+    date: '2026-12-12'
+    result: round trip identical
+    cleanup: scratch files removed, confirmed
+    limits: proves the reader command on this host, not the script's output
+    record: issues/chart/blind-merge/forks/relabel-files.md
