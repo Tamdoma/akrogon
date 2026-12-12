@@ -62,7 +62,16 @@ test("one fixture's teardown stops only its own slices; a second fixture's same-
     );
     Bun.spawnSync(['mkfifo', gate]);
     expect((await cli(two, ['phase', slug, 'implement', '--slot', 'A'], two.root, coreTwo.env)).code).toBe(0);
-    await coreTwo.waitFor(seatTwo.address, (t) => t.status?.state === 'working');
+    // The move's reset reopens A (the fake harness resets by reopening), so two's live seat is the
+    // fresh terminal holding the implement turn.
+    let seatTwoLive: Terminal | undefined;
+    for (let attempt = 0; attempt < 150 && seatTwoLive === undefined; attempt++) {
+      const found: Terminal[] = await coreTwo.terminals({ 'akrogon.leaf': slug, 'akrogon.seat': 'a' }, false);
+      seatTwoLive = found.find((t) => t.address !== seatTwo.address);
+      if (seatTwoLive === undefined) await Bun.sleep(200);
+    }
+    expect(seatTwoLive, 'no reopened A terminal for the second fixture').toBeDefined();
+    await coreTwo.waitFor(seatTwoLive!.address, (t) => t.status?.state === 'working');
     // One's teardown lands while two's seat is live: core stop, slice stop, home removal.
     await coreOne.stop();
     await stopSlice(nameOne, slug, one.home);
@@ -71,14 +80,14 @@ test("one fixture's teardown stops only its own slices; a second fixture's same-
     // leaf slice (`/proc/<pid>/cgroup` ending `/<slice>/<unit>`), not a terminal row that can
     // lag the kill. `systemctl --user stop` returns after the slice is stopped.
     expect(leafSlice({ name: nameOne }, slug, one.home)).not.toBe(leafSlice({ name: nameTwo }, slug, two.home));
-    const procFile: string = `/proc/${z.number().parse(seatTwo.pid)}/cgroup`;
-    expect(existsSync(procFile), `seat ${seatTwo.address} pid ${seatTwo.pid} ended`).toBe(true);
+    const procFile: string = `/proc/${z.number().parse(seatTwoLive!.pid)}/cgroup`;
+    expect(existsSync(procFile), `seat ${seatTwoLive!.address} pid ${seatTwoLive!.pid} ended`).toBe(true);
     const cgroup: string = readFileSync(procFile, 'utf8').trim();
     expect(cgroup).toContain(`/${leafSlice({ name: nameTwo }, slug, two.home)}/`);
     writeFileSync(gate, 'go\n');
-    await coreTwo.waitFor(seatTwo.address, (t) => t.turn >= 2 && t.status?.state === 'idle');
-    expect(coreTwo.tasks(seatTwo.address)).toEqual([
-      `plan-issue ${slug} slot=A phase=plan.synthesis leaf=${pathTwo}`,
+    await coreTwo.waitFor(seatTwoLive!.address, (t) => t.turn >= 1 && t.status?.state === 'idle');
+    expect(coreTwo.tasks(seatTwo.address)).toEqual([`plan-issue ${slug} slot=A phase=plan.synthesis leaf=${pathTwo}`]);
+    expect(coreTwo.tasks(seatTwoLive!.address)).toEqual([
       `implement-issue ${slug} slot=A phase=implement leaf=${pathTwo}`,
     ]);
   } finally {
