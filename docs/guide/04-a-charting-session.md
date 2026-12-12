@@ -70,6 +70,7 @@ Before asking detailed questions, the charting agent and any consultants inspect
 - Which parts of the app the change touches (for instance, the existing report table view and the client metrics query).
 - Which choices are still open and would change the outcome.
 - Practical risks over the life of the feature (such as timeouts on large client accounts or broken date ranges across timezones).
+- Where else a reported bug's cause breaks things, so one fix covers them all, and which separate bugs found along the way get their own report.
 
 Because the map checks real code first, it often removes work you did not need or reveals that one request is actually two separate jobs.
 
