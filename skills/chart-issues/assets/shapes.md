@@ -80,7 +80,7 @@ Every mode entry's address is A's hc terminal and its transcript path is the one
 
 ## Left open
 
-<written after an end marker is appended and placed above it: each `akrogon status --reports` line naming this chart as a `- ` item, or `- none`>
+<its lines are in handoff.md>
 ```
 
 Owed work is later work a fork's Taken or the operator's words commit someone to act on or observe; the test is the agreed action or observation, never the trigger's likelihood. Everything else is an exclusion, which may name unwatched reopen evidence, and Off route holds exclusions only. Same-repo code consuming another leaf's merged output is a leaf with `blocked-by`, not a waiting step. Everything else owed is one bullet under `## Waiting steps`, opening `- Owner:` and naming origin (the fork path or the operator's words), action, a free read-only due check and a done check; a count in a step carries its baseline, population and evidence source. No owner, no step: the fork goes back. A waiting step never waives prerequisites, approvals or required proofs, and never replaces the withheld-source closure rule. Plain `akrogon status` names each chart holding a waiting step, and `akrogon prune` leaves such a chart untouched.
