@@ -6,7 +6,7 @@
 // by label. No printed line puts a label beside a seat, address, session or
 // original path. Every refusal is checked before the first write.
 import { randomInt } from 'node:crypto';
-import { existsSync, mkdirSync, renameSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 
 type Entry = { path: string; seat: string; address: string; session: string };
@@ -33,33 +33,26 @@ const slots: string = resolve(slotsArg);
 const keyPath: string = join(slots, 'keys', `${batch}.b64`);
 if (existsSync(keyPath)) die(`relabel.ts: key already exists: ${keyPath}`);
 
-const labelFile: RegExp = new RegExp(`^${batch}-[a-z][0-9]\\.md$`);
 const seen: Set<string> = new Set();
 for (const g of groups) {
   const resolved: string = resolve(g.path);
   if (seen.has(resolved)) die(`relabel.ts: same path given twice: ${g.path}`);
   seen.add(resolved);
   if (dirname(resolved) !== slots) die(`relabel.ts: input is not in the slots folder: ${g.path}`);
-  if (labelFile.test(basename(resolved))) die(`relabel.ts: input already carries a label name: ${g.path}`);
   const st = statSync(resolved, { throwIfNoEntry: false });
   if (st === undefined) die(`relabel.ts: input does not exist: ${g.path}`);
   if (!st.isFile()) die(`relabel.ts: input is not a file: ${g.path}`);
 }
 
-const letters: string = 'abcdefghijklmnopqrstuvwxyz';
-function drawLabel(used: Set<string>): string {
-  for (;;) {
-    const n: number = randomInt(260);
-    const label: string = `${letters[Math.floor(n / 10)]}${n % 10}`;
-    if (used.has(label)) continue;
-    if (existsSync(join(slots, `${batch}-${label}.md`))) continue;
-    used.add(label);
-    return label;
-  }
-}
+const pool: string[] = [...'abcdefghijklmnopqrstuvwxyz'].flatMap((letter) =>
+  Array.from({ length: 10 }, (_, digit) => `${letter}${digit}`),
+);
+const targetName = (label: string): string => `${batch}-${label}.md`;
+const existing: Set<string> = new Set(existsSync(slots) ? readdirSync(slots) : []);
+const collision: string | undefined = pool.map(targetName).find((name) => existing.has(name));
+if (collision !== undefined) die(`relabel.ts: target already exists: ${join(slots, collision)}`);
 
-const used: Set<string> = new Set();
-const labels: string[] = groups.map(() => drawLabel(used));
+const labels: string[] = groups.map(() => pool.splice(randomInt(pool.length), 1)[0]);
 const written: string = new Date().toISOString();
 const key: Record<string, { seat: string; address: string; session: string; file: string; written: string }> = {};
 groups.forEach((g, i) => {
@@ -73,7 +66,7 @@ try {
   throw error;
 }
 
-const targets: string[] = groups.map((_, i) => join(slots, `${batch}-${labels[i]}.md`));
+const targets: string[] = labels.map((label) => join(slots, targetName(label)));
 groups.forEach((g, i) => {
   try {
     renameSync(resolve(g.path), targets[i]);
@@ -83,4 +76,4 @@ groups.forEach((g, i) => {
 });
 const stamp: Date = new Date();
 for (const t of targets) utimesSync(t, stamp, stamp);
-for (const label of [...labels].sort()) process.stdout.write(`${join(slots, `${batch}-${label}.md`)}\n`);
+for (const target of targets.sort()) process.stdout.write(`${target}\n`);
