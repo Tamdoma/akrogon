@@ -449,6 +449,7 @@ async function send(): Promise<string> {
         };
   };
   checkDeadline();
+  for (const s of todo) writeFileSync(briefPath(s.letter), brief(s.letter, seatOf(s).fresh, task, rule));
   save({
     transcript: batch.transcript === '' ? aTranscript : batch.transcript,
     boundary: batch.transcript === '' ? position : batch.boundary,
@@ -457,7 +458,6 @@ async function send(): Promise<string> {
     ),
   });
   if (busy.length > 0) return 'check-in';
-  for (const s of todo) writeFileSync(briefPath(s.letter), brief(s.letter, seatOf(s).fresh, task, rule));
   const restarts = todo.flatMap((s) => (s.spec.kind === 'restart' ? [s.spec.old] : []));
   if (restarts.length > 0) {
     await column(['--save', door, ...createdAddresses()]);
