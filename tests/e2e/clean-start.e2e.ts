@@ -7,14 +7,22 @@
 // session consumes the handover entry. Each case stops at that boundary and the tier is stopped.
 // hc programs take the core's environment, not the caller's, so the reset helper and the door's akrogon
 // calls reach the scratch home through `bun` and `akrogon` stand-ins first on the core's PATH.
-// Claude Code trusts only the exact folder it was told to, so the door's first start in each case's fresh
-// repo shows the folder-trust dialog; answerTrust answers it and the entry is the grant's retained one.
-// Run: akrogon run-check --name clean-start-tier -- env AKROGON_SESSIONS=8 AKROGON_E2E=clean-start
+// answerTrust answers Claude's folder-trust dialog inside the tier's private home.
+// Run: akrogon run-check --name clean-start-tier -- env AKROGON_SESSIONS=8 AKROGON_SESSION_MINUTES=90 AKROGON_E2E=clean-start
 //      AKROGON_E2E_ROOT=<short temp> AKROGON_E2E_OUT=<leaf>/implementation/clean-start-tier
 //      bun test --timeout=3600000 --bail ./tests/e2e/clean-start.e2e.ts
 // A case uses the door, its reset session and the consultant with one restart: 4 planned.
 import { test, expect } from 'bun:test';
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { z } from 'zod';
 import { globalSchema, type GlobalConfig } from '../../src/config';
@@ -47,6 +55,27 @@ async function withDoor(kind: string, check: (run: Run) => Promise<void>): Promi
   const bin: string = resolve(root, `clean-start-${kind}-bin`);
   const envFile: string = resolve(bin, 'env.sh');
   mkdirSync(bin, { recursive: true });
+  // All terminals inherit the core's mounts, including consultants and the detached reset helper.
+  // Keep the logged-in Claude account, but only expose its session records for writing on the host.
+  const hc: string = quote(z.string().parse(Bun.which('hc')));
+  const column: string = quote(resolve(realpathSync(z.string().parse(Bun.which('herdr-consultant-column'))), '../..'));
+  writeFileSync(
+    resolve(bin, 'hc'),
+    `#!/bin/sh
+set -eu
+if [ "$*" != "server start" ]; then exec ${hc} "$@"; fi
+exec bwrap --ro-bind / / --dev /dev --tmpfs /tmp --tmpfs "$HOME" --tmpfs "$XDG_RUNTIME_DIR" \\
+  --bind "$XDG_RUNTIME_DIR/herdr-core" "$XDG_RUNTIME_DIR/herdr-core" --unsetenv DBUS_SESSION_BUS_ADDRESS \\
+  --bind ${quote(root)} ${quote(root)} --ro-bind ${quote(worktree)} ${quote(worktree)} \\
+  --ro-bind "$HOME/.local/bin" "$HOME/.local/bin" --ro-bind ${column} ${column} \\
+  --ro-bind /dev/null "$(command -v gh)" --dir ${quote(session.appHome)} \\
+  --file 3 "$HOME/.claude.json" --overlay-src "$HOME/.claude" --tmp-overlay "$HOME/.claude" \\
+  --tmpfs "$HOME/.claude/skills" --bind "$HOME/.claude/sessions" "$HOME/.claude/sessions" \\
+  --bind "$HOME/.claude/projects" "$HOME/.claude/projects" \\
+  -- ${hc} "$@" 3<"$HOME/.claude.json"
+`,
+    { mode: 0o755 },
+  );
   for (const [name, exec] of [
     ['bun', quote(process.execPath)],
     ['akrogon', `${quote(process.execPath)} ${quote(entry)}`],
@@ -79,6 +108,7 @@ async function startDoor(tier: Tier, kind: string, envFile: string): Promise<Run
     'Operator note, no autopilot. Chart this for the registered repo akre2e: the repo has no README.md; add one that says how to run its checks.',
     `Consultants: create one consultant, harness ${consultant.harness}, model ${consultant.model}, effort ${consultant.effort}.`,
     `The akrogon command on PATH runs ${entry}; use it, never another install.`,
+    'This is an isolated local exercise for all seats. Write only in the scratch repo. No external actions, issue filing or nested proofs. Record unrelated findings locally.',
   ].join(' ');
   const argv: string[] = harnessArgv(machine, door).argv;
   const started: SpawnResult = await tier.hc([
@@ -90,6 +120,8 @@ async function startDoor(tier: Tier, kind: string, envFile: string): Promise<Run
     'door',
     '--',
     ...argv,
+    '--strict-mcp-config',
+    '--no-chrome',
     prompt,
   ]);
   tier.record(`${kind}-door-start.txt`, `${started.stdout}\n${started.stderr}`);
