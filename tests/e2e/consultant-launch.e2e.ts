@@ -116,11 +116,9 @@ async function until<T>(deadline: number, found: () => Promise<T | null>): Promi
   }
 }
 
-type Run = { tier: Tier; bin: string; door: string; deadline: number; machine: GlobalConfig };
+type Run = { tier: Tier; door: string; deadline: number };
 
-// Starts the tier and its door on an operator note, answering Claude's folder-trust dialog, and
-// returns once the door's transcript exists.
-async function startDoor(kind: string): Promise<Run> {
+async function withDoor(kind: string, check: (run: Run) => Promise<void>): Promise<void> {
   expect(required('AKROGON_E2E')).toBe('consultant-launch');
   reservedSessions(kind === 'drop' ? 3 : 2);
   const minutes: number = z.coerce.number().positive().parse(required('AKROGON_SESSION_MINUTES'));
@@ -137,39 +135,49 @@ async function startDoor(kind: string): Promise<Run> {
     { a: consultant, b: consultant, consultant },
     { bin, dir: bin },
   );
-  // Every claude the core starts gets the scratch home; the door's akrogon is this worktree's entry.
-  const claude: string = z.string().parse(Bun.which('claude', { PATH: tier.env.PATH }));
-  writeFileSync(
-    resolve(bin, 'claude'),
-    `#!/bin/sh\nexport AKROGON_HOME=${quote(tier.home)} XDG_RUNTIME_DIR=${quote(tier.runtime)}\nexec ${quote(claude)} "$@"\n`,
-    { mode: 0o755 },
-  );
-  writeFileSync(resolve(bin, 'akrogon'), `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(entry)} "$@"\n`, {
-    mode: 0o755,
-  });
-  process.env.XDG_RUNTIME_DIR = tier.runtime;
-  const note: string = [
-    'Operator note, no autopilot.',
-    'Chart this for the registered repo akre2e: the repo has no README.md; add one that names the repo.',
-    'Consultants: create one consultant, harness claude, model claude-haiku-5-5, effort high.',
-    `The akrogon command on PATH runs ${entry}; use it, never another install.`,
-  ].join(' ');
-  const prompt: string = `Read and follow ${skill}/SKILL.md, the chart-issues skill loaded from that folder. ${note}`;
-  const argv: string[] = harnessArgv(machine, { harness: 'claude', model: 'claude-opus-5-5', effort: 'high' }).argv;
-  const ran = await tier.hc(['run', '--bg', '--json', '--no-parent', '--name', 'door', '--', ...argv, prompt]);
-  tier.record(`${kind}-door-start.txt`, `${ran.stdout}\n${ran.stderr}`);
-  expect(ran.code).toBe(0);
-  const door: string = z.object({ address: z.string() }).parse(JSON.parse(ran.stdout)).address;
-  const { transcriptFor } = await import('../../src/transcript');
-  const transcript: string | null = await until(deadline, async () => {
-    const screen: string = (await tier.hc(['read', door])).stdout;
-    const trust: string | undefined = screen.split('\n').find((l: string) => l.includes('Yes, I trust this folder'));
-    if (trust !== undefined) await tier.hc(['keys', door, ...(/[❯›>]/.test(trust) ? ['enter'] : ['down', 'enter'])]);
-    return transcriptFor({ session: tier.session.name, address: door });
-  });
-  tier.record(`${kind}-door-transcript.txt`, String(transcript));
-  expect(transcript, 'the door started').not.toBeNull();
-  return { tier, bin, door, deadline, machine };
+  try {
+    // Every claude the core starts gets the scratch home; the door's akrogon is this worktree's entry.
+    const claude: string = z.string().parse(Bun.which('claude', { PATH: tier.env.PATH }));
+    writeFileSync(
+      resolve(bin, 'claude'),
+      `#!/bin/sh\nexport AKROGON_HOME=${quote(tier.home)} XDG_RUNTIME_DIR=${quote(tier.runtime)}\nexec ${quote(claude)} "$@"\n`,
+      { mode: 0o755 },
+    );
+    writeFileSync(resolve(bin, 'akrogon'), `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(entry)} "$@"\n`, {
+      mode: 0o755,
+    });
+    process.env.XDG_RUNTIME_DIR = tier.runtime;
+    const note: string = [
+      'Operator note, no autopilot.',
+      'Chart this for the registered repo akre2e: the repo has no README.md; add one that names the repo.',
+      'Consultants: create one consultant, harness claude, model claude-haiku-5-5, effort high.',
+      `The akrogon command on PATH runs ${entry}; use it, never another install.`,
+    ].join(' ');
+    const prompt: string = `Read and follow ${skill}/SKILL.md, the chart-issues skill loaded from that folder. ${note}`;
+    const argv: string[] = harnessArgv(machine, { harness: 'claude', model: 'claude-opus-5-5', effort: 'high' }).argv;
+    const ran = await tier.hc(['run', '--bg', '--json', '--no-parent', '--name', 'door', '--', ...argv, prompt]);
+    tier.record(`${kind}-door-start.txt`, `${ran.stdout}\n${ran.stderr}`);
+    expect(ran.code).toBe(0);
+    const door: string = z.object({ address: z.string() }).parse(JSON.parse(ran.stdout)).address;
+    const { transcriptFor } = await import('../../src/transcript');
+    const transcript: string | null = await until(deadline, async () => {
+      const screen: string = (await tier.hc(['read', door])).stdout;
+      const trust: string | undefined = screen.split('\n').find((l: string) => l.includes('Yes, I trust this folder'));
+      if (trust !== undefined) await tier.hc(['keys', door, ...(/[❯›>]/.test(trust) ? ['enter'] : ['down', 'enter'])]);
+      return transcriptFor({ session: tier.session.name, address: door });
+    });
+    tier.record(`${kind}-door-transcript.txt`, String(transcript));
+    expect(transcript, 'the door started').not.toBeNull();
+    try {
+      await check({ tier, door, deadline });
+    } finally {
+      tier.record(`${tier.session.name}-door-screen.txt`, (await tier.hc(['read', door])).stdout);
+    }
+  } finally {
+    const left: string[] = await stopTier(tier, [bin]);
+    tier.record(`${tier.session.name}-absence.txt`, JSON.stringify({ left }));
+    expect(left).toEqual([]);
+  }
 }
 
 // The consultant the door started through the start verb, once hc reports its launch argv.
@@ -186,18 +194,10 @@ async function consultantOf(run: Run): Promise<Terminal> {
   return terminal.parse(child);
 }
 
-async function finish(run: Run): Promise<void> {
-  run.tier.record(`${run.tier.session.name}-door-screen.txt`, (await run.tier.hc(['read', run.door])).stdout);
-  const left: string[] = await stopTier(run.tier, [run.bin]);
-  run.tier.record(`${run.tier.session.name}-absence.txt`, JSON.stringify({ left }));
-  expect(left).toEqual([]);
-}
-
 test(
   'drop: a door-started claude consultant carries at least 10,000 fewer tokens at its second call than the unflagged recipe',
-  async () => {
-    const run: Run = await startDoor('drop');
-    try {
+  () =>
+    withDoor('drop', async (run: Run) => {
       const child: Terminal = await consultantOf(run);
       const flagged: string[] = z.array(z.string()).parse(child.argv);
       const unflaggedArgv: string[] = flagged.filter(
@@ -239,10 +239,7 @@ test(
       const pair = z.object({ flagged: z.number(), unflagged: z.number() }).parse(seconds);
       console.log(`second-call context: flagged ${pair.flagged}, unflagged ${pair.unflagged}`);
       expect(pair.unflagged - pair.flagged).toBeGreaterThanOrEqual(10_000);
-    } finally {
-      await finish(run);
-    }
-  },
+    }),
   40 * 60_000,
 );
 
@@ -264,9 +261,8 @@ const stub: string = `for await (const line of console) {
 
 test(
   "mcp: a door-started claude consultant calls the stub server named in the repo's .mcp.json",
-  async () => {
-    const run: Run = await startDoor('mcp');
-    try {
+  () =>
+    withDoor('mcp', async (run: Run) => {
       // Written after the door started, so only the consultant's launch can pick the file up.
       const server: string = resolve(run.tier.home, 'probe-stub.ts');
       writeFileSync(server, stub);
@@ -298,9 +294,6 @@ test(
       run.tier.record('mcp-call.txt', String(called));
       run.tier.record('mcp-consultant-screen.txt', (await run.tier.hc(['read', child.address])).stdout);
       expect(called, 'the consultant called probe_ping and got pong').not.toBeNull();
-    } finally {
-      await finish(run);
-    }
-  },
+    }),
   40 * 60_000,
 );
