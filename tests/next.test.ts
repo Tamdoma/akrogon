@@ -862,10 +862,14 @@ test('next recovers only merge-phase work by ancestry against a non-default remo
   }
 });
 
-test('a finished seat restarts with its task', async () => {
+test('a finished seat restarts with its task and the surviving slot keeps its terminal', async () => {
   const f: HcFixture = await hcFixture();
   try {
-    const path: string = leaf(f, 'exited', 'check.review');
+    const path: string = leaf(f, 'exited', 'plan.synthesis');
+    expect((await next(f, ['exited'])).code).toBe(0);
+    const a: string = z.string().parse(readState(path).seat.A?.address);
+    await seatIdle(f, a, 1);
+    saveState(path, { ...readState(path), phase: 'check.review', prompted: {} });
     holdTurns(f);
     expect((await next(f, ['exited'])).code).toBe(0);
     const b: string = z.string().parse(readState(path).seat.B?.address);
@@ -875,7 +879,8 @@ test('a finished seat restarts with its task', async () => {
     expect(recovered.code).toBe(0);
     const restarted: string = z.string().parse(readState(path).seat.B?.address);
     expect(restarted).not.toBe(b);
-    expect(readState(path).seat.A).toBeUndefined();
+    expect(readState(path).seat.A?.address).toBe(a);
+    expect(f.core.tasks(a)).toHaveLength(1);
     expect(readState(path).attempts).toEqual({ A: 0, B: 0 });
     expect(readState(path).lost).toEqual({ A: 0, B: 1 });
     expect(f.core.tasks(restarted)).toEqual([`check-issue exited slot=B phase=check.review leaf=${path}`]);
