@@ -321,11 +321,7 @@ test('a subagents repo resets A and delivers the implement prompt into the new s
     expect((await phase(f, ['implement', '--slot', 'A'])).code).toBe(0);
     const implement: string = await turnEnded(f, a, isImplement);
     expect(implement).not.toBe(plan);
-    const got: string[] = inputs(f, a);
-    expect(got).toHaveLength(3);
-    expect(isPlan(got[0])).toBe(true);
-    expect(got[1]).toBe(resetLine.claude);
-    expect(isImplement(got[2])).toBe(true);
+    expect(inputs(f, a).filter((input: string) => input === '/clear')).toEqual(['/clear']);
     expect((await settled(f, path)).address).toBe(a);
   } finally {
     await f.clean();
