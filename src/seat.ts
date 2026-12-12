@@ -4,7 +4,7 @@
 // live A, so the sidebar indents it, outliving A and typing no notes into it; with no live A it starts
 // parentless too. A consultant starts under its caller.
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { parse } from 'shell-quote';
@@ -449,6 +449,7 @@ async function launch(
   spec: { name: string; labels: Record<string, string> },
   config: SlotConfig,
   task: string | undefined,
+  flags: string[],
 ): Promise<Started | null> {
   const harness: Harness = harnessArgv(global, config);
   const tabs: { space: string; tab: string }[] = (await docGet(space.session)).spaces.flatMap((s: Space) =>
@@ -468,7 +469,13 @@ async function launch(
           ? { 'herdr.space': space.space }
           : { 'herdr.space': tabs[0].space, 'herdr.tab': tabs[0].tab }),
       },
-      argv: ['env', ...UNSET, ...harness.argv, ...(task === undefined || harness.kind === 'agy' ? [] : [task])],
+      argv: [
+        'env',
+        ...UNSET,
+        ...harness.argv,
+        ...flags,
+        ...(task === undefined || harness.kind === 'agy' ? [] : [task]),
+      ],
     });
     if (task === undefined) {
       console.log(launched.address);
@@ -480,6 +487,28 @@ async function launch(
   } finally {
     stream.stop();
   }
+}
+
+const mcpSchema = z.looseObject({ mcpServers: z.record(z.string(), z.looseObject({})).optional() });
+
+// A claude consultant loads no user-level MCP connectors or Chrome, only the registered repo's own
+// .mcp.json servers when it names any. --mcp-config is variadic, so its path comes before another
+// option and never takes the task.
+function consultantFlags(repo: Repo, config: SlotConfig): string[] {
+  if (config.harness !== 'claude') return [];
+  const path: string = resolve(repo.root, '.mcp.json');
+  const body: string = existsSync(path) ? readFileSync(path, 'utf8') : '';
+  const servers: number =
+    body.trim() === ''
+      ? 0
+      : ((): number => {
+          try {
+            return Object.keys(mcpSchema.parse(JSON.parse(body)).mcpServers ?? {}).length;
+          } catch (error) {
+            throw new Error(`${path} is not a JSON object with an object "mcpServers"`, { cause: error });
+          }
+        })();
+  return [...(servers > 0 ? ['--mcp-config', path] : []), '--strict-mcp-config', '--no-chrome'];
 }
 
 export async function startConsultant(
@@ -502,6 +531,7 @@ export async function startConsultant(
     },
     config,
     task,
+    consultantFlags(repo, config),
   );
 }
 
@@ -526,5 +556,6 @@ export async function startWatchConsult(
     },
     recipe,
     task,
+    [],
   );
 }
