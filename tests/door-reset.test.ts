@@ -2,7 +2,16 @@
 // tests/door-agent.ts emulating claude, codex, pi or agy; the helper is started as A starts it, with
 // `hc run --bg --no-notify --rm --no-parent`, while A's turn is still open.
 import { test, expect } from 'bun:test';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, utimesSync, watch } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  utimesSync,
+  watch,
+  writeFileSync,
+} from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { z } from 'zod';
@@ -599,5 +608,408 @@ test('claude: a rename turn still open at the bound stops the helper before the 
     if (agentLines(run).some((l) => 'input' in l && l.input === '/rename hold Door')) await release(run);
     await run.core.stop();
     run.f.clean();
+  }
+});
+
+// The lock-route stand-ins (criteria 1 to 4): a real process in an hc terminal that makes itself
+// non-dumpable with prctl(PR_SET_DUMPABLE, 0) when its role says refused, then holds real FLOCKs on
+// lock files or open rollouts under a temp codex home. `hold <marker> <refused> <kind> <path>...`
+// holds every path (kind lock takes an exclusive flock on each); `wait <marker> <lock>` writes its
+// marker then blocks on the flock; `pair` runs a leader holding its path while a child moved into
+// the terminal foreground (setpgid + tcsetpgrp) holds the child's path, so the terminal pid and
+// the foreground pid are two different real processes. Markers are written only after the role's
+// descriptors are held (for wait, before the blocking flock), so a read marker proves the setup.
+const standinSource: string = `
+import ctypes, fcntl, os, signal, subprocess, sys, time
+
+def setup(refused, kind, path):
+    if refused == '1':
+        ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    fd = open(path, 'a+')
+    if kind == 'lock':
+        fcntl.flock(fd, fcntl.LOCK_EX)
+    return fd
+
+def sleep_forever():
+    while True:
+        time.sleep(3600)
+
+mode = sys.argv[1]
+if mode == 'hold':
+    held = [setup(sys.argv[3], sys.argv[4], path) for path in sys.argv[5:]]
+    with open(sys.argv[2], 'w') as marker:
+        marker.write(str(os.getpid()))
+    sleep_forever()
+elif mode == 'wait':
+    ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)
+    os.makedirs(os.path.dirname(sys.argv[3]), exist_ok=True)
+    with open(sys.argv[2], 'w') as marker:
+        marker.write(str(os.getpid()))
+    fd = open(sys.argv[3], 'a+')
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    sleep_forever()
+elif mode == 'child':
+    signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+    os.setpgid(0, 0)
+    os.tcsetpgrp(0, os.getpgrp())
+    held = setup(sys.argv[3], sys.argv[4], sys.argv[5])
+    with open(sys.argv[2], 'w') as marker:
+        marker.write(str(os.getpid()))
+    sleep_forever()
+elif mode == 'pair':
+    held = setup(sys.argv[4], sys.argv[5], sys.argv[6])
+    child = subprocess.Popen([sys.executable, os.path.abspath(__file__), 'child', sys.argv[3], sys.argv[7], sys.argv[8], sys.argv[9]])
+    with open(sys.argv[2], 'w') as marker:
+        marker.write(str(os.getpid()) + ' ' + str(child.pid))
+    child.wait()
+`;
+
+function writeStandin(f: Fixture): string {
+  const path: string = resolve(f.home, 'lock-standin.py');
+  writeFileSync(path, standinSource);
+  return path;
+}
+
+async function startStandin(core: HcCore, f: Fixture, script: string, args: string[]): Promise<string> {
+  const started: SpawnResult = await core.hc([
+    'run',
+    '--bg',
+    '--json',
+    '--no-parent',
+    '--cwd',
+    f.root,
+    '--',
+    'env',
+    `HOME=${f.home}`,
+    z.string().parse(Bun.which('python3')),
+    script,
+    ...args,
+  ]);
+  expect(started.code).toBe(0);
+  return z.object({ address: z.string() }).parse(JSON.parse(started.stdout)).address;
+}
+
+function codexRollout(home: string, id: string, payloadId: string = id): string {
+  const dir: string = resolve(home, 'sessions', '2026', '12', '12');
+  mkdirSync(dir, { recursive: true });
+  const path: string = resolve(dir, `rollout-20261212T000000-${id}.jsonl`);
+  writeFileSync(path, `${JSON.stringify({ type: 'session_meta', payload: { id: payloadId } })}\n`);
+  return path;
+}
+
+function lockFile(home: string, id: string): string {
+  return resolve(home, 'thread-writer-locks', `${id}.lock`);
+}
+
+// What a lookup through the door script prints for a terminal, with CODEX_HOME pointed at the temp home.
+async function lockLookup(core: HcCore, f: Fixture, a: string, home: string): Promise<string> {
+  const looked: SpawnResult = await spawnCaptured(
+    [process.execPath, resolve(import.meta.dir, '../skills/chart-issues/scripts/transcript.ts'), a],
+    { cwd: f.root, env: { ...core.env, HOME: f.home, AKROGON_HOME: f.home, CODEX_HOME: home } },
+  );
+  expect(looked.code).toBe(0);
+  return looked.stdout.trim();
+}
+
+function procReadCodes(pid: number): string[] {
+  const read = (name: string): string => {
+    try {
+      if (name === 'fd') readdirSync(`/proc/${pid}/fd`);
+      else readFileSync(`/proc/${pid}/environ`);
+      return 'readable';
+    } catch (error) {
+      return z.string().parse((error as NodeJS.ErrnoException).code);
+    }
+  };
+  return [read('environ'), read('fd')];
+}
+
+function expectRefused(pid: number): void {
+  for (const code of procReadCodes(pid)) expect(['EACCES', 'EPERM']).toContain(code);
+}
+
+function expectReadable(pid: number): void {
+  expect(procReadCodes(pid)).toEqual(['readable', 'readable']);
+}
+
+async function waitLockLine(pid: number, waiter: boolean): Promise<string> {
+  const deadline: number = Date.now() + 15_000;
+  for (;;) {
+    const lines: string[] = readFileSync('/proc/locks', 'utf8')
+      .split('\n')
+      .filter((line: string) => line.includes(` ${pid} `));
+    const hit: string | undefined = lines.find((line: string) => (waiter ? line.includes('->') : !line.includes('->')));
+    if (hit !== undefined) return hit;
+    if (Date.now() > deadline)
+      throw new Error(`no ${waiter ? 'waiter' : 'holder'} lock line for ${pid}: ${lines.join(';')}`);
+    await Bun.sleep(50);
+  }
+}
+
+async function waitForeground(core: HcCore, a: string, pid: number): Promise<void> {
+  const deadline: number = Date.now() + 15_000;
+  for (;;) {
+    const seen = z
+      .object({ foreground: z.object({ pid: z.number() }).nullable().optional() })
+      .passthrough()
+      .parse(JSON.parse((await core.hc(['get', '--json', a])).stdout));
+    if (seen.foreground?.pid === pid) return;
+    if (Date.now() > deadline)
+      throw new Error(`terminal ${a} foreground never became ${pid}: ${JSON.stringify(seen.foreground)}`);
+    await Bun.sleep(100);
+  }
+}
+
+test('lock route: a refused seat holding one thread lock names its rollout', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  try {
+    const home: string = resolve(f.home, 'codex');
+    const id: string = randomUUID();
+    const want: string = codexRollout(home, id);
+    const marker: string = resolve(f.home, 'ready');
+    const a: string = await startStandin(core, f, writeStandin(f), ['hold', marker, '1', 'lock', lockFile(home, id)]);
+    const pid: number = z.number().parse(parseInt((await readMarker(marker)).trim()));
+    expect((await core.get(a)).pid).toBe(pid);
+    expectRefused(pid);
+    expect(await lockLookup(core, f, a, home)).toBe(want);
+  } finally {
+    await core.stop();
+    f.clean();
+  }
+});
+
+test('lock route: a refused seat with no rollout for its thread does not answer from its label', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  try {
+    const home: string = resolve(f.home, 'codex');
+    const id: string = randomUUID();
+    const label: string = codexRollout(home, randomUUID());
+    utimesSync(label, new Date(0), new Date(0));
+    const marker: string = resolve(f.home, 'ready');
+    const a: string = await startStandin(core, f, writeStandin(f), ['hold', marker, '1', 'lock', lockFile(home, id)]);
+    const pid: number = z.number().parse(parseInt((await readMarker(marker)).trim()));
+    expect((await core.hc(['label', a, `akrogon.transcript=${label}`])).code).toBe(0);
+    expectRefused(pid);
+    expect(await lockLookup(core, f, a, home)).toBe('-');
+  } finally {
+    await core.stop();
+    f.clean();
+  }
+});
+
+test('lock route: a refused seat holding two thread locks names nothing', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  try {
+    const home: string = resolve(f.home, 'codex');
+    const ids: string[] = [randomUUID(), randomUUID()];
+    for (const id of ids) codexRollout(home, id);
+    const marker: string = resolve(f.home, 'ready');
+    const a: string = await startStandin(core, f, writeStandin(f), [
+      'hold',
+      marker,
+      '1',
+      'lock',
+      ...ids.map((id: string) => lockFile(home, id)),
+    ]);
+    const pid: number = z.number().parse(parseInt((await readMarker(marker)).trim()));
+    expectRefused(pid);
+    expect(await lockLookup(core, f, a, home)).toBe('-');
+  } finally {
+    await core.stop();
+    f.clean();
+  }
+});
+
+test('lock route: a rollout whose payload id differs from the lock thread names nothing', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  try {
+    const home: string = resolve(f.home, 'codex');
+    const id: string = randomUUID();
+    codexRollout(home, id, randomUUID());
+    const marker: string = resolve(f.home, 'ready');
+    const a: string = await startStandin(core, f, writeStandin(f), ['hold', marker, '1', 'lock', lockFile(home, id)]);
+    const pid: number = z.number().parse(parseInt((await readMarker(marker)).trim()));
+    expectRefused(pid);
+    expect(await lockLookup(core, f, a, home)).toBe('-');
+  } finally {
+    await core.stop();
+    f.clean();
+  }
+});
+
+test('lock route: a refused seat blocked on another process lock names nothing', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  let holder: Bun.Subprocess | null = null;
+  try {
+    const home: string = resolve(f.home, 'codex');
+    const id: string = randomUUID();
+    codexRollout(home, id);
+    mkdirSync(resolve(home, 'thread-writer-locks'), { recursive: true });
+    holder = Bun.spawn([z.string().parse(Bun.which('flock')), '-x', lockFile(home, id), 'sleep', '300'], {
+      stdout: 'ignore',
+      stderr: 'ignore',
+    });
+    expect(await waitLockLine(holder.pid, false)).not.toContain('->');
+    const marker: string = resolve(f.home, 'ready');
+    const a: string = await startStandin(core, f, writeStandin(f), ['wait', marker, lockFile(home, id)]);
+    const pid: number = z.number().parse(parseInt((await readMarker(marker)).trim()));
+    expectRefused(pid);
+    expect(await waitLockLine(pid, true)).toContain('->');
+    expect(await lockLookup(core, f, a, home)).toBe('-');
+  } finally {
+    holder?.kill();
+    if (holder !== null) await holder.exited;
+    await core.stop();
+    f.clean();
+  }
+});
+
+test('lock route: a readable seat with two open rollouts names nothing', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  try {
+    const home: string = resolve(f.home, 'codex');
+    const older: string = codexRollout(home, randomUUID());
+    const newer: string = codexRollout(home, randomUUID());
+    utimesSync(older, new Date('2020-01-01T00:00:00Z'), new Date('2020-01-01T00:00:00Z'));
+    utimesSync(newer, new Date('2021-01-01T00:00:00Z'), new Date('2021-01-01T00:00:00Z'));
+    const marker: string = resolve(f.home, 'ready');
+    const a: string = await startStandin(core, f, writeStandin(f), ['hold', marker, '0', 'rollout', older, newer]);
+    const pid: number = z.number().parse(parseInt((await readMarker(marker)).trim()));
+    expectReadable(pid);
+    expect(await lockLookup(core, f, a, home)).toBe('-');
+  } finally {
+    await core.stop();
+    f.clean();
+  }
+});
+
+async function spawnHolder(
+  script: string,
+  marker: string,
+  args: string[],
+): Promise<{ proc: Bun.Subprocess; pid: number }> {
+  const proc: Bun.Subprocess = Bun.spawn([z.string().parse(Bun.which('python3')), script, 'hold', marker, ...args], {
+    stdout: 'ignore',
+    stderr: 'ignore',
+  });
+  const pid: number = z.number().parse(parseInt((await readMarker(marker)).trim()));
+  expect(proc.pid).toBe(pid);
+  return { proc, pid };
+}
+
+// Readable-first cannot be built through an hc terminal: hc omits the foreground field for a
+// non-dumpable foreground process, so that pid never reaches seatPids there. The brief allows this
+// order at the function that combines the seat pids instead, with two real processes.
+test('lock route: combining two real seat pids returns the naming path in either order', async () => {
+  const f: Fixture = await fixture();
+  const holders: Bun.Subprocess[] = [];
+  try {
+    const home: string = resolve(f.home, 'codex');
+    const want: string = codexRollout(home, randomUUID());
+    const script: string = writeStandin(f);
+    const readable = await spawnHolder(script, resolve(f.home, 'readable-ready'), ['0', 'rollout', want]);
+    holders.push(readable.proc);
+    const refused = await spawnHolder(script, resolve(f.home, 'refused-ready'), [
+      '1',
+      'lock',
+      lockFile(home, randomUUID()),
+    ]);
+    holders.push(refused.proc);
+    expectReadable(readable.pid);
+    expectRefused(refused.pid);
+    const mod = (await import('../src/transcript')) as unknown as {
+      fromProcess?: (pid: number) => { path: string | null } | null;
+      combineNamed?: (answers: ({ path: string | null } | null)[]) => { path: string | null } | undefined;
+    };
+    const fromProcess = mod.fromProcess;
+    const combineNamed = mod.combineNamed;
+    if (fromProcess === undefined || combineNamed === undefined)
+      throw new Error('transcript does not export fromProcess/combineNamed for the seat-pid combination proof');
+    const readableAnswer = fromProcess(readable.pid);
+    expect(readableAnswer).toEqual({ path: want });
+    const refusedAnswer = fromProcess(refused.pid);
+    expect(refusedAnswer).toEqual({ path: null });
+    expect(combineNamed([readableAnswer, refusedAnswer])?.path).toBe(want);
+    expect(combineNamed([refusedAnswer, readableAnswer])?.path).toBe(want);
+  } finally {
+    for (const proc of holders) proc.kill();
+    for (const proc of holders) await proc.exited;
+    f.clean();
+  }
+});
+
+test('lock route: a refused terminal pid naming nothing gives way to a readable foreground pid naming its rollout', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  try {
+    const home: string = resolve(f.home, 'codex');
+    const want: string = codexRollout(home, randomUUID());
+    const marker: string = resolve(f.home, 'leader-ready');
+    const childMarker: string = resolve(f.home, 'child-ready');
+    const a: string = await startStandin(core, f, writeStandin(f), [
+      'pair',
+      marker,
+      childMarker,
+      '1',
+      'lock',
+      lockFile(home, randomUUID()),
+      '0',
+      'rollout',
+      want,
+    ]);
+    const [leaderPid, childPid]: number[] = (await readMarker(marker))
+      .trim()
+      .split(' ')
+      .map((part: string) => z.number().parse(parseInt(part)));
+    expect(z.number().parse(parseInt((await readMarker(childMarker)).trim()))).toBe(childPid);
+    await waitForeground(core, a, z.number().parse(childPid));
+    expect((await core.get(a)).pid).toBe(leaderPid);
+    expectRefused(z.number().parse(leaderPid));
+    expectReadable(z.number().parse(childPid));
+    expect(await lockLookup(core, f, a, home)).toBe(want);
+  } finally {
+    await core.stop();
+    f.clean();
+  }
+});
+
+test('lock route: a seat whose process has exited still answers from its label', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  try {
+    const home: string = resolve(f.home, 'codex');
+    const label: string = codexRollout(home, randomUUID());
+    const started: SpawnResult = await core.hc([
+      'run',
+      '--bg',
+      '--json',
+      '--no-parent',
+      '--cwd',
+      f.root,
+      '--',
+      'env',
+      `HOME=${f.home}`,
+      'sh',
+      '-c',
+      'hc label "$HC_TERMINAL_ID" "akrogon.transcript=$1"; exit 0',
+      'sh',
+      label,
+    ]);
+    expect(started.code).toBe(0);
+    const a: string = z.object({ address: z.string() }).parse(JSON.parse(started.stdout)).address;
+    await core.waitFor(a, (t) => t.state === 'finished');
+    expect(await lockLookup(core, f, a, home)).toBe(label);
+  } finally {
+    await core.stop();
+    f.clean();
   }
 });
