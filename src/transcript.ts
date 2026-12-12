@@ -203,16 +203,22 @@ function heldLockInodes(pid: number): Set<string> {
   return inodes;
 }
 
-function lockCandidates(pid: number, home: string): string[] {
+type ThreadLocks = { inodes: Set<string>; threads: string[]; complete: boolean };
+
+function lockCandidates(pid: number, home: string): ThreadLocks {
   const inodes: Set<string> = heldLockInodes(pid);
-  if (inodes.size === 0) return [];
+  if (inodes.size === 0) return { inodes, threads: [], complete: true };
   const folder: string = join(home, 'thread-writer-locks');
   const listed: Read<string[]> = read((): string[] => readdirSync(folder));
-  if (listed.state !== 'ok') return [];
-  return listed.value.flatMap((name: string): string[] => {
+  if (listed.state !== 'ok') return { inodes, threads: [], complete: false };
+  const threads: string[] = [];
+  let complete: boolean = true;
+  for (const name of listed.value) {
     const inode: Read<number> = read((): number => statSync(join(folder, name)).ino);
-    return inode.state === 'ok' && inodes.has(String(inode.value)) ? [join(folder, name)] : [];
-  });
+    if (inode.state !== 'ok') complete = false;
+    else if (inodes.has(String(inode.value))) threads.push(basename(name, '.lock'));
+  }
+  return { inodes, threads, complete };
 }
 
 function rolloutFiles(home: string, thread: string): string[] {
@@ -271,18 +277,19 @@ function rolloutId(path: string): string | null {
   return meta.success ? meta.data.payload.id : null;
 }
 
-// Null when the seat holds no lock file in the codex home; one held lock names the one rollout whose
-// session_meta id is its thread, and any other count (more locks, no or several such rollouts) names none.
-function lockTranscript(pid: number): Named | null {
-  const home: string = codexHome();
-  const candidates: string[] = lockCandidates(pid, home);
-  if (candidates.length === 0) return null;
-  if (candidates.length > 1) return { path: null };
-  const thread: string = basename(candidates[0], '.lock');
+function threadRollout(home: string, thread: string): string | null {
   const valid: string[] = [
     ...new Set(rolloutFiles(home, thread).filter((path: string): boolean => rolloutId(path) === thread)),
   ];
-  return { path: valid.length === 1 ? valid[0] : null };
+  return valid.length === 1 ? valid[0] : null;
+}
+
+// Transcript lookup counts only identifiable locks. Placement also needs a complete inventory.
+function lockTranscript(pid: number): Named | null {
+  const home: string = codexHome();
+  const { threads } = lockCandidates(pid, home);
+  if (threads.length === 0) return null;
+  return { path: threads.length === 1 ? threadRollout(home, threads[0]) : null };
 }
 
 const harnessKinds: readonly Kind[] = ['claude', 'codex', 'pi', 'agy'];
@@ -357,29 +364,17 @@ function newestCwd(path: string): string | null {
 export function codexPlacements(pid: number): string[] | null {
   if (harnessKind(pid) !== 'codex') return null;
   const home: string = codexHome();
-  const inodes: Set<string> = heldLockInodes(pid);
-  if (inodes.size === 0) return null;
-  const folder: string = join(home, 'thread-writer-locks');
-  const listed: Read<string[]> = read((): string[] => readdirSync(folder));
-  if (listed.state !== 'ok') return null;
-  const threads: string[] = [];
-  for (const name of listed.value) {
-    const inode: Read<number> = read((): number => statSync(join(folder, name)).ino);
-    if (inode.state !== 'ok') return null;
-    if (inodes.has(String(inode.value))) threads.push(basename(name, '.lock'));
-  }
-  if (threads.length === 0) return null;
+  const { inodes, threads, complete } = lockCandidates(pid, home);
+  if (!complete || threads.length === 0) return null;
   const startMs: number | null = pidStartMs(pid);
   if (startMs === null) return null;
   const folders: string[] = [];
   for (const thread of [...new Set(threads)]) {
-    const valid: string[] = [
-      ...new Set(rolloutFiles(home, thread).filter((path: string): boolean => rolloutId(path) === thread)),
-    ];
-    if (valid.length !== 1) return null;
-    const created: number | null = sessionCreatedMs(valid[0]);
+    const path: string | null = threadRollout(home, thread);
+    if (path === null) return null;
+    const created: number | null = sessionCreatedMs(path);
     if (created === null || created < startMs) return null;
-    const cwd: string | null = newestCwd(valid[0]);
+    const cwd: string | null = newestCwd(path);
     if (cwd === null) return null;
     folders.push(cwd);
   }
