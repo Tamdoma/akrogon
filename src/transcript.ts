@@ -43,38 +43,30 @@ function read<T>(run: () => T): Read<T> {
   }
 }
 
-// Each descriptor is read on its own: a refused or gone cmdline, environ or fd list nulls only that
-// field, so a refusal on one descriptor drops no other route. Refused means the environ or fd read was
-// refused on a live pid; a gone process or single descriptor is skipped and refuses nothing.
-function proc(pid: number): { p: Proc; refused: boolean } {
+// A descriptor can close during the scan. A refusal instead invalidates the entire snapshot,
+// even if the process hardened after we listed its descriptors.
+function proc(pid: number): Read<Proc> {
   const split = (file: string): string[] => readFileSync(`/proc/${pid}/${file}`, 'utf8').split('\0').filter(Boolean);
   const argvRead: Read<string[]> = read((): string[] => split('cmdline'));
   const envRead: Read<string[]> = read((): string[] => split('environ'));
   const fds: string = `/proc/${pid}/fd`;
   const fdRead: Read<string[]> = read((): string[] => readdirSync(fds));
-  const open: string[] | null =
-    fdRead.state === 'ok'
-      ? fdRead.value.flatMap((fd: string): string[] => {
-          const target: Read<string> = read((): string => readlinkSync(join(fds, fd)));
-          return target.state === 'ok' ? [target.value] : [];
-        })
-      : null;
-  return {
-    p: {
-      argv: argvRead.state === 'ok' ? argvRead.value : null,
-      env:
-        envRead.state === 'ok'
-          ? new Map(
-              envRead.value.map((entry: string): [string, string] => [
-                entry.slice(0, entry.indexOf('=')),
-                entry.slice(entry.indexOf('=') + 1),
-              ]),
-            )
-          : null,
-      open,
-    },
-    refused: envRead.state === 'refused' || fdRead.state === 'refused',
-  };
+  if (fdRead.state !== 'ok') return fdRead;
+  if (envRead.state !== 'ok') return envRead;
+  if (argvRead.state !== 'ok') return argvRead;
+  const open: string[] = [];
+  for (const fd of fdRead.value) {
+    const target: Read<string> = read((): string => readlinkSync(join(fds, fd)));
+    if (target.state === 'refused') return target;
+    if (target.state === 'ok') open.push(target.value);
+  }
+  const env: Map<string, string> = new Map(
+    envRead.value.map((entry: string): [string, string] => [
+      entry.slice(0, entry.indexOf('=')),
+      entry.slice(entry.indexOf('=') + 1),
+    ]),
+  );
+  return { state: 'ok', value: { argv: argvRead.value, env, open } };
 }
 
 function piSession(home: string, id: string): string | null {
@@ -97,7 +89,7 @@ function piSession(home: string, id: string): string | null {
   return matches.length === 1 ? matches[0] : null;
 }
 
-type Proc = { argv: string[] | null; env: Map<string, string> | null; open: string[] | null };
+type Proc = { argv: string[]; env: Map<string, string>; open: string[] };
 
 // claude keeps one record per live process, <config>/sessions/<pid>.json, naming the conversation it
 // writes now: a /clear or a resume changes it, while the process's tasks folder keeps its first
@@ -138,9 +130,9 @@ type Named = { path: string | null };
 // is not written yet); null when the process is not claude or its record is unreadable or another
 // process's.
 function claudeTranscript(pid: number, p: Proc): Named | null {
-  const home: string | undefined = p.env?.get('HOME');
+  const home: string | undefined = p.env.get('HOME');
   const config: string | undefined =
-    p.env?.get('CLAUDE_CONFIG_DIR') ?? (home === undefined ? undefined : join(home, '.claude'));
+    p.env.get('CLAUDE_CONFIG_DIR') ?? (home === undefined ? undefined : join(home, '.claude'));
   if (config === undefined) return null;
   let raw: string;
   try {
@@ -172,21 +164,18 @@ function claudeTranscript(pid: number, p: Proc): Named | null {
 // agy locks presence/<id>.lock for its current conversation only (after /clear it keeps the earlier
 // conversation's database open too); that conversation is conversations/<id>.db beside it.
 function agyConversation(p: Proc): string | null {
-  const lock: string | undefined = p.open?.find(
+  const lock: string | undefined = p.open.find(
     (target: string) => basename(dirname(target)) === 'presence' && target.endsWith('.lock'),
   );
   return lock === undefined ? null : join(dirname(dirname(lock)), 'conversations', `${basename(lock, '.lock')}.db`);
 }
 
-const rollouts = (p: Proc): string[] =>
-  (p.open ?? []).filter((target: string) => /^rollout-.*\.jsonl$/.test(basename(target)));
+const rollouts = (p: Proc): string[] => p.open.filter((target: string) => /^rollout-.*\.jsonl$/.test(basename(target)));
 
 function piStart(p: Proc): string | null {
-  const flag: number = p.argv?.indexOf('--session-id') ?? -1;
-  const home: string | undefined = p.env?.get('HOME');
-  return flag !== -1 && p.argv !== null && flag + 1 < p.argv.length && home !== undefined
-    ? piSession(home, p.argv[flag + 1])
-    : null;
+  const flag: number = p.argv.indexOf('--session-id');
+  const home: string | undefined = p.env.get('HOME');
+  return flag !== -1 && flag + 1 < p.argv.length && home !== undefined ? piSession(home, p.argv[flag + 1]) : null;
 }
 
 // codex holds <thread-writer-locks>/<thread-id>.lock under its home (CODEX_HOME, else ~/.codex) while it
@@ -299,7 +288,10 @@ function lockTranscript(pid: number): Named | null {
 // yielding a candidate decides: more than one distinct candidate in it, or a refused pid no route names,
 // answers { path: null } instead of letting an older label answer.
 export function fromProcess(pid: number): Named | null {
-  const { p, refused: wasRefused } = proc(pid);
+  const snapshot: Read<Proc> = proc(pid);
+  if (snapshot.state === 'gone') return null;
+  if (snapshot.state === 'refused') return lockTranscript(pid) ?? { path: null };
+  const p: Proc = snapshot.value;
   const claude: Named | null = claudeTranscript(pid, p);
   if (claude !== null) return claude;
   const openRollouts: string[] = [...new Set(rollouts(p))];
@@ -309,8 +301,7 @@ export function fromProcess(pid: number): Named | null {
   const agy: string | null = agyConversation(p);
   if (agy !== null) return { path: agy };
   const pi: string | null = piStart(p);
-  if (pi !== null) return { path: pi };
-  return wasRefused ? { path: null } : null;
+  return pi === null ? null : { path: pi };
 }
 
 // Across seat pids, in seatPids order: a pid naming a path wins; else any answering pid ({ path: null })
