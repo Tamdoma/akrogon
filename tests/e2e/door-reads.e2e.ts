@@ -9,10 +9,11 @@
 //      bun test --timeout=2400000 ./tests/e2e/door-reads.e2e.ts
 // Planned sessions: the door and at most one consultant it starts.
 import { test, expect } from 'bun:test';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { globalSchema, type GlobalConfig } from '../../src/config';
+import { subscribe, terminals, type Seen, type Stream } from '../../src/hc';
 import { harnessArgv } from '../../src/seat';
 import { quote } from '../../src/shell';
 import { realHome, required, reservedSessions, startTier, stopTier, tierSession, type Tier } from './tier';
@@ -111,7 +112,16 @@ function ownHeadings(): Map<string, string[]> {
   );
 }
 
-const terminal = z.looseObject({ address: z.string(), status: z.looseObject({ state: z.string() }).nullable() });
+function delivered(seats: Seen[], address: string): Seen | undefined {
+  return seats.find(
+    (seat: Seen) =>
+      seat.parent === address &&
+      seat.labels['akrogon.seat'] === 'b' &&
+      seat.state === 'live' &&
+      seat.status?.state !== 'error' &&
+      (seat.status?.state === 'working' || seat.turn > 0),
+  );
+}
 
 test(
   'door reads: a No autopilot door reads no later-step file before its first consultant exchange',
@@ -170,17 +180,27 @@ test(
       }
       tier.record('transcript.txt', String(path));
       const transcript: string = z.string().parse(path);
-      let at: number = -1;
-      for (let waited: number = 0; at === -1 && waited < minutes * 60; waited += 5) {
-        await Bun.sleep(5000);
-        at = existsSync(transcript) ? firstAsk(steps(transcript)) : -1;
-        const seen = terminal.parse(JSON.parse((await tier.hc(['get', '--json', address])).stdout));
-        if (at === -1 && seen.status !== null && seen.status.state !== 'working' && waited > 60) break;
+      const events: Stream = await subscribe(door.name, []);
+      const deadline: number = Date.now() + minutes * 60_000;
+      let seats: Seen[] = [];
+      try {
+        while (await events.next(deadline - Date.now())) {
+          seats = await terminals(door.name, {});
+          if (delivered(seats, address)) break;
+          const seen: Seen | undefined = seats.find((seat: Seen) => seat.address === address);
+          if (!seen || seen.turn > 0 || seen.status?.state === 'error') break;
+        }
+      } finally {
+        events.stop();
       }
       tier.record('door-screen.txt', (await tier.hc(['read', address])).stdout);
       const all: Step[] = steps(transcript);
       tier.record('steps.json', all);
-      expect(at, 'the door reached its first consultant exchange').toBeGreaterThan(-1);
+      const at: number = firstAsk(all);
+      expect(at, 'the door asked its consultant').toBeGreaterThan(-1);
+      const child: Seen | undefined = delivered(seats, address);
+      expect(child, 'the consultant started its first task').toBeDefined();
+      tier.record('delivery.json', child);
       tier.record('first-ask.json', all[at]);
       const lines: Set<string> = returnedLines(all.slice(0, at));
       const own: Map<string, string[]> = ownHeadings();
