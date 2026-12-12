@@ -49,6 +49,8 @@ export const ALLOWLIST_PATTERNS: readonly string[] = [
   '!/issues/chart/*/seats.yaml',
   '!/issues/chart/*/USAGE.md',
   '!/issues/chart/*/forks/*.md',
+  '!/issues/chart/*/slots/keys/*.b64',
+  '!/issues/chart/*/slots/merged/*.md',
   '!/issues/chart/sources/**',
   '/issues/worktrees/',
   '/issues/seeds/',

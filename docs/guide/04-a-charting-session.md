@@ -32,7 +32,7 @@ In its first reply, the charting agent confirms three things:
 
 **Consultants** are independent helper agents (`B`, `C`, `D`, and so on) that advise the charting agent while you plan. They are not the fresh **slot A (the builder)** and **slot B (the reviewer)** that later build a Lifecycle task.
 
-![Consultants during charting: the charting agent and each consultant write blind notes, the charting agent merges them with tags that show who agreed, each consultant sends one short rebuttal, and the question comes to you with the remaining disagreements shown. Consultants are not slot A and slot B of a Lifecycle task.](../pictures/consultants.svg)
+![Consultants during charting: the charting agent and each consultant write blind notes, the charting agent merges them tagging each point with the labels of the notes that raised it, each consultant sends one short rebuttal, and the question comes to you with the remaining disagreements shown. Consultants are not slot A and slot B of a Lifecycle task.](../pictures/consultants.svg)
 
 You can either point the charting agent at consultant terminals you already have open, or ask it to start consultants for you inside herdr. When the charting agent starts consultants itself, it asks once for each consultant's tool (harness), model, and effort (unless you already named them), places them in a column to the right of your charting tab, and restarts them with a clean conversation whenever you enter a new chart and before each check of the task files so earlier work does not bleed in. Consultants you opened yourself are never moved, restarted, or closed by the charting agent.
 
@@ -41,7 +41,7 @@ Here is what consultants do during charting: **consultants map the codebase and 
 Specifically, for both the opening map and every open decision:
 
 1. The charting agent and each consultant inspect the code and research the question blind, without seeing the charting agent's draft or each other's notes.
-2. The charting agent merges the finished notes, tagging each point with who agreed, such as `(A,B)` or `(A,B,C)`.
+2. The charting agent merges the finished notes, tagging each point with the labels of the notes that raised it, such as `(x3)` or `(x3,k7)`. The tags show where a point came from, never who agreed, and the charting agent states its own current leaning as one position among the rest.
 3. Each consultant reads the merged notes and sends back one short rebuttal listing only where it still disagrees.
 4. The charting agent presents the question to you with those remaining disagreements visible before you decide.
 
@@ -110,7 +110,7 @@ Every chart stays saved under `issues/chart/<slug>/` even after hand-off:
 - `INTAKE.md`: your original notes and any mirrored GitHub issues, kept separate from agent findings.
 - `forks/signposts.md`: the session's signposts and needs sheet.
 - `forks/<fork-slug>.md`: each question, its evidence, and its settled answer.
-- `slots/`: blind notes, merged views, and rebuttals from consultants.
+- `slots/`: blind notes and rebuttals, relabelled under random labels before the charting agent reads them, with the committed `keys/` and `merged/` files kept so who wrote what can be graded later.
 - `seats.yaml` and `USAGE.md`: recorded terminals and turn and token (AI usage) summary for the chart.
 
 ![The chart folder issues/chart/weekly-client-report/ holds CHART.md, INTAKE.md, forks/signposts.md, one forks file per question, slots/, seats.yaml and USAGE.md. From the t-client-portal tab, akrogon status --charts shows every chart.](../pictures/chart-records.svg)

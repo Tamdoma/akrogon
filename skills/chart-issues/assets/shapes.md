@@ -13,12 +13,17 @@ issues/chart/<chart-slug>/
   door-reset.log                # handover helper's stage lines, appended by each handover into this chart
   forks/signposts.md            # the session's signposts record (original in one chart, verbatim copy elsewhere)
   forks/<fork-slug>.md
-  slots/<pass>.md                 # peer exchanges
+  slots/<batch>-<X>.md           # peer returns before relabelling; briefs are <batch>-brief-<X>.md
+  slots/<batch>-<label>.md       # relabelled returns A reads
+  slots/keys/<batch>.b64         # relabel keys, committed
+  slots/merged/<batch>.md        # merged file per batch, committed
   direct/                       # charting-probe captures
     <owner>/                    # dropped direct attempt's owner folder, including ISSUE.md and the leaf
 ```
 
 Charts stay here after handoff. They have no state.yaml or lifecycle phase. Create forks/ even for a fully settled direct item. On resume, CHART.md points to the selected fork and its context rather than requiring a full chart reread.
+
+Grading a chart reads its committed keys and merged files after the local returns are gone: decode a key with `base64 -d`, then join each entry to `seats.yaml` by its session path when known. With no session match, `unknown` included (an unknown session is never recorded), attribution stays unknown: address and time are never evidence on their own, because `seats.yaml` entries hold no time and addresses repeat across hc sessions. The configured model is not an observed one, and a supplied consultant's model is not recorded. Keys and merged files are committed only where the repo's allowlist block holds the two lines that `akrogon init` or `akrogon prune --apply` writes; until then they stay ignored.
 
 ```markdown
 # Chart: <destination>
@@ -161,7 +166,7 @@ GitHub identity comes from the mirror's `Source: owner/repo#n` line. Compare leg
 
 ## Findings
 
-<grounded evidence, independent A/B attribution and remaining disagreements>
+<grounded evidence; who raised each point named by chart, batch and label, or by seat letter for a skipped batch, pointing at the batch's merged file in slots/merged/; and remaining disagreements>
 
 ## Taken
 
@@ -305,7 +310,7 @@ foreclosed alternatives>
 
 ## Held disagreements
 
-<present only when needed; each entry opens "not a decision, the decision stands" and names what it is against, the fact, evidence, consequence, who raised it and its state: kept by the operator on <date>, unanswered, overruled by A at leaf review on <date> with A's reason, or found at the last check on <date>, agreed by A and not fixed>
+<present only when needed; each entry opens "not a decision, the decision stands" and names what it is against, the fact, evidence, consequence, who raised it named by chart, batch and label or by seat letter for a skipped batch, and its state: kept by the operator on <date>, unanswered, overruled by A at leaf review on <date> with A's reason, found at the last check on <date> and agreed by A and not fixed, or dropped or decided by A under autopilot on <date>, with A's ground>
 
 ## Leaf architecture
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-labelledby="t d">
   <title id="t">What consultants do during charting</title>
-  <desc id="d">Consultants during charting: the charting agent and each consultant write blind notes, the charting agent merges them with tags that show who agreed, each consultant sends one short rebuttal, and the question comes to you with the remaining disagreements shown. Consultants are not slot A and slot B of a Lifecycle task.</desc>
+  <desc id="d">Consultants during charting: the charting agent and each consultant write blind notes, the charting agent merges them tagging each point with the labels of the notes that raised it, each consultant sends one short rebuttal, and the question comes to you with the remaining disagreements shown. Consultants are not slot A and slot B of a Lifecycle task.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -45,12 +45,12 @@
   <text class="mono" x="281" y="124">2</text>
   <text x="299" y="124">Merge</text>
   <rect class="key" x="281" y="152" width="64" height="30" rx="8"/>
-  <text class="mono" x="313" y="171" text-anchor="middle">(A,B)</text>
+  <text class="mono" x="313" y="171" text-anchor="middle">(x3)</text>
   <rect class="key" x="357" y="152" width="82" height="30" rx="8"/>
-  <text class="mono" x="398" y="171" text-anchor="middle">(A,B,C)</text>
+  <text class="mono" x="398" y="171" text-anchor="middle">(x3,k7)</text>
   <text class="soft" x="281" y="218">A merges the notes and</text>
-  <text class="soft" x="281" y="236">tags each point with</text>
-  <text class="soft" x="281" y="254">who agreed</text>
+  <text class="soft" x="281" y="236">tags each point with the</text>
+  <text class="soft" x="281" y="254">labels that raised it</text>
 
   <path class="link arrow" d="M473 198 H490"/>
 
