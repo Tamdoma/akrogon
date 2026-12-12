@@ -324,7 +324,7 @@ foreclosed alternatives>
 - Preferred option: <the one the standing values favour>
 - Build order: <written out for this tie by "build the other option's slice only when its result can still change the winner". For a pass-or-fail check, preferred first and the other only if it fails. For an amount comparison, both slices>
 - Winner rule: <complete, written out for this tie. A sole passing option wins, equal or non-separating results keep the preferred option, and both failing ends the pass under the existing `failed` stop. For an amount comparison it names its direction (more or fewer wins), passing means meeting the outcome both owe, and equal means the same exact count or, for a timing bound, inside its named margin>
-- Brief criterion: <one done-criterion in the brief, that the kept option is the one this rule picks>
+- Brief criterion: <write one done-criterion in the brief. The final diff keeps only the option the rule picks. `implementation/report.md` quotes the decisive result lines for each built slice and identifies the kept slice by commit subject and any dropped slice by hash.>
 - Freeze: <the planner froze an option-neutral deciding check before any variant exists, a committed test or the recorded-run script's content hash in `plan.md`, in the normal proof order. No option-specific test is planned>
 
 Builder steps:
