@@ -144,9 +144,7 @@ test('review fix routes to check.repair, B hands to A past the configured count,
     );
     expect(readState(path).fix_rounds).toBe(0);
     expect((await cli(f, ['phase', 'repair', 'merge', '--slot', 'A'])).code).not.toBe(0);
-    expect((await cli(f, ['phase', 'repair', 'check.fix', '--slot', 'B'])).stdout).toBe(
-      'moved check.fix',
-    );
+    expect((await cli(f, ['phase', 'repair', 'check.fix', '--slot', 'B'])).stdout).toBe('moved check.fix');
     expect(readState(path).fix_rounds).toBe(1);
     expect((await cli(f, ['phase', 'repair', 'check.review'])).code).toBe(0);
     expect((await cli(f, ['phase', 'repair', 'merge', '--slot', 'A', '--verdict', 'ready'])).code).not.toBe(0);
@@ -154,9 +152,9 @@ test('review fix routes to check.repair, B hands to A past the configured count,
       'moved check.repair',
     );
     expect(readState(path).fix_rounds).toBe(1);
-    expect(
-      (await cli(f, ['phase', 'repair', 'check.fix', '--slot', 'B'], f.root, proc.env)).stdout,
-    ).toBe('moved check.fix');
+    expect((await cli(f, ['phase', 'repair', 'check.fix', '--slot', 'B'], f.root, proc.env)).stdout).toBe(
+      'moved check.fix',
+    );
     expect(readState(path)).toMatchObject({ phase: 'check.fix', fix_rounds: 2 });
     expect(readState(path).failure).toBeUndefined();
     expect(

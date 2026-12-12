@@ -40,12 +40,7 @@ export function mergedSlugs(root: string): Set<string> {
   );
 }
 
-export async function logMove(
-  repo: Repo,
-  before: State,
-  after: State,
-  slot: Slot | null,
-): Promise<void> {
+export async function logMove(repo: Repo, before: State, after: State, slot: Slot | null): Promise<void> {
   const cwd: string = after.worktree ?? repo.root;
   const head: string = await command(['git', 'rev-parse', 'HEAD'], cwd);
   const diff: string = await command(['git', 'diff', '--shortstat', await base(repo, cwd)], cwd);
