@@ -33,9 +33,10 @@ import {
 } from './helpers';
 import { command, finishCaptured, spawnCaptured, spawnFiles, type Result, type SpawnResult } from '../src/shell';
 import { readRepo, setupCommand, type Repo } from '../src/config';
-import { readState, saveState } from '../src/state';
+import { readState, saveState, withLock } from '../src/state';
 import {
   mainRedCover,
+  recordLock,
   requireGreenReceipt,
   readVerifyRuns,
   stoppedCheckNames,
@@ -1399,6 +1400,181 @@ test('a failed base setup does not send a main-red test notice', async () => {
     expect(run.end).toBeDefined();
     expect(noticeFiles(core)).toHaveLength(0);
     expect(run.notice).toBeUndefined();
+  } finally {
+    await core.stop();
+    f.clean();
+  }
+});
+
+// A pass started while the flag-hold file sits in the repo git dir waits in setup, which every
+// verify checkout shares; backdating its start inside the record lock gives it a real wall time.
+const FLAG_HOLD_SETUP: string =
+  'while test -f "$(git rev-parse --git-common-dir)/flag-hold"; do sleep 0.02; done; mkdir -p node_modules';
+
+function flagHoldFile(f: Fixture): string {
+  return resolve(f.root, '.git', 'flag-hold');
+}
+
+function rawRows(f: Fixture): Record<string, unknown>[] {
+  const file: string = resolve(f.root, 'issues/verify-runs.jsonl');
+  if (!existsSync(file)) return [];
+  const text: string = readFileSync(file, 'utf8').trim();
+  return text === ''
+    ? []
+    : text.split('\n').map((line): Record<string, unknown> => JSON.parse(line) as Record<string, unknown>);
+}
+
+function appendRawRow(f: Fixture, row: object): void {
+  appendFileSync(resolve(f.root, 'issues/verify-runs.jsonl'), JSON.stringify(row) + '\n');
+}
+
+function coreMergeEnv(f: Fixture, core: HcCore): NodeJS.ProcessEnv {
+  return { ...core.env, ...fakeAkrogon(f).env, PATH: `${resolve(f.home, 'bin')}:${core.env.PATH}` };
+}
+
+async function backdateFlagged(f: Fixture, ms: number): Promise<string> {
+  const file: string = resolve(f.root, 'issues/verify-runs.jsonl');
+  const lock: string = await recordLock(readRepo(f.repo, f.root));
+  const deadline: number = Date.now() + WAIT_MS;
+  while (Date.now() < deadline) {
+    const run: string | undefined = await withLock(lock, async () => {
+      const lines: string[] = existsSync(file)
+        ? readFileSync(file, 'utf8')
+            .split('\n')
+            .filter((line) => line.trim() !== '')
+        : [];
+      const index: number = lines.findIndex((line) => {
+        const row: { scope: string; end?: string } = JSON.parse(line) as { scope: string; end?: string };
+        return row.scope === 'merge' && row.end === undefined;
+      });
+      if (index === -1) return undefined;
+      const row = JSON.parse(lines[index]) as { run: string; start: string };
+      if (Date.parse(row.start) > Date.now() - ms) row.start = new Date(Date.now() - ms).toISOString();
+      lines[index] = JSON.stringify(row);
+      writeFileSync(file, lines.join('\n') + '\n');
+      return row.run;
+    });
+    if (run !== undefined) {
+      rmSync(flagHoldFile(f), { force: true });
+      return run;
+    }
+    await Bun.sleep(10);
+  }
+  throw new Error('no open merge run to backdate');
+}
+
+test('a flagged merge verify stamps, prints and notifies nothing', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  try {
+    yaml(resolve(f.root, 'issues/config.yaml'), {
+      setup: FLAG_HOLD_SETUP,
+      checks: { unit: 'echo unit' },
+      grounding: 'none',
+    });
+    mkdirSync(noticeFolder(core), { recursive: true });
+    const seededLog: string = resolve(f.home, 'seeded.log');
+    writeFileSync(seededLog, 'x\n');
+    const seedRow = (run: string, start: string, end: string, stamp: object): object => ({
+      run,
+      repo: f.repo,
+      leaf: 'seeded',
+      sha: 'x',
+      tree: 'x',
+      scope: 'merge',
+      path: '/w',
+      pid: 1,
+      boot_id: 'b',
+      setup: 0,
+      commands: [{ name: 'unit', command: 'echo unit', exit: 0, log: seededLog }],
+      start,
+      end,
+      slow: stamp,
+    });
+    appendRawRow(
+      f,
+      seedRow('accepted-close', '2026-11-01T00:00:00.000Z', '2026-11-01T00:10:00.000Z', {
+        ms: 600000,
+        normal_ms: 300000,
+        first: { run: 'acc-first', leaf: 'firstleaf' },
+        close: 'accepted',
+        accepted_notice: 'error',
+      }),
+    );
+    appendRawRow(
+      f,
+      seedRow('episode-first', '2026-11-02T00:00:00.000Z', '2026-11-02T00:10:00.000Z', {
+        ms: 600000,
+        normal_ms: 300000,
+        first: { run: 'episode-first', leaf: 'firstleaf' },
+        notice: 'error',
+      }),
+    );
+    const before: Record<string, unknown>[] = rawRows(f);
+    const direct: string = resolve(storeDir(f), 'direct');
+    await command(['git', 'worktree', 'add', direct, '-b', 'direct'], f.root);
+    await commitIn(direct, 'code.ts');
+    writeFileSync(flagHoldFile(f), '');
+    const pending: Promise<Result> = cli(f, ['verify', '--holder', directHolder(f)], direct, coreMergeEnv(f, core));
+    const rowId: string = await backdateFlagged(f, 600000);
+    const result: Result = await pending;
+    expect(result.code).toBe(0);
+    expect(result.stdout).not.toContain('verify slow:');
+    expect(noticeFiles(core)).toEqual([]);
+    const rows: Record<string, unknown>[] = rawRows(f);
+    const fresh: Record<string, unknown> = rows.find((row) => row.run === rowId)!;
+    expect('slow' in fresh).toBe(false);
+    expect(Object.keys(fresh).sort()).toEqual([
+      'boot_id',
+      'commands',
+      'end',
+      'leaf',
+      'patch_base',
+      'patch_id',
+      'path',
+      'pid',
+      'repo',
+      'run',
+      'scope',
+      'setup',
+      'sha',
+      'start',
+      'test_files',
+      'test_lines',
+      'tree',
+    ]);
+    for (const old of before) expect(rows.find((row) => row.run === old.run)).toEqual(old);
+  } finally {
+    await core.stop();
+    f.clean();
+  }
+});
+
+test('a merge verify with no comparison folds a consumed main-red pending row to shown', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  try {
+    config(f, { checks: { unit: 'echo unit' } });
+    const repo: Repo = readRepo(f.repo, f.root);
+    const seededLog: string = resolve(f.home, 'seeded.log');
+    writeFileSync(seededLog, 'x\n');
+    const seeded: VerifyRun = seedRun(f, {
+      scope: 'leaf',
+      compares: 'dead-head',
+      notice: 'pending',
+      commands: verifyCommands(repo.config, 'leaf').map((item) => ({ ...item, exit: 7, log: seededLog })),
+    });
+    mkdirSync(noticeFolder(core), { recursive: true });
+    const direct: string = resolve(storeDir(f), 'direct');
+    await command(['git', 'worktree', 'add', direct, '-b', 'direct'], f.root);
+    await commitIn(direct, 'code.ts');
+    const result: Result = await cli(f, ['verify', '--holder', directHolder(f)], direct, coreMergeEnv(f, core));
+    expect(result.code).toBe(0);
+    expect(records(f).find((run) => run.run === seeded.run)).toEqual({ ...seeded, notice: 'shown' });
+    expect(noticeFiles(core)).toEqual([]);
+    const fresh: VerifyRun = records(f).at(-1)!;
+    expect(fresh.run).not.toBe(seeded.run);
+    expect(fresh.notice).toBeUndefined();
   } finally {
     await core.stop();
     f.clean();

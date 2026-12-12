@@ -44,7 +44,6 @@ const repoSchema = z.strictObject({
   paused: z.boolean(),
   error: z.string().nullable(),
   unreadable: z.array(z.strictObject({ path: z.string(), error: z.string() })),
-  slow: z.strictObject({ leaf: z.string(), run: z.string(), ms: z.number(), normal_ms: z.number() }).nullable(),
   closing: z.array(z.strictObject({ path: z.string(), command: z.string().nullable() })),
   queue: z.array(z.strictObject({ slug: z.string(), place: z.number(), no_record: z.boolean() })),
   kept: z.array(z.strictObject({ path: z.string(), reason: z.string() })),
@@ -156,7 +155,28 @@ test('envelope carries every board alert fact', async () => {
       start: '2026-01-01T00:00:00.000Z',
       slow: { ms: 600000, normal_ms: 300000, first: { run: 'first-run', leaf: 'firstleaf' } },
     });
-    writeFileSync(resolve(f.root, 'issues/verify-runs.jsonl'), slowLine + '\n');
+    const acceptedLine: string = JSON.stringify({
+      run: 'accepted-run',
+      repo: f.repo,
+      leaf: 'old',
+      sha: 'a',
+      tree: 't',
+      scope: 'merge',
+      path: '/p',
+      pid: 1,
+      boot_id: 'b',
+      commands: [],
+      start: '2025-12-01T00:00:00.000Z',
+      end: '2025-12-01T00:10:00.000Z',
+      slow: {
+        ms: 600000,
+        normal_ms: 300000,
+        first: { run: 'acc-first', leaf: 'firstleaf' },
+        close: 'accepted',
+        accepted_notice: 'error',
+      },
+    });
+    writeFileSync(resolve(f.root, 'issues/verify-runs.jsonl'), acceptedLine + '\n' + slowLine + '\n');
     seedRunRecord(f, { run: 'waiting-run', state: 'waiting' });
     const result: Result = await cli(f, ['status', '--json']);
     expect(result.code).toBe(1);
@@ -169,7 +189,9 @@ test('envelope carries every board alert fact', async () => {
     ]);
     expect(leafOf(env, f.repo, 'needy').red).toBe(true);
     expect(repo.unreadable).toEqual([{ path: resolve(bad, 'state.yaml'), error: expect.any(String) }]);
-    expect(repo.slow).toEqual({ leaf: 'firstleaf', run: 'first-run', ms: 600000, normal_ms: 300000 });
+    for (const item of env.repos) expect('slow' in item).toBe(false);
+    const plain: Result = await cli(f, ['status']);
+    expect(plain.stdout).not.toContain('Slow merge:');
     expect(repo.closing).toEqual([]);
     expect(env.deploy).toMatchObject({
       failed: true,
