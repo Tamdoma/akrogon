@@ -1490,7 +1490,7 @@ test('stops land in failed immediately without phase advance and validate slots'
     const reviewPath: string = leaf(f, 'stop-review', 'check.review');
     const review: Result = await cli(
       f,
-      ['phase', 'stop-review', 'failed', '--slot', 'A', '--reason', 'x'],
+      ['phase', 'stop-review', 'failed', '--slot', 'B', '--reason', 'x'],
       f.root,
       core.env,
     );
@@ -1498,7 +1498,7 @@ test('stops land in failed immediately without phase advance and validate slots'
     expect(readState(reviewPath).failure).toEqual({
       cause: 'blocked',
       phase: 'check.review',
-      slot: 'A',
+      slot: 'B',
       reason: 'x',
       delivery: 'pending',
     });
@@ -1515,9 +1515,9 @@ test('stops land in failed immediately without phase advance and validate slots'
     const bad: Result = await cli(f, ['phase', 'bad-slot', 'failed', '--slot', 'B', '--reason', 'x']);
     expect(bad.code).not.toBe(0);
     expect(bad.stderr).toContain('required --slot');
-    const donePath: string = leaf(f, 'done-slot', 'check.review', { done: ['A'] });
+    const donePath: string = leaf(f, 'done-slot', 'check.review', { done: ['B'] });
     const doneBefore: string = bytes(donePath);
-    const done: Result = await cli(f, ['phase', 'done-slot', 'failed', '--slot', 'A', '--reason', 'x']);
+    const done: Result = await cli(f, ['phase', 'done-slot', 'failed', '--slot', 'B', '--reason', 'x']);
     expect(done.code).not.toBe(0);
     expect(done.stderr).toContain('Slot already recorded');
     expect(bytes(donePath)).toBe(doneBefore);
