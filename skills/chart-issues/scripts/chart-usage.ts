@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 
 // One seats.yaml entry as the door writes it: hc address and name, the launch recipe, and `session`
@@ -43,6 +43,7 @@ type Counting = {
   tokens: Tokens;
   spanOutput: (a: number, b: number) => number;
 };
+type SubagentUsage = { calls: number; tokens: Tokens };
 type SessionResult = {
   session: string;
   harness: string;
@@ -56,6 +57,8 @@ type SessionResult = {
   spanOutput: (a: number, b: number) => number;
   splitOpen: boolean;
   totalCostUSD: number | null;
+  // null: the harness's subagent storage is not read
+  subagents: SubagentUsage | null;
 };
 type SeatResult = { seat: string; sessions: SessionResult[] } | { seat: string; errors: SeatError[] };
 
@@ -120,6 +123,68 @@ function locate(harness: string, session: string): { file: string } | { detail: 
   return existsSync(session) ? { file: resolve(session) } : { detail: `${session}: session file missing` };
 }
 
+const CLAUDE_KEYS: string[] = [
+  'input_tokens',
+  'output_tokens',
+  'cache_read_input_tokens',
+  'cache_creation_input_tokens',
+];
+
+// groups form over all given records by message.id; a group counts only when its final record lands inside a
+// span, output is the group max and the other keys come from the final record
+function claudeGroups(assistants: Rec[], wins: Win[]): SubagentUsage & { contextTokens: number } {
+  const groups = new Map<string, Rec[]>();
+  for (const r of assistants) {
+    const id: string = (r.message as Rec).id as string;
+    const g: Rec[] | undefined = groups.get(id);
+    if (g) g.push(r);
+    else groups.set(id, [r]);
+  }
+  const counted: Rec[][] = [...groups.values()].filter((g) =>
+    inWins(wins, Date.parse(g[g.length - 1].timestamp as string)),
+  );
+  const tokens: Tokens = Object.fromEntries(CLAUDE_KEYS.map((k) => [k, 0]));
+  let contextTokens: number = 0;
+  for (const g of counted) {
+    tokens.output_tokens += Math.max(...g.map((r) => ((r.message as Rec).usage as Rec).output_tokens as number));
+    const u: Rec = (g[g.length - 1].message as Rec).usage as Rec;
+    tokens.input_tokens += u.input_tokens as number;
+    tokens.cache_read_input_tokens += u.cache_read_input_tokens as number;
+    tokens.cache_creation_input_tokens += u.cache_creation_input_tokens as number;
+    contextTokens +=
+      (u.input_tokens as number) + (u.cache_read_input_tokens as number) + (u.cache_creation_input_tokens as number);
+  }
+  return { calls: counted.length, contextTokens, tokens };
+}
+
+// a claude session <dir>/<id>.jsonl keeps its subagent transcripts in <dir>/<id>/subagents/agent-*.jsonl;
+// their records all carry isSidechain true and all count
+function claudeSubagents(file: string, wins: Win[]): SubagentUsage | string {
+  const dir: string = join(dirname(file), basename(file, '.jsonl'), 'subagents');
+  const files: string[] = existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => f.startsWith('agent-') && f.endsWith('.jsonl'))
+        .sort()
+        .map((f) => join(dir, f))
+    : [];
+  const assistants: Rec[] = [];
+  for (const sub of files) {
+    const parsed: Rec[] | string = recordsOf(sub);
+    if (typeof parsed === 'string') return `${sub}: ${parsed}`;
+    for (const r of parsed.filter((x) => x.type === 'assistant')) {
+      const t: number | string = tsOf(r, 'timestamp');
+      if (typeof t === 'string') return `${sub}: ${t}`;
+      const m = r.message as Rec | undefined;
+      if (typeof m?.id !== 'string') return `${sub}: field message.id missing`;
+      for (const k of CLAUDE_KEYS)
+        if (num((m.usage as Rec | undefined)?.[k]) === null) return `${sub}: field message.usage.${k} missing`;
+      assistants.push(r);
+    }
+  }
+  const { calls, tokens } = claudeGroups(assistants, wins);
+  return { calls, tokens };
+}
+
 function claudeSession(session: string, file: string, wins: Win[], untilMs: number): SessionResult | string {
   const parsed: Rec[] | string = recordsOf(file);
   if (typeof parsed === 'string') return `${file}: ${parsed}`;
@@ -145,36 +210,13 @@ function claudeSession(session: string, file: string, wins: Win[], untilMs: numb
     if (typeof m?.id !== 'string') return `${file}: field message.id missing`;
     if (typeof m?.model !== 'string') return `${file}: field message.model missing`;
     const u = m.usage as Rec | undefined;
-    for (const k of ['input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens'])
-      if (num(u?.[k]) === null) return `${file}: field message.usage.${k} missing`;
+    for (const k of CLAUDE_KEYS) if (num(u?.[k]) === null) return `${file}: field message.usage.${k} missing`;
     if (typeof r.effort !== 'string') return `${file}: field effort missing`;
   }
   const assistants: Rec[] = allAssistants;
-  // groups form over the whole session; a group counts only when its final record lands inside a span
-  const groups = new Map<string, Rec[]>();
-  for (const r of assistants) {
-    const id: string = (r.message as Rec).id as string;
-    const g: Rec[] | undefined = groups.get(id);
-    if (g) g.push(r);
-    else groups.set(id, [r]);
-  }
-  const counted: Rec[][] = [...groups.values()].filter((g) => inWins(wins, timed(g[g.length - 1])));
-  const tokens: Tokens = {
-    input_tokens: 0,
-    output_tokens: 0,
-    cache_read_input_tokens: 0,
-    cache_creation_input_tokens: 0,
-  };
-  let contextTokens: number = 0;
-  for (const g of counted) {
-    tokens.output_tokens += Math.max(...g.map((r) => ((r.message as Rec).usage as Rec).output_tokens as number));
-    const u: Rec = (g[g.length - 1].message as Rec).usage as Rec;
-    tokens.input_tokens += u.input_tokens as number;
-    tokens.cache_read_input_tokens += u.cache_read_input_tokens as number;
-    tokens.cache_creation_input_tokens += u.cache_creation_input_tokens as number;
-    contextTokens +=
-      (u.input_tokens as number) + (u.cache_read_input_tokens as number) + (u.cache_creation_input_tokens as number);
-  }
+  const subagents: SubagentUsage | string = claudeSubagents(file, wins);
+  if (typeof subagents === 'string') return subagents;
+  const { calls, contextTokens, tokens } = claudeGroups(assistants, wins);
   const spanOutput = (a: number, b: number): number => {
     const prev = new Map<string, number>();
     let out: number = 0;
@@ -228,13 +270,14 @@ function claudeSession(session: string, file: string, wins: Win[], untilMs: numb
     models: new Set(assistants.filter((r) => inWins(wins, timed(r))).map((r) => (r.message as Rec).model as string)),
     efforts: new Set(assistants.filter((r) => inWins(wins, timed(r))).map((r) => r.effort as string)),
     turns,
-    calls: counted.length,
+    calls,
     contextTokens,
     tokens,
     operatorTurns,
     spanOutput,
     splitOpen,
     totalCostUSD: typeof cost?.totalCostUSD === 'number' ? cost.totalCostUSD : null,
+    subagents,
   };
 }
 
@@ -381,6 +424,7 @@ function codexSession(session: string, file: string, wins: Win[], untilMs: numbe
     spanOutput: counting.spanOutput,
     splitOpen: false,
     totalCostUSD: null,
+    subagents: null,
   };
 }
 
@@ -487,6 +531,7 @@ function piSession(session: string, file: string, wins: Win[], untilMs: number):
     spanOutput,
     splitOpen,
     totalCostUSD: null,
+    subagents: null,
   };
 }
 
@@ -591,7 +636,22 @@ function main(): void {
 
   const seatOut = (m: { seat: string; sessions: SessionResult[] }): number =>
     m.sessions.reduce((acc, s) => acc + s.tokens.output_tokens, 0);
-  const parts: string[] = measured.map((m) => `${m.seat}=${seatOut(m)}`);
+  // a seat with any session whose harness keeps unread subagent storage names those harnesses instead of counts
+  const seatSubagents = (m: { seat: string; sessions: SessionResult[] }): SubagentUsage | { unmeasured: string[] } => {
+    const unmeasured: string[] = [...new Set(m.sessions.filter((s) => s.subagents === null).map((s) => s.harness))];
+    if (unmeasured.length > 0) return { unmeasured };
+    const counts: SubagentUsage[] = m.sessions.flatMap((s) => (s.subagents === null ? [] : [s.subagents]));
+    return {
+      calls: counts.reduce((acc, c) => acc + c.calls, 0),
+      tokens: Object.fromEntries(CLAUDE_KEYS.map((k) => [k, counts.reduce((acc, c) => acc + c.tokens[k], 0)])),
+    };
+  };
+  const parts: string[] = measured.map((m) => {
+    const sub: SubagentUsage | { unmeasured: string[] } = seatSubagents(m);
+    return 'unmeasured' in sub
+      ? `${m.seat}=${seatOut(m)} (subagents unmeasured)`
+      : `${m.seat}=${seatOut(m) + sub.tokens.output_tokens} (subagents ${sub.tokens.output_tokens})`;
+  });
   const unmeasuredParts: string[] = seatLetters
     .filter((l) => !measured.some((m) => m.seat === l))
     .map((l) => `${l}=unmeasured`);
@@ -606,7 +666,6 @@ function main(): void {
   lines.push(
     "- a whole-session dollar figure covers the whole session and can include other charts' work; it is not this chart's cost.",
   );
-  lines.push('- subagent usage is not counted.');
   lines.push(
     '- a turn runs from an operator message to the end of the reply before the next operator message; a codex turn runs from task_started to task_complete; operator wait is the sum of completed operator-turn spans.',
   );
@@ -648,6 +707,12 @@ function main(): void {
     }
     const keys: string[] = [...new Set(m.sessions.flatMap((s) => Object.keys(s.tokens)))];
     for (const k of keys) lines.push(`  ${k} ${m.sessions.reduce((acc, s) => acc + (s.tokens[k] ?? 0), 0)}`);
+    const sub: SubagentUsage | { unmeasured: string[] } = seatSubagents(m);
+    lines.push(
+      'unmeasured' in sub
+        ? `  subagents unmeasured (${sub.unmeasured.join(', ')})`
+        : `  subagents calls ${sub.calls}, ${CLAUDE_KEYS.map((k) => `${k} ${sub.tokens[k]}`).join(', ')}`,
+    );
     for (const s of m.sessions)
       if (s.totalCostUSD !== null)
         lines.push(

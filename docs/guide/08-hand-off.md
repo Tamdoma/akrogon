@@ -43,7 +43,7 @@ issues/open/weekly-client-report/
 - **Confirmed grants**: any scoped live-account permissions (for example, your staging email send grant for `staging-reports@agency.example`).
 - **Effective seats**: which models will run **slot A (the builder)** and **slot B (the reviewer)**. Only when the work is model-sensitive does the review ask whether to write a custom `slots:` block at the top of `ISSUE.md` or `EPIC.md`; otherwise it uses your repository defaults.
 - **Build route choice**: either the route question (`lifecycle` or `direct`, with the charting agent's recommendation) or the one-line reason [Direct](07-build-route.md) is not offered. For `weekly-client-report`, Direct is refused because it spans two tasks and needs `POSTMARK_API_KEY` plus a staging email grant.
-- **Usage summary**: turn count, operator wait time, and measured token output from `USAGE.md`.
+- **Usage summary**: turn count, operator wait time, and measured token output from `USAGE.md`; a claude seat's output includes its subagents' output, named beside it, and a codex or pi seat shows its subagents as unmeasured.
 - **Live-run estimates and pre-existing proofs**: for any task needing live runs, an estimated session count and duration; plus one line per task listing every pre-existing assumption with the proof that checked it (and anything cut).
 
 The review also lists each waiting step the chart writes and each drop, and a waiting edit blocked on a leaf's merge (an `issues/` edit a leaf cannot carry) is routed to Waiting steps at hand-off, never Off route.
