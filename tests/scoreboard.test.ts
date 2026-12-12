@@ -64,7 +64,7 @@ function ledgers(f: Fixture): void {
     // outside: merged before the window, never counted.
     move(f, { slug: 'outside', from: 'check.review', to: 'check.repair', ts: at(28) }),
     move(f, { slug: 'outside', from: 'merge', to: 'merged', ts: at(29) }),
-    // b-pre: a pair repaired before the window; its unit reaches back before it, so the pair counts.
+    // b-pre: a repair round before the window; its unit reaches back before it.
     move(f, { slug: 'b-pre', from: 'check.review', to: 'check.repair', ts: at(25) }),
     move(f, { slug: 'b-pre', from: 'check.repair', to: 'merge', ts: at(26), pairs: 2 }),
     // b-rep: one round from review, merged once in the window.
@@ -77,19 +77,16 @@ function ledgers(f: Fixture): void {
     // a-fix: one round from review straight into check.fix, fix_rounds 0 everywhere.
     move(f, { slug: 'a-fix', from: 'check.review', to: 'check.fix', ts: at(39) }),
     move(f, { slug: 'a-fix', from: 'check.fix', to: 'failed', ts: at(40) }),
-    // The resumption into check.fix is the same trip, not a new one.
     move(f, { slug: 'a-fix', from: 'failed', to: 'check.fix', ts: at(40, 6) }),
     move(f, { slug: 'a-fix', from: 'check.fix', to: 'check.review', ts: at(40, 12) }),
     move(f, { slug: 'a-fix', from: 'check.review', to: 'merge', ts: at(41) }),
     move(f, { slug: 'a-fix', from: 'merge', to: 'merged', ts: at(42) }),
-    // a-rf: two trips — the failed visit came from check.repair, so the resumption is a new trip.
     move(f, { slug: 'a-rf', from: 'check.review', to: 'check.fix', ts: at(42, 6) }),
     move(f, { slug: 'a-rf', from: 'check.repair', to: 'failed', ts: at(42, 12) }),
     move(f, { slug: 'a-rf', from: 'failed', to: 'check.fix', ts: at(42, 18) }),
     move(f, { slug: 'a-rf', from: 'check.fix', to: 'check.review', ts: at(42, 24) }),
     move(f, { slug: 'a-rf', from: 'check.review', to: 'merge', ts: at(42, 30) }),
     move(f, { slug: 'a-rf', from: 'merge', to: 'merged', ts: at(42, 36) }),
-    // a-vf: two trips — the failed visit came from check.review, so the resumption is a new trip.
     move(f, { slug: 'a-vf', from: 'check.review', to: 'check.fix', ts: at(42, 42) }),
     move(f, { slug: 'a-vf', from: 'check.review', to: 'failed', ts: at(42, 48) }),
     move(f, { slug: 'a-vf', from: 'failed', to: 'check.fix', ts: at(42, 54) }),
@@ -100,7 +97,7 @@ function ledgers(f: Fixture): void {
     move(f, { slug: 'm-round', from: 'merge', to: 'check.repair', ts: at(43, 18) }),
     move(f, { slug: 'm-round', from: 'check.repair', to: 'merge', ts: at(44) }),
     move(f, { slug: 'm-round', from: 'merge', to: 'merged', ts: at(45) }),
-    // b-pre merges inside the window with no rows inside it; its pre-window pair still counts.
+    // b-pre merges inside the window with no rows inside it; its pre-window round still counts.
     move(f, { slug: 'b-pre', from: 'merge', to: 'merged', ts: at(45, 12) }),
     // twice's second merge counts only rounds after its first merge.
     move(f, { slug: 'twice', from: 'merge', to: 'check.repair', ts: at(46) }),

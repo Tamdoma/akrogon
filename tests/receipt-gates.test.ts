@@ -65,14 +65,14 @@ test('a repair move into merge needs a green leaf receipt for HEAD while check.f
   try {
     const { worktree, head } = await branch(f, 'repaired');
     const path: string = leaf(f, 'repaired', 'check.repair', { worktree });
-    const move: string[] = ['phase', 'repaired', 'merge', '--slot', 'B', '--pairs', '0'];
+    const move: string[] = ['phase', 'repaired', 'merge', '--slot', 'B'];
     const missing: Result = await cli(f, move);
     expect(missing.code).not.toBe(0);
     expect(missing.stderr).toContain(`No green leaf verify receipt for ${head}`);
     expect(readState(path).phase).toBe('check.repair');
     const handedWorktree: { worktree: string } = await branch(f, 'handed');
     const handedPath: string = leaf(f, 'handed', 'check.repair', { worktree: handedWorktree.worktree });
-    const handedMove: string[] = ['phase', 'handed', 'check.fix', '--slot', 'B', '--pairs', '0'];
+    const handedMove: string[] = ['phase', 'handed', 'check.fix', '--slot', 'B'];
     expect((await cli(f, handedMove)).code).toBe(0);
     expect(readState(handedPath).phase).toBe('check.fix');
     greenReceipt(f, head, 'leaf');

@@ -138,7 +138,6 @@ switch (verb) {
         values.check,
         values.attempt,
         undefined,
-        values.pairs,
       );
       if (result.committed) committed = result;
     } catch (error) {

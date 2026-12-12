@@ -170,7 +170,7 @@ test('a merged direct leaf totals its merge time from creation, not null', async
   }
 });
 
-test('a direct leaf shows no prompt gaps, its run pair counts, and an unpaired check start is still flagged', async () => {
+test('a direct leaf shows no prompt gaps, its run pair is counted, and an unpaired check start is still flagged', async () => {
   const f: Fixture = await fixture();
   try {
     const dt: { log: Row[]; timings: Row[] } = journey(f, 'dt');

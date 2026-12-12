@@ -20,7 +20,6 @@ export const logSchema = z.object({
   head: z.string(),
   diff: z.string(),
   session: z.string().nullable(),
-  pairs: z.number().int().nonnegative().optional(),
 });
 export type LogRecord = { record: z.infer<typeof logSchema>; text: string };
 
@@ -46,7 +45,6 @@ export async function logMove(
   before: State,
   after: State,
   slot: Slot | null,
-  pairs?: number,
 ): Promise<void> {
   const cwd: string = after.worktree ?? repo.root;
   const head: string = await command(['git', 'rev-parse', 'HEAD'], cwd);
@@ -81,7 +79,6 @@ export async function logMove(
       head,
       diff,
       session,
-      ...(pairs === undefined ? {} : { pairs }),
       ...(after.failure === undefined ? {} : { failure: after.failure }),
     }) + '\n',
   );

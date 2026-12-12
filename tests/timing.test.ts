@@ -77,7 +77,7 @@ test('visit events: a leaf driven to merged records every visit, prompt and batc
     );
     await idleAll(f, 'solo');
     expect((await next(f, ['solo'])).code).toBe(0);
-    expect((await phase(f, ['solo', 'check.fix', '--slot', 'B', '--pairs', '0'])).code).toBe(0);
+    expect((await phase(f, ['solo', 'check.fix', '--slot', 'B'])).code).toBe(0);
     await idleAll(f, 'solo');
     expect((await next(f, ['solo'])).code).toBe(0);
     await verified(f, 'solo', 'leaf');

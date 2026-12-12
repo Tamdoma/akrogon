@@ -27,26 +27,17 @@ function pct(k: number, n: number): string {
   return `${k} of ${n} (${((100 * k) / n).toFixed(1)}%)`;
 }
 
-type LeafCounts = { slug: string; review: number; merge: number; pairs: number; trips: number; ts: string };
+type LeafCounts = { slug: string; review: number; merge: number; ts: string };
 
 // One merged leaf is one `to: merged` row in the window. Its rounds are the log rows of its slug
 // after that slug's previous `to: merged` row and before this merge row, in file order, with `from`
 // in {check.review, merge} and `to` in {check.repair, check.fix}; the round's source is its `from`.
-// The same pass counts the leaf's B pair repairs (the sum of the pairs rows of the unit) and A
-// trips (rows into check.fix), a `failed -> check.fix` resumption after a failure out of check.fix
-// collapsing into the open trip instead of counting again.
 function leafRounds(log: LogRecord[], window: Window): LeafCounts[] {
-  const pending = new Map<
-    string,
-    { review: number; merge: number; pairs: number; trips: number; failedFromFix: boolean }
-  >();
+  const pending = new Map<string, { review: number; merge: number }>();
   const leaves: LeafCounts[] = [];
-  const empty = (): { review: number; merge: number; pairs: number; trips: number; failedFromFix: boolean } => ({
+  const empty = (): { review: number; merge: number } => ({
     review: 0,
     merge: 0,
-    pairs: 0,
-    trips: 0,
-    failedFromFix: false,
   });
   for (const { record } of log) {
     if (record.to === 'merged') {
@@ -56,8 +47,6 @@ function leafRounds(log: LogRecord[], window: Window): LeafCounts[] {
           slug: record.slug,
           review: counts.review,
           merge: counts.merge,
-          pairs: counts.pairs,
-          trips: counts.trips,
           ts: record.ts,
         });
       pending.set(record.slug, empty());
@@ -71,13 +60,6 @@ function leafRounds(log: LogRecord[], window: Window): LeafCounts[] {
       if (record.from === 'check.review') counts.review += 1;
       else counts.merge += 1;
     }
-    if (record.pairs !== undefined) counts.pairs += record.pairs;
-    if (record.to === 'failed') counts.failedFromFix = record.from === 'check.fix';
-    else if (record.from === 'failed') {
-      const resumption: boolean = record.to === 'check.fix' && counts.failedFromFix;
-      counts.failedFromFix = false;
-      if (record.to === 'check.fix' && !resumption) counts.trips += 1;
-    } else if (record.to === 'check.fix') counts.trips += 1;
     pending.set(record.slug, counts);
   }
   return leaves;
@@ -85,8 +67,7 @@ function leafRounds(log: LogRecord[], window: Window): LeafCounts[] {
 
 function roundsLines(log: LogRecord[], window: Window): string[] {
   const leaves: LeafCounts[] = leafRounds(log, window);
-  if (leaves.length === 0)
-    return ['repair rounds: no data', 'b pair repairs: no data', 'a trips per merged leaf: no data'];
+  if (leaves.length === 0) return ['repair rounds: no data'];
   const n: number = leaves.length;
   const review: number = leaves.reduce((sum, leaf) => sum + leaf.review, 0);
   const merge: number = leaves.reduce((sum, leaf) => sum + leaf.merge, 0);
@@ -99,13 +80,6 @@ function roundsLines(log: LogRecord[], window: Window): string[] {
     line('  from merge', merge),
     `  leaves with no round: ${pct(none, n)}`,
   ];
-  const withPairs: LeafCounts[] = leaves.filter((leaf) => leaf.pairs > 0);
-  const totalPairs: number = withPairs.reduce((sum, leaf) => sum + leaf.pairs, 0);
-  lines.push(`b pair repairs: ${totalPairs} pairs across ${withPairs.length} leaves with pairs`);
-  for (const leaf of withPairs) lines.push(`  ${leaf.slug} merged ${leaf.ts}: ${leaf.pairs} pairs`);
-  const totalTrips: number = leaves.reduce((sum, leaf) => sum + leaf.trips, 0);
-  lines.push(`a trips per merged leaf: ${totalTrips} trips across ${n} merged leaves`);
-  for (const leaf of leaves) lines.push(`  ${leaf.slug}: ${leaf.trips} trips`);
   return lines;
 }
 

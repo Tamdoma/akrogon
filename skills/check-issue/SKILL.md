@@ -26,7 +26,7 @@ Challenge fuzzy terms.
 Verify with a concrete scenario.
 Check the live surface.
 
-The command owns state, verdict aggregation, repair counts and dispatch; an existing review and unchanged diff are evidence to resume from, not a reason to repeat completed work.
+The command owns state, verdict aggregation, fix-round counting and dispatch; an existing review and unchanged diff are evidence to resume from, not a reason to repeat completed work.
 
 Each review seat reaches its verdict from the artifacts and the diff, posing no questions and leaving the pass unheld while undecided. When a step physically requires the operator (a permission the seat cannot grant, an env value it cannot obtain), and a harness denial of a command reaches this stop only when `## Unattended commands` in [lifecycle-rules.md](lifecycle-rules.md) sends it here, the seat writes the blocker into `review-<slot>.md` with its name or ID, the attempted operation, the identity it used, the observed error, the owner and the exact operator action, never a value, under the `leaf=` folder, runs `akrogon phase <slug> failed --reason "<blocker; see review-<slot>.md>" --slot <A|B>`, and ends the pass. A finding whose fix needs operator access follows the operator-only rule below instead.
 

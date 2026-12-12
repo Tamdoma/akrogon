@@ -141,7 +141,7 @@ B's verdict moves the leaf immediately: `fix` sends it to `check.repair`, while 
 
 ### Repair (`check.repair`) and exceptions (`check.fix`)
 
-In `check.repair`, **slot B** reads every Fix from the review files for the latest reviewed head or its latest re-check entry and **repairs most Fixes itself** directly in the `csv-export` worktree, making one commit per Fix (with a red-before, green-after reproduction run kept as the record for proven bugs, and no new test, case or step by default), rerunning affected proofs and `akrogon verify`, and recording its commits and evidence in `review-B.md`. If B repaired every Fix and no operator action is open, B moves the leaf straight to `merge` (`akrogon phase csv-export merge --slot B --pairs <n>`, with this visit's pair count or explicit `0` when none).
+In `check.repair`, **slot B** reads every Fix from the review files for the latest reviewed head or its latest re-check entry and **repairs most Fixes itself** directly in the `csv-export` worktree, making one commit per Fix (with a red-before, green-after reproduction run kept as the record for proven bugs, and no new test, case or step by default), rerunning affected proofs and `akrogon verify`, and recording its commits and evidence in `review-B.md`. If B repaired every Fix and no operator action is open, B moves the leaf straight to `merge` (`akrogon phase csv-export merge --slot B`).
 
 Slot B hands a Fix back to slot A under a `Handed to A` heading in `review-B.md` only for named exceptions:
 

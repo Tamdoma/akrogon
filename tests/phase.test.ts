@@ -144,7 +144,7 @@ test('review fix routes to check.repair, B hands to A past the configured count,
     );
     expect(readState(path).fix_rounds).toBe(0);
     expect((await cli(f, ['phase', 'repair', 'merge', '--slot', 'A'])).code).not.toBe(0);
-    expect((await cli(f, ['phase', 'repair', 'check.fix', '--slot', 'B', '--pairs', '0'])).stdout).toBe(
+    expect((await cli(f, ['phase', 'repair', 'check.fix', '--slot', 'B'])).stdout).toBe(
       'moved check.fix',
     );
     expect(readState(path).fix_rounds).toBe(1);
@@ -155,7 +155,7 @@ test('review fix routes to check.repair, B hands to A past the configured count,
     );
     expect(readState(path).fix_rounds).toBe(1);
     expect(
-      (await cli(f, ['phase', 'repair', 'check.fix', '--slot', 'B', '--pairs', '0'], f.root, proc.env)).stdout,
+      (await cli(f, ['phase', 'repair', 'check.fix', '--slot', 'B'], f.root, proc.env)).stdout,
     ).toBe('moved check.fix');
     expect(readState(path)).toMatchObject({ phase: 'check.fix', fix_rounds: 2 });
     expect(readState(path).failure).toBeUndefined();
@@ -1099,7 +1099,7 @@ test('check.repair hands B to merge uncounted and failed recovers to check.repai
   const f: Fixture = await fixture();
   try {
     const path: string = leaf(f, 'handoff', 'check.repair', { fix_rounds: 1 });
-    expect((await cli(f, ['phase', 'handoff', 'merge', '--slot', 'B', '--pairs', '0'])).stdout).toBe('moved merge');
+    expect((await cli(f, ['phase', 'handoff', 'merge', '--slot', 'B'])).stdout).toBe('moved merge');
     expect(readState(path)).toMatchObject({ phase: 'merge', fix_rounds: 1 });
     const stuck: string = leaf(f, 'stuck-repair', 'failed', { fix_rounds: 1 });
     expect((await cli(f, ['phase', 'stuck-repair', 'check.repair'])).stdout).toBe('moved check.repair');
@@ -1183,7 +1183,7 @@ test('phase refuses the retired flag as unknown on the former required shape and
   }
 });
 
-test('a direct leaf merges from check.repair without --pairs and slotless recovery moves keep working unchanged', async () => {
+test('a direct leaf merges from check.repair and slotless recovery moves keep working unchanged', async () => {
   const f: Fixture = await fixture();
   try {
     const directPath: string = leaf(f, 'dx-plain', 'check.repair', { direct: true });
@@ -1572,7 +1572,7 @@ test('check.fix request at the configured round count moves and increments', asy
     yaml(resolve(f.root, 'issues/config.yaml'), { fix_rounds: 1, grounding: 'none' });
     const path: string = leaf(f, 'cap', 'check.repair', { fix_rounds: 1 });
     const proc = procFixture(f);
-    const result: Result = await cli(f, ['phase', 'cap', 'check.fix', '--slot', 'B', '--pairs', '0'], f.root, proc.env);
+    const result: Result = await cli(f, ['phase', 'cap', 'check.fix', '--slot', 'B'], f.root, proc.env);
     expect(result.stdout).toBe('moved check.fix');
     expect(readState(path)).toMatchObject({ phase: 'check.fix', fix_rounds: 2 });
     expect(readState(path).failure).toBeUndefined();
@@ -2456,7 +2456,7 @@ test('moving into merge writes merge_stamp and re-entering keeps the first stamp
   try {
     const proc: ProcFixture = procFixture(f);
     const path: string = leaf(f, 'stamper', 'check.repair');
-    expect((await cli(f, ['phase', 'stamper', 'merge', '--slot', 'B', '--pairs', '0'])).stdout).toBe('moved merge');
+    expect((await cli(f, ['phase', 'stamper', 'merge', '--slot', 'B'])).stdout).toBe('moved merge');
     const first: string | undefined = readState(path).merge_stamp;
     expect(Date.parse(first ?? '')).not.toBeNaN();
     expect((await cli(f, ['phase', 'stamper', 'failed', '--reason', 'x'], f.root, proc.env)).stdout).toBe(
