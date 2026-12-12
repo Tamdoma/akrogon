@@ -14,7 +14,7 @@
 // seat's question or a late report) ends the call at once with the receipt. Every delivery is recorded in
 // slots/<batch>-exchange.json as in flight before it and done after it, so a rerun resumes from disk, repeats
 // nothing delivered and stops on a delivery it cannot know.
-import { existsSync, readFileSync, renameSync, statSync, watch, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
@@ -150,18 +150,6 @@ function finishWith(outcome: string, extra: Record<string, unknown> = {}): never
   process.exit(0);
 }
 
-const global: GlobalConfig = readGlobal();
-const repo: Repo = await requireRepo(global, process.cwd());
-const space: SpaceResolution = await repoSpace(repo);
-if (!space.ok) throw new Error(space.reason);
-const place: Place = { session: space.session, space: space.space.id };
-const aTranscript: string =
-  (await transcriptOf(place.session, door)) ??
-  ((): never => {
-    throw new Error(`exchange.ts: A's transcript is unknown for ${door}; input cannot be watched`);
-  })();
-const aKind: Kind = z.enum(['claude', 'codex', 'pi', 'agy']).parse(transcriptKind(aTranscript));
-
 // --- A's transcript: reports and input ---
 
 // The complete records after `from` and the position after them; a JSONL line still being written waits.
@@ -201,8 +189,8 @@ const textOf: Record<Kind, (record: TranscriptRecord) => string> = {
 };
 
 // hc types a message as `<hc from="<address> <name>">text</hc>`; anything else was typed at A's terminal.
-function heard(record: TranscriptRecord): Input {
-  const text: string = textOf[aKind](record);
+function heard(kind: Kind, record: TranscriptRecord): Input {
+  const text: string = textOf[kind](record);
   const wrapped: RegExpMatchArray | null = text.match(/<hc from="([^" ]+)[^"]*">([\s\S]*?)<\/hc>/);
   return wrapped === null ? { from: 'terminal', text: text.trim() } : { from: wrapped[1], text: wrapped[2].trim() };
 }
@@ -228,25 +216,23 @@ function count(seat: Seat, input: Input): void {
 
 // Reads A's input records after `position`: a counted report is recorded, anything else ends the call
 // unless `reportsOnly` (records from before this call began, which A has already seen).
-let position: number = transcriptEnd(aTranscript);
-function scan(path: string, from: number, reportsOnly: boolean): number {
-  const { records, next } = recordsFrom(path, from);
+const timestamp = z.object({ timestamp: z.string() });
+function scan(path: string, from: number | 'startup', reportsOnly: boolean): number {
+  const kind: Kind = z.enum(['claude', 'codex', 'pi', 'agy']).parse(transcriptKind(path));
+  const { records, next } = recordsFrom(path, from === 'startup' ? 0 : from);
   for (const record of records) {
-    if (!inputSchema[aKind].safeParse(record.value).success) continue;
-    const input: Input = heard(record);
+    if (!inputSchema[kind].safeParse(record.value).success) continue;
+    if (from === 'startup') {
+      const time = timestamp.safeParse(record.value);
+      if (!time.success || Date.parse(time.data.timestamp) < began) continue;
+    }
+    const input: Input = heard(kind, record);
     const seat: Seat | undefined = reportOf(input);
     if (seat !== undefined) count(seat, input);
     else if (!reportsOnly) finishWith('input', { input });
   }
   return next;
 }
-
-let progress: () => void = (): void => {};
-watch(dirname(aTranscript), () => {
-  position = scan(aTranscript, position, false);
-  progress();
-});
-setTimeout(() => finishWith('pending'), Math.max(0, opts.deadline * 1000 - (Date.now() - began))).unref();
 
 // --- seats.yaml ---
 
@@ -268,6 +254,37 @@ const latest = (letter: string): Entry | undefined =>
   readRecord()
     .seats.filter((e: Entry) => e.seat === letter)
     .at(-1);
+
+// Open records A before the first exchange. Watch that file during discovery,
+// then switch to the live lookup if the harness has changed conversations.
+const recorded: Entry | undefined = latest('A');
+const initial: string =
+  process.env.PI_SESSION_FILE ?? (recorded?.address === door ? recorded.session : batch.transcript);
+let progress: () => void = (): void => {};
+let position: number = 0;
+function watchInput(path: string): FSWatcher {
+  return watch(dirname(path), () => {
+    position = scan(path, position, false);
+    progress();
+  });
+}
+const early: FSWatcher | null = existsSync(initial) ? watchInput(initial) : null;
+if (early !== null) position = transcriptEnd(initial);
+const global: GlobalConfig = readGlobal();
+const repo: Repo = await requireRepo(global, process.cwd());
+const space: SpaceResolution = await repoSpace(repo);
+if (!space.ok) throw new Error(space.reason);
+const place: Place = { session: space.session, space: space.space.id };
+const aTranscript: string = z
+  .string({ message: `exchange.ts: A's transcript is unknown for ${door}; input cannot be watched` })
+  .parse(await transcriptOf(place.session, door));
+if (early === null || initial !== aTranscript) {
+  early?.close();
+  watchInput(aTranscript);
+  position = scan(aTranscript, 'startup', false);
+}
+position = scan(aTranscript, position, false);
+setTimeout(() => finishWith('pending'), Math.max(0, opts.deadline * 1000 - (Date.now() - began))).unref();
 
 // --- send ---
 
