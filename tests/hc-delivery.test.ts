@@ -450,26 +450,28 @@ test('a working seat gets no send; a send that never starts is recorded, not res
     expect((await cli(f, ['next', 'hd-send'], f.root, { ...core.env, ...shortStartProof })).code).toBe(0);
     const address: string = (await seatA(core, 'hd-send')).address;
     expect(readState(path).delivery_error.A).toMatchObject({ code: 'not_confirmed' });
-    // The phase move clears the record; its own pass sends the implement task, which never starts.
+    // The phase move clears the record; its own pass resets A (the fake harness resets by
+    // reopening) and the fresh seat's implement task never starts.
     expect((await cli(f, ['phase', 'hd-send', 'implement', '--slot', 'A'], f.root, core.env)).code).toBe(0);
+    const reopened: string = await reopenedA(core, 'hd-send', address);
     const error = z
-      .object({ code: z.literal('not_started'), turn: z.number(), address: z.string() })
+      .object({ code: z.literal('not_confirmed'), turn: z.number(), address: z.string() })
       .passthrough()
       .parse(readState(path).delivery_error.A);
-    expect(error.address).toBe(address);
-    expect(core.tasks(address)).toHaveLength(2);
+    expect(error.address).toBe(reopened);
+    expect(core.tasks(reopened)).toHaveLength(1);
     // C5.1: nothing is resent while the turn is unchanged.
     expect((await cli(f, ['next', 'hd-send'], f.root, core.env)).code).toBe(0);
-    expect(core.tasks(address)).toHaveLength(2);
+    expect(core.tasks(reopened)).toHaveLength(1);
     // The seat's turn moves; the next pass resettles the send as delivered.
-    expect((await core.hc(['send', '--json', address, 'WORK'])).code).toBe(0);
-    await core.waitFor(address, idleAfter(error.turn + 1));
+    expect((await core.hc(['send', '--json', reopened, 'WORK'])).code).toBe(0);
+    await core.waitFor(reopened, idleAfter(error.turn + 1));
     expect((await cli(f, ['next', 'hd-send'], f.root, core.env)).code).toBe(0);
     const settled = readState(path);
     // The late turn's recorded send is treated as the prompt for that turn; its end with no report is a
     // silent stop: it counts once and clears prompted, then the resettled send fails not_started again.
     expect(settled.prompted.A).toBeUndefined();
-    expect(settled.delivery_error.A).toMatchObject({ code: 'not_started', turn: error.turn + 1, address });
+    expect(settled.delivery_error.A).toMatchObject({ code: 'not_started', turn: error.turn + 1, address: reopened });
     expect(settled.attempts).toEqual({ A: 1, B: 0 });
   } finally {
     await teardown(f, core, 'hd-send');
