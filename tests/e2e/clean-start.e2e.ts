@@ -205,7 +205,12 @@ test('clean start fresh: the door resets after the answered signposts round and 
     const first: string = z.string().parse(brief());
     const after: string | null = await transcriptFor({ session: session.name, address: run.address });
     const fresh: Use[] = after === null ? [] : uses(after);
-    const writes = (u: Use): boolean => JSON.stringify(u.input).includes(first);
+    // exchange.ts send stamps `<batch>-brief-<X>.md`, so the call that writes the brief names its batch.
+    const batch: string = first.replace(/-brief-[A-Z]\.md$/, '');
+    const writes = (u: Use): boolean => {
+      const input: string = JSON.stringify(u.input);
+      return input.includes(first) || (input.includes('exchange.ts send') && input.includes(`--batch ${batch} `));
+    };
     const usage: SpawnResult = await spawnCaptured(
       [process.execPath, resolve(worktree, 'skills/chart-issues/scripts/chart-usage.ts'), chart],
       { env: { ...process.env, HOME: realHome } },
