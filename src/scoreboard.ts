@@ -27,29 +27,22 @@ function pct(k: number, n: number): string {
   return `${k} of ${n} (${((100 * k) / n).toFixed(1)}%)`;
 }
 
-type LeafCounts = { slug: string; review: number; merge: number; ts: string };
+type LeafCounts = { review: number; merge: number };
 
 // One merged leaf is one `to: merged` row in the window. Its rounds are the log rows of its slug
 // after that slug's previous `to: merged` row and before this merge row, in file order, with `from`
 // in {check.review, merge} and `to` in {check.repair, check.fix}; the round's source is its `from`.
 function leafRounds(log: LogRecord[], window: Window): LeafCounts[] {
-  const pending = new Map<string, { review: number; merge: number }>();
+  const pending = new Map<string, LeafCounts>();
   const leaves: LeafCounts[] = [];
-  const empty = (): { review: number; merge: number } => ({
+  const empty = (): LeafCounts => ({
     review: 0,
     merge: 0,
   });
   for (const { record } of log) {
     if (record.to === 'merged') {
-      const counts = pending.get(record.slug) ?? empty();
-      if (inside(Date.parse(record.ts), window))
-        leaves.push({
-          slug: record.slug,
-          review: counts.review,
-          merge: counts.merge,
-          ts: record.ts,
-        });
-      pending.set(record.slug, empty());
+      if (inside(Date.parse(record.ts), window)) leaves.push(pending.get(record.slug) ?? empty());
+      pending.delete(record.slug);
       continue;
     }
     const counts = pending.get(record.slug) ?? empty();
