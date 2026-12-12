@@ -350,7 +350,8 @@ test('prune-records: the state-home report lists unowned worktrees and flags scr
     expect(scratchLine(dry.stdout)).not.toContain('process');
     const sleeper = Bun.spawn(['sleep', '20'], { cwd: scratch });
     try {
-      const flagged: Result = await cli(f, ['prune', f.repo]);
+      // The process scan reads the sleeper's real cwd (plan G3): pin the real proc root here.
+      const flagged: Result = await cli(f, ['prune', f.repo], f.root, { AKROGON_PROC_ROOT: '/proc' });
       expect(flagged.code, flagged.stderr).toBe(0);
       expect(scratchLine(flagged.stdout)).toContain('process');
     } finally {

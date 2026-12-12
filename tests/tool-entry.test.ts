@@ -239,7 +239,8 @@ async function startAndReadArgv(
   slug: string,
 ): Promise<{ argv: string; unit: string }> {
   const before: number = shimRuns(core.shimLog).length;
-  const started = await cli(f, ['seat', slug, 'A'], f.root, core.env);
+  // Seat-scope bootstrap reads the seat pid's real cgroup (plan G3): pin the real proc root.
+  const started = await cli(f, ['seat', slug, 'A'], f.root, { ...core.env, AKROGON_PROC_ROOT: '/proc' });
   expect(started.code, `stdout: ${started.stdout} stderr: ${started.stderr}`).toBe(0);
   const lines: string[] = shimRuns(core.shimLog);
   expect(lines.length).toBeGreaterThan(before);
@@ -364,6 +365,7 @@ test.serial('a bootstrap failure fails the seat start and ends the terminal', as
     const started = await cli(f, ['seat', 'te-bootfail', 'A'], f.root, {
       ...core.env,
       AKROGON_CGROUP_ROOT: fakeRoot,
+      AKROGON_PROC_ROOT: '/proc',
     });
     expect(started.code, `stdout: ${started.stdout} stderr: ${started.stderr}`).not.toBe(0);
     const left: unknown[] = await core.terminals({ akrogon: '1', 'akrogon.leaf': 'te-bootfail' });
