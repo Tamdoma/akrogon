@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: seed-issue filing from a registered repo root (gh issue create), named in the new Drain paragraph
+    command: gh issue view 13 -R Tamdoma/pi-extensions --json author,createdAt,url,state; gh issue view 205 -R Tamdoma/akrogon --json author,createdAt,url,state
+    identity: door's logged-in gh account
+    target: Tamdoma/pi-extensions, Tamdoma/akrogon
+    version: gh 2.106.0
+    date: '2026-12-12'
+    result: both reports exist, created 2026-12-12 by that account through seed-issue, OPEN
+    cleanup: none, read only
+    limits: proves filing in those two repos only; the leaf runs no filing
+    record: issues/chart/cause-first/forks/cause-step.md

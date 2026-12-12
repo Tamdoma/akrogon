@@ -1,0 +1,63 @@
+# Design: shared-cause-step
+
+## Binding decisions, verbatim
+
+### Signposts 4a (forks/signposts.md, `## Taken`)
+
+Operator 2026-12-12, verbatim: "4a - but this should already be a part of akrogon. If it's not we need to make it a staple during the charting process". Printed 4a: "Fix the shared cause when it is the same code path, for example one `/proc` reader used by both log and dispatch. File a new report for a different mechanism, for example untracked deferred triggers. Charts stay small."
+
+### Session lock
+
+Operator 2026-12-12, whole session, verbatim: "We need to come to the best conclusion by thinking like systems thinkers. Simplicity, clarity, and elegance above all, function over form. Less code is better than more code. Removing code is better than cramming if there's a defect that's causing the problem in the first place."
+
+### Cause step (forks/cause-step.md, `## Taken`)
+
+The last correction (2026-12-12, after leaf review 1) is the text to build; the earlier paragraph above it is history.
+
+A's pick under Semi-autopilot, 2026-12-12 (not operator words). Decided by signpost 4a (operator: "make it a staple during the charting process") and the session lock "Less code is better than more code".
+
+Q1 · One new paragraph in skills/chart-issues/SKILL.md `## Drain`, directly after the map paragraph, holding the rule and its filing (one definition, one place to read):
+
+> For each defect reported or found while charting, the door traces the trigger to the rule or operation that goes wrong, never the symptom, inspects its callers and other copies of that rule, and reads what each does with the corrected result. A site the same trigger reaches and this chart's change corrects is in scope, with any handling the chart's own outcome needs there, and the Destination states the outcome at the cause; one definition of a copied rule the trigger reaches is in scope, asked as a fork when it changes another caller's behaviour. An observed defect the outcome does not need and that takes its own change is a different mechanism: once that classification is settled (after the fork that excludes it, else when found), the door files it in every mode with `/seed-issue` run from the registered root of the repo that owns it, stating what was observed and never a fix, puts the created or found report's URL on its Off route line and continues charting. A failed filing keeps its error on that line and is run once more at the handoff review; one that fails again, or a defect with no registered owning root, keeps its reason on the line and is named to the operator there. A site the trigger does not reach is left out, named under Off route only when that is material, and a classification that is unresolved and changes scope stays in Fog or an open fork. The charting model decides each classification on what it inspected and records its reason; a shared file, error code or grep hit decides nothing, and the map lists affected outcomes and material exclusions, not callers.
+
+Also: delete the last sentence of assets/questions.md's opening paragraph ("The territory map covers ... proportional to the work."); in assets/questions.md `## Blind peer exchange`, paragraph beginning "For the opening map", add "A map brief points at the map definition in SKILL.md `## Drain` and does not restate it."; one bullet in docs/guide/04-a-charting-session.md `### 3. Territory map` in the guide's own register: for a reported bug, where else the same cause breaks things and what one fix covers, and a different bug found on the way filed as its own report.
+
+Q2 · As in the paragraph above. assets/autopilot.md, new-chart proposal paragraph: "Work the handed chart does not need stays recorded only," becomes "Work the handed chart does not need stays recorded only, except a different mechanism, which is filed ([Drain](../SKILL.md#drain)),"; the "nothing is created for the proposed chart ... before the operator's yes" line stays. Its pass-end sentence names each report A filed and each filing still failed, beside each report A closed.
+
+Rejected: a clause inside the map sentence (cannot hold three outcomes readably); a `## Take` home for the filing text (splits one rule across two sections); standing-design or a shapes audit refusal (after scope; an audit would script a model's call); a count cap (no source); keeping the questions.md copy or a pointer there; printing a `/seed-issue` line for the operator; filing at the map before the classification; filing only at the handoff review; Off route only (#206's shape); filing from the charted repo for an unregistered owner; "removing the faulty rule when possible" (third copy of a value; how, not where); a `- filed:` key.
+
+Binding avoidance mechanisms (carry into the leaf): the same-change test bounds scope; reading the corrected result's use before the Destination; Fog or an open fork for unresolved classifications; filing only after the classification is settled; the registered-root limit; retry once at the handoff review then name to the operator; the map-brief pointer and the deleted questions.md sentence keep one definition.
+
+Standing dissent: map-rebuttal u4 D2 (signposts question 4 re-offered next session), dropped as a true tie with no objective test, decided by the standing value less text (slots/merged/map.md, rebuttal section).
+
+Delivery: reaches doors only at the next release link. This leaf edits assets/autopilot.md, which widens what A does under autopilot (filing outward reports); named in the pass-end line.
+
+Correction 2026-12-12, A's, after leaf review 1 (slots/merged/leaf-review-1.md): the Q1 paragraph is replaced by the two paragraphs below; the earlier text above stays as history. Reasons: findings say the paragraph addressed "the door" where map briefs need the map's part, seed-issue's "then stop" had no reconciling text, a failed filing had no retry point for a held chart or one found after the review, an ambiguous creation could post twice, and a defect with no registered owner reached the operator nowhere under autopilot.
+
+> For each defect the intake reports, the map traces the trigger to the rule or operation that goes wrong, never the symptom, inspects its callers and other copies of that rule, and reads what each does with the corrected result; a defect found later while charting gets the same trace when it is found. A site the same trigger reaches and this chart's change corrects is in scope, with any handling the chart's own outcome needs there, and the Destination states the outcome at the cause; one definition of a copied rule the trigger reaches is in scope, asked as a fork when it changes another caller's behaviour. A site the trigger does not reach is left out, named under Off route only when that is material, and a classification that is unresolved and changes scope stays in Fog or an open fork. The charting model decides each classification on what it inspected and records its reason; a shared file, error code or grep hit decides nothing, and the map lists affected outcomes and material exclusions, not callers.
+>
+> An observed defect the outcome does not need and that takes its own change is a different mechanism. Once that classification is settled (after the fork that excludes it, else when found), the door files it in every mode with `/seed-issue` run from the registered root of the repo that owns it, stating what was observed and never a fix; the run's final two lines go to that defect's Off route line, which holds the created or found report's URL, and charting continues. A filing that failed before posting is run once more before the chart's end marker; one that fails again, a creation that may have posted (never rerun), or a defect with no registered owning root keeps its reason on the line and is named to the operator at the handoff review, or in the pass's closing lines when found after it.
+
+The map-brief pointer reads "A map brief points at the map paragraphs of SKILL.md `## Drain` and does not restate them." assets/autopilot.md also changes, in the paragraph beginning "Under autopilot every handed chart", "other seed matches and flaky tests or failed leaves outside the handed list are recorded only" to add "unless charting confirms one as a different mechanism, which is filed ([Drain](../SKILL.md#drain))"; its pass-end sentence names each report A filed and each different mechanism left unfiled with its reason. The guide bullet is map content: for a reported bug, where else the same cause breaks things so one fix covers them, and which separate bugs found on the way get their own report.
+
+### Exclusion
+
+The one-leaf-review-check decision (forks/one-check.md) does not belong here; that leaf owns `## Handoff`'s leaf-review paragraph, shapes.md and docs/guide/08-hand-off.md.
+
+/home/ivan/.claude/skills/chart-issues/assets/standing-design.md (installed release link; source skills/chart-issues/assets/standing-design.md)
+
+Interpretation for this leaf: every change is skill or guide prose, read by an agent, so each done-criterion is proven by the reviewing seat's reading of the changed text against the binding decisions above (the model-choice line: the reviewing seat decides on the diff and records its reading in review-B.md). No test, case or script check is added: a wording test on prose is a false expectation under the vanity and model-choice lines, and no product behaviour changes in code. No build, boot, browser, live or paid run applies. The paragraphs' text in the correction is the decided content; the builder may fit grammar and punctuation to the surrounding section and keeps every stated part.
+
+## Held disagreements
+
+- Not a decision, the decision stands. Against: no text tells a later signposts round to drop question 4. Fact: SKILL.md `## Open` reprints an earlier signposts record's questions "refreshed for this session's charts", so a later session may see question 4 again. Evidence: slots/merged/map.md, rebuttal section. Consequence: a later round could offer 4b or 4c against the landed rule. Raised by chart cause-first, batch map-rebuttal, label u4 (point D2). State: decided by A under autopilot on 2026-12-12 as a true tie with no objective test, by the standing value less text: a landed skill rule is evidence that settles the question, and questions.md limits signposts to what evidence cannot settle. The builder adds no signposts text.
+
+## Leaf architecture
+
+Owned surfaces: skills/chart-issues/SKILL.md `## Drain` (two new paragraphs after the map paragraph, nothing else in that section changes); skills/chart-issues/assets/questions.md (the opening paragraph's last sentence removed; one sentence added to the `## Blind peer exchange` paragraph beginning "For the opening map"); skills/chart-issues/assets/autopilot.md (the new-chart proposal paragraph's "stays recorded only" clause, the "recorded only" clause in the paragraph beginning "Under autopilot every handed chart", and the pass-end sentence in the paragraph beginning "CHART.md records the mode record"); docs/guide/04-a-charting-session.md `### 3. Territory map` (one bullet in the "The map shows:" list).
+
+Consumers of the changed text: the door itself (SKILL.md is read at every open; questions.md before an operator round and by consultants for exchange rules); map briefs the door writes per chart, which now point at the map paragraphs of `## Drain` instead of restating them; autopilot passes, whose pass-end line gains filed and unfiled reports. seed-issue is called as it is and no seed-issue text changes: its `## Destination` routes from the current repository root, its lookup finds a covering report, and its `## Submit and finish` ends its own run with two final lines, which the new Drain text sends to the Off route line while the door's pass continues (the same caller-continues shape seed-issue's `## Lifecycle filing` gives lifecycle seats). shapes.md `## Autopilot`'s `- recorded only:` line stays: it records what remains recorded only.
+
+Exclusions: skills/implement-issue/ponytail.md and skills/check-issue/ponytail.md stay as they are (they govern the edit inside a brief's scope; this leaf governs the scope). No CHART.md key or section is added (Off route is the record). The leaf-review paragraph in `## Handoff` belongs to one-leaf-review-check. Paths under issues/ are not touched.
+
+Parallel work: leaf one-implement-mode (issues/open/inline-everywhere/) edits skills/chart-issues/assets/standing-design.md and docs/guide/02, 09 and 12; leaf one-leaf-review-check edits SKILL.md `## Handoff`, shapes.md, docs/guide/04's consultant sentence and 08 and one svg. Different paragraphs; no output consumed, so no blocked-by.
