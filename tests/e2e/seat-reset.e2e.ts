@@ -10,8 +10,8 @@
 //      bun test --timeout=1800000 ./tests/e2e/seat-reset.e2e.ts -t 'implement seat reset'
 // A kind uses at most two harness sessions (the planning seat and a same-pane start): 8 planned.
 import { test, expect } from 'bun:test';
-import { mkdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import { z } from 'zod';
 import { command } from '../../src/shell';
 import { readTimings, type TimingEvent } from '../../src/timing';
@@ -49,10 +49,53 @@ const terminalSchema = z.object({
   address: z.string(),
   state: z.string(),
   turn: z.number(),
+  pid: z.number().int().nullable().default(null),
+  foreground: z.object({ pid: z.number().int() }).passthrough().nullable().default(null),
   labels: z.record(z.string(), z.string()),
   status: z.object({ state: z.string() }).passthrough().nullable(),
 });
 type Seen = z.infer<typeof terminalSchema>;
+
+type CodexLock = { pid: number; thread: string; codes: Record<string, string> };
+
+function procCodes(pid: number): Record<string, string> {
+  const code = (name: string): string => {
+    try {
+      if (name === 'fd') readdirSync(`/proc/${pid}/fd`);
+      else readFileSync(`/proc/${pid}/environ`);
+      return 'readable';
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code ?? 'unknown';
+    }
+  };
+  return { environ: code('environ'), fd: code('fd') };
+}
+
+// The holder pid among the seat pids, its thread-lock file, and its refused environ/fd reads: the lock
+// route is the only route a non-dumpable codex seat leaves open, so they prove the lookup took it.
+function codexLock(seen: Seen): CodexLock {
+  const folder: string = resolve(realHome, '.codex', 'thread-writer-locks');
+  const pids: number[] = [...new Set([seen.pid, seen.foreground?.pid ?? null].filter((p): p is number => p !== null))];
+  const matches = pids.flatMap((pid: number) => {
+    const inodes: Set<string | undefined> = new Set(
+      readFileSync('/proc/locks', 'utf8')
+        .split('\n')
+        .flatMap((line: string): (string | undefined)[] => {
+          const f: string[] = line.split(/\s+/).filter(Boolean);
+          return f[1] === 'FLOCK' && f[3] === 'WRITE' && Number(f[4]) === pid ? [f[5].split(':')[2]] : [];
+        }),
+    );
+    return readdirSync(folder)
+      .filter((name: string) => inodes.has(String(statSync(resolve(folder, name)).ino)))
+      .map((name: string) => ({ pid, thread: basename(name, '.lock') }));
+  });
+  expect(matches).toHaveLength(1);
+  const found = matches[0];
+  const codes: Record<string, string> = procCodes(found.pid);
+  expect(['EACCES', 'EPERM']).toContain(codes.environ);
+  expect(['EACCES', 'EPERM']).toContain(codes.fd);
+  return { pid: found.pid, thread: found.thread, codes };
+}
 
 async function seatsOf(tier: Tier, slug: string): Promise<Seen[]> {
   return z
@@ -94,6 +137,7 @@ test('implement seat reset: each kind runs the implement prompt in a new transcr
   });
   // transcriptFor runs in this process and must find akr-e2e-engine where akrogon's runs find it.
   process.env.XDG_RUNTIME_DIR = tier.runtime;
+  process.env.CODEX_HOME = resolve(realHome, '.codex');
   const cwds: string[] = Object.keys(kinds).map((kind: string) => resolve(root, `akr-e2e-reset-${kind}`));
   tier.record('cwds.json', cwds);
   try {
@@ -134,11 +178,25 @@ test('implement seat reset: each kind runs the implement prompt in a new transcr
       const planning: string = z.string().parse(await liveSeat(tier, slug));
       await turnEnded(tier, planning, 1);
       expect((await tier.hc(['read', inbox.address])).stdout).toContain(`plan ${kind}`);
+      let planningLock: CodexLock | null = null;
+      if (kind === 'codex') {
+        // No label may answer for a hardened codex seat: clear it, so the lock route alone names the path.
+        expect((await tier.hc(['label', planning, 'akrogon.transcript='])).code).toBe(0);
+        const fresh: Seen = terminalSchema.parse(
+          (await seatsOf(tier, slug)).find((s: Seen) => s.address === planning && s.state === 'live') ?? null,
+        );
+        expect(fresh.labels['akrogon.transcript']).toBeUndefined();
+        planningLock = codexLock(fresh);
+      }
       const planned: string | null = await transcriptFor({ session: engine.name, address: planning });
       tier.record(`${kind}-plan-transcript.txt`, String(planned));
       expect(planned).toMatch(spec.transcript);
+      if (planningLock !== null)
+        expect(basename(z.string().parse(planned)).endsWith(`-${planningLock.thread}.jsonl`)).toBe(true);
       // The move's own dispatch (phaseWake) runs the reset or the same-pane start before it returns.
-      const moving = tier.akrogon(['phase', slug, 'implement', '--slot', 'A']);
+      const moving = tier.akrogon(['phase', slug, 'implement', '--slot', 'A'], {
+        CODEX_HOME: resolve(realHome, '.codex'),
+      });
       if (spec.trust !== null)
         await answerTrust(tier, `${kind}-implement`, () => liveSeat(tier, slug), spec.trust, moving);
       const moved = await moving;
@@ -154,6 +212,23 @@ test('implement seat reset: each kind runs the implement prompt in a new transcr
       const lost = readTimings(tier.root).filter((e: TimingEvent) => e.kind === 'seat_lost' && e.slug === slug);
       const implemented: string | null =
         prompts.length === 1 && prompts[0].kind === 'prompt' ? prompts[0].session : null;
+      let implementLock: CodexLock | null = null;
+      let implementLookup: string | null = null;
+      if (kind === 'codex' && implemented !== null) {
+        // The prompt timing row named the implement rollout through the move's own lookup; with the label
+        // cleared, a fresh lookup must name that same rollout from the implement seat's holder line alone.
+        expect(live).toHaveLength(1);
+        const seatSeen: Seen = live[0];
+        expect((await tier.hc(['label', seatSeen.address, 'akrogon.transcript='])).code).toBe(0);
+        const fresh: Seen = terminalSchema.parse(
+          (await seatsOf(tier, slug)).find((s: Seen) => s.address === seatSeen.address && s.state === 'live') ?? null,
+        );
+        expect(fresh.labels['akrogon.transcript']).toBeUndefined();
+        implementLock = codexLock(fresh);
+        implementLookup = await transcriptFor({ session: engine.name, address: seatSeen.address });
+        expect(implementLookup).toBe(implemented);
+        expect(basename(implemented).endsWith(`-${implementLock.thread}.jsonl`)).toBe(true);
+      }
       tier.record(`${kind}-reset.json`, {
         kind,
         path: live.length === 1 && live[0].address === planning ? 'in place' : 'same-pane start',
@@ -164,6 +239,7 @@ test('implement seat reset: each kind runs the implement prompt in a new transcr
         prompts,
         state,
         lost,
+        codexLock: kind === 'codex' ? { planning: planningLock, implement: implementLock, implementLookup } : null,
       });
       tier.record(`${kind}-screen.txt`, screen);
       const prompt: string = `implement-issue ${slug} slot=A phase=implement`;

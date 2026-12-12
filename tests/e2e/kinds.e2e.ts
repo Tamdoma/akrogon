@@ -5,8 +5,8 @@
 //      bun test ./tests/e2e/kinds.e2e.ts
 // Each seat gets 2 prompts: the first task (argv, or agy's first send) and one later send.
 import { test, expect } from 'bun:test';
-import { existsSync, mkdirSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import { z } from 'zod';
 import { readState } from '../../src/state';
 import {
@@ -47,7 +47,7 @@ const kinds: Record<string, { line: string; model: string; transcript: RegExp; t
   agy: {
     line: 'agy --model {model} --effort {effort} --mode auto',
     model: 'gemini-3.8-flash-low',
-    transcript: new RegExp(`^${homedir()}/\\.gemini/antigravity-cli/conversation_summaries\\.db$`),
+    transcript: new RegExp(`^${homedir()}/\\.gemini/antigravity-cli/conversations/[^/]+\\.db$`),
     trust: null,
   },
 };
@@ -56,9 +56,53 @@ const terminalSchema = z.object({
   address: z.string(),
   state: z.string(),
   turn: z.number(),
+  pid: z.number().int().nullable().default(null),
+  foreground: z.object({ pid: z.number().int() }).passthrough().nullable().default(null),
   labels: z.record(z.string(), z.string()),
   status: z.object({ state: z.string() }).passthrough().nullable(),
 });
+type Seen = z.infer<typeof terminalSchema>;
+
+type CodexLock = { pid: number; thread: string; codes: Record<string, string> };
+
+function procCodes(pid: number): Record<string, string> {
+  const code = (name: string): string => {
+    try {
+      if (name === 'fd') readdirSync(`/proc/${pid}/fd`);
+      else readFileSync(`/proc/${pid}/environ`);
+      return 'readable';
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code ?? 'unknown';
+    }
+  };
+  return { environ: code('environ'), fd: code('fd') };
+}
+
+// The holder pid among the seat pids, its thread-lock file, and its refused environ/fd reads: the lock
+// route is the only route a non-dumpable codex seat leaves open, so they prove the lookup took it.
+function codexLock(seen: Seen): CodexLock {
+  const folder: string = resolve(realHome, '.codex', 'thread-writer-locks');
+  const pids: number[] = [...new Set([seen.pid, seen.foreground?.pid ?? null].filter((p): p is number => p !== null))];
+  const matches = pids.flatMap((pid: number) => {
+    const inodes: Set<string | undefined> = new Set(
+      readFileSync('/proc/locks', 'utf8')
+        .split('\n')
+        .flatMap((line: string): (string | undefined)[] => {
+          const f: string[] = line.split(/\s+/).filter(Boolean);
+          return f[1] === 'FLOCK' && f[3] === 'WRITE' && Number(f[4]) === pid ? [f[5].split(':')[2]] : [];
+        }),
+    );
+    return readdirSync(folder)
+      .filter((name: string) => inodes.has(String(statSync(resolve(folder, name)).ino)))
+      .map((name: string) => ({ pid, thread: basename(name, '.lock') }));
+  });
+  expect(matches).toHaveLength(1);
+  const found = matches[0];
+  const codes: Record<string, string> = procCodes(found.pid);
+  expect(['EACCES', 'EPERM']).toContain(codes.environ);
+  expect(['EACCES', 'EPERM']).toContain(codes.fd);
+  return { pid: found.pid, thread: found.thread, codes };
+}
 
 async function seat(tier: Tier, slug: string) {
   const listed = z
@@ -98,6 +142,7 @@ test('kinds tier: first task, later send, report by hc send, transcript label, a
   // transcriptFor runs in this process, whose preload points XDG_RUNTIME_DIR at the suite's own
   // runtime; it must find akr-e2e-engine where akrogon's runs find it, in the tier runtime.
   process.env.XDG_RUNTIME_DIR = tier.runtime;
+  process.env.CODEX_HOME = resolve(homedir(), '.codex');
   const cwds: string[] = Object.keys(kinds).map((kind: string) => resolve(root, `akr-e2e-engine-${kind}`));
   const trustedBefore: string[] = trustedWorkspaces();
   tier.record('cwds.json', cwds);
@@ -155,9 +200,20 @@ test('kinds tier: first task, later send, report by hc send, transcript label, a
       expect(screen).toContain(`done ${kind} 1`);
       expect(screen).toContain(`done ${kind} 2`);
       const { transcriptFor } = await import('../../src/transcript');
+      let lockProof: CodexLock | null = null;
+      if (kind === 'codex') {
+        // No label may answer for a hardened codex seat: clear it, so the lock route alone names the path.
+        expect((await tier.hc(['label', t.address, 'akrogon.transcript='])).code).toBe(0);
+        const fresh: Seen = await seat(tier, slug);
+        expect(fresh.labels['akrogon.transcript']).toBeUndefined();
+        lockProof = codexLock(fresh);
+        tier.record('codex-lock.txt', lockProof);
+      }
       const found: string | null = await transcriptFor({ session: 'akr-e2e-engine', address: t.address });
       tier.record(`${kind}-transcript.txt`, String(found));
       expect(found).toMatch(spec.transcript);
+      if (lockProof !== null)
+        expect(basename(z.string().parse(found)).endsWith(`-${lockProof.thread}.jsonl`)).toBe(true);
       const labelled = terminalSchema.parse(JSON.parse((await tier.hc(['get', '--json', t.address])).stdout));
       expect(labelled.labels['akrogon.transcript']).toBe(z.string().parse(found));
       if (kind === 'claude') expect(statSync(z.string().parse(found)).size).toBeGreaterThan(0);

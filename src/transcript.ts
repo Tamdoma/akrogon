@@ -1,13 +1,23 @@
 // Finds the transcript file a seat's harness writes now (plan D18) from the seat process (claude's own
-// per-process session record, codex's open rollout, agy's conversation lock, pi's argv) and keeps it on
-// the terminal as `akrogon.transcript`, which is read only when the process names none or, for pi, when
-// the seat published its current conversation there itself.
+// per-process session record, codex's open rollout or held thread lock, agy's conversation lock, pi's
+// argv) and keeps it on the terminal as `akrogon.transcript`, which is read only when the process names
+// none or, for pi, when the seat published its current conversation there itself.
 import { Database } from 'bun:sqlite';
-import { existsSync, readdirSync, readFileSync, readlinkSync, statSync, type Dirent } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  readlinkSync,
+  statSync,
+  type Dirent,
+} from 'node:fs';
+import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { z } from 'zod';
 import { HcError, label, sessions, terminal, type Seen } from './hc';
-import { readProc } from './scope';
 
 // A process that exited between the hc read and the /proc read holds no transcript.
 function gone(error: unknown): boolean {
@@ -15,27 +25,56 @@ function gone(error: unknown): boolean {
   return code === 'ENOENT' || code === 'ESRCH';
 }
 
-function proc(pid: number): Proc | null {
-  return (
-    readProc((): Proc => {
-      const fds: string = `/proc/${pid}/fd`;
-      const split = (file: string): string[] =>
-        readFileSync(`/proc/${pid}/${file}`, 'utf8').split('\0').filter(Boolean);
-      return {
-        argv: split('cmdline'),
-        env: new Map(
-          split('environ').map((entry: string): [string, string] => [
-            entry.slice(0, entry.indexOf('=')),
-            entry.slice(entry.indexOf('=') + 1),
-          ]),
-        ),
-        open: readdirSync(fds).flatMap((fd: string) => {
-          const target: string | undefined = readProc((): string => readlinkSync(join(fds, fd)));
-          return target === undefined ? [] : [target];
-        }),
-      };
-    }) ?? null
-  );
+// EACCES or EPERM on a live pid: a hardened process (codex makes itself non-dumpable) refusing the read.
+function refused(error: unknown): boolean {
+  const code: unknown = (error as { code?: unknown }).code;
+  return code === 'EACCES' || code === 'EPERM';
+}
+
+type Read<T> = { state: 'ok'; value: T } | { state: 'refused' } | { state: 'gone' };
+
+function read<T>(run: () => T): Read<T> {
+  try {
+    return { state: 'ok', value: run() };
+  } catch (error) {
+    if (refused(error)) return { state: 'refused' };
+    if (gone(error)) return { state: 'gone' };
+    throw error;
+  }
+}
+
+// Each descriptor is read on its own: a refused or gone cmdline, environ or fd list nulls only that
+// field, so a refusal on one descriptor drops no other route. Refused means the environ or fd read was
+// refused on a live pid; a gone process or single descriptor is skipped and refuses nothing.
+function proc(pid: number): { p: Proc; refused: boolean } {
+  const split = (file: string): string[] => readFileSync(`/proc/${pid}/${file}`, 'utf8').split('\0').filter(Boolean);
+  const argvRead: Read<string[]> = read((): string[] => split('cmdline'));
+  const envRead: Read<string[]> = read((): string[] => split('environ'));
+  const fds: string = `/proc/${pid}/fd`;
+  const fdRead: Read<string[]> = read((): string[] => readdirSync(fds));
+  const open: string[] | null =
+    fdRead.state === 'ok'
+      ? fdRead.value.flatMap((fd: string): string[] => {
+          const target: Read<string> = read((): string => readlinkSync(join(fds, fd)));
+          return target.state === 'ok' ? [target.value] : [];
+        })
+      : null;
+  return {
+    p: {
+      argv: argvRead.state === 'ok' ? argvRead.value : null,
+      env:
+        envRead.state === 'ok'
+          ? new Map(
+              envRead.value.map((entry: string): [string, string] => [
+                entry.slice(0, entry.indexOf('=')),
+                entry.slice(entry.indexOf('=') + 1),
+              ]),
+            )
+          : null,
+      open,
+    },
+    refused: envRead.state === 'refused' || fdRead.state === 'refused',
+  };
 }
 
 function piSession(home: string, id: string): string | null {
@@ -58,7 +97,7 @@ function piSession(home: string, id: string): string | null {
   return matches.length === 1 ? matches[0] : null;
 }
 
-type Proc = { argv: string[]; env: Map<string, string>; open: string[] };
+type Proc = { argv: string[] | null; env: Map<string, string> | null; open: string[] | null };
 
 // claude keeps one record per live process, <config>/sessions/<pid>.json, naming the conversation it
 // writes now: a /clear or a resume changes it, while the process's tasks folder keeps its first
@@ -99,9 +138,9 @@ type Named = { path: string | null };
 // is not written yet); null when the process is not claude or its record is unreadable or another
 // process's.
 function claudeTranscript(pid: number, p: Proc): Named | null {
-  const home: string | undefined = p.env.get('HOME');
+  const home: string | undefined = p.env?.get('HOME');
   const config: string | undefined =
-    p.env.get('CLAUDE_CONFIG_DIR') ?? (home === undefined ? undefined : join(home, '.claude'));
+    p.env?.get('CLAUDE_CONFIG_DIR') ?? (home === undefined ? undefined : join(home, '.claude'));
   if (config === undefined) return null;
   let raw: string;
   try {
@@ -133,37 +172,152 @@ function claudeTranscript(pid: number, p: Proc): Named | null {
 // agy locks presence/<id>.lock for its current conversation only (after /clear it keeps the earlier
 // conversation's database open too); that conversation is conversations/<id>.db beside it.
 function agyConversation(p: Proc): string | null {
-  const lock: string | undefined = p.open.find(
+  const lock: string | undefined = p.open?.find(
     (target: string) => basename(dirname(target)) === 'presence' && target.endsWith('.lock'),
   );
   return lock === undefined ? null : join(dirname(dirname(lock)), 'conversations', `${basename(lock, '.lock')}.db`);
 }
 
-const rollouts = (p: Proc): string[] => p.open.filter((target: string) => /^rollout-.*\.jsonl$/.test(basename(target)));
+const rollouts = (p: Proc): string[] =>
+  (p.open ?? []).filter((target: string) => /^rollout-.*\.jsonl$/.test(basename(target)));
 
 function piStart(p: Proc): string | null {
-  const flag: number = p.argv.indexOf('--session-id');
-  const home: string | undefined = p.env.get('HOME');
-  return flag !== -1 && flag + 1 < p.argv.length && home !== undefined ? piSession(home, p.argv[flag + 1]) : null;
+  const flag: number = p.argv?.indexOf('--session-id') ?? -1;
+  const home: string | undefined = p.env?.get('HOME');
+  return flag !== -1 && p.argv !== null && flag + 1 < p.argv.length && home !== undefined
+    ? piSession(home, p.argv[flag + 1])
+    : null;
 }
 
-// claude: its session record; codex: the newest open rollout; agy: its locked conversation;
-// pi: the --session-id it was started with.
-function fromProcess(pid: number): Named | null {
-  const p = proc(pid);
-  if (p === null) return null;
+// codex holds <thread-writer-locks>/<thread-id>.lock under its home (CODEX_HOME, else ~/.codex) while it
+// writes the thread's rollout under sessions/. The lock route runs even when environ and fd are refused,
+// which is the only route a non-dumpable codex leaves open.
+function codexHome(): string {
+  const home: string | undefined = process.env.CODEX_HOME;
+  return home !== undefined && home.trim() !== '' ? home : join(homedir(), '.codex');
+}
+
+// Holder lines only (a blocked waiter carries -> after <n>: and names no held lock); a line that does not
+// parse as FLOCK ADVISORY WRITE for this pid is ignored.
+function heldLockInodes(pid: number): Set<string> {
+  const readLocks: Read<string> = read((): string => readFileSync('/proc/locks', 'utf8'));
+  if (readLocks.state !== 'ok') return new Set();
+  const inodes: Set<string> = new Set();
+  for (const line of readLocks.value.split('\n')) {
+    const fields: string[] = line.split(/\s+/).filter(Boolean);
+    if (fields.length < 6 || fields[1] !== 'FLOCK' || fields[2] !== 'ADVISORY' || fields[3] !== 'WRITE') continue;
+    if (Number(fields[4]) !== pid) continue;
+    const inode: string | undefined = fields[5].split(':')[2];
+    if (inode !== undefined && /^\d+$/.test(inode)) inodes.add(inode);
+  }
+  return inodes;
+}
+
+function lockCandidates(pid: number, home: string): string[] {
+  const inodes: Set<string> = heldLockInodes(pid);
+  if (inodes.size === 0) return [];
+  const folder: string = join(home, 'thread-writer-locks');
+  const listed: Read<string[]> = read((): string[] => readdirSync(folder));
+  if (listed.state !== 'ok') return [];
+  return listed.value.flatMap((name: string): string[] => {
+    const inode: Read<number> = read((): number => statSync(join(folder, name)).ino);
+    return inode.state === 'ok' && inodes.has(String(inode.value)) ? [join(folder, name)] : [];
+  });
+}
+
+function rolloutFiles(home: string, thread: string): string[] {
+  const walk = (folder: string): string[] => {
+    let entries: Dirent[];
+    try {
+      entries = readdirSync(folder, { withFileTypes: true });
+    } catch (error) {
+      if (gone(error)) return [];
+      throw error;
+    }
+    return entries.flatMap((entry: Dirent): string[] => {
+      const path: string = join(folder, entry.name);
+      if (entry.isDirectory()) return walk(path);
+      return entry.isFile() && entry.name.startsWith('rollout-') && entry.name.endsWith(`-${thread}.jsonl`)
+        ? [path]
+        : [];
+    });
+  };
+  return walk(join(home, 'sessions'));
+}
+
+const sessionMeta = z.object({ type: z.literal('session_meta'), payload: z.object({ id: z.string() }) });
+
+// The rollout's first line only, however long it runs; null once the file is gone.
+function firstLine(path: string): string | null {
+  let fd: number;
+  try {
+    fd = openSync(path, 'r');
+  } catch (error) {
+    if (gone(error)) return null;
+    throw error;
+  }
+  try {
+    const chunks: Buffer[] = [];
+    const buf: Buffer = Buffer.alloc(65536);
+    let done: boolean = false;
+    while (!done) {
+      const count: number = readSync(fd, buf, 0, buf.length, null);
+      if (count === 0) break;
+      const piece: Buffer = Buffer.from(buf.subarray(0, count));
+      const end: number = piece.indexOf(0x0a);
+      chunks.push(end === -1 ? piece : piece.subarray(0, end));
+      done = end !== -1;
+    }
+    return Buffer.concat(chunks).toString('utf8');
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function rolloutId(path: string): string | null {
+  const line: string | null = firstLine(path);
+  if (line === null || line === '') return null;
+  const meta: z.ZodSafeParseResult<z.infer<typeof sessionMeta>> = sessionMeta.safeParse(parsed(line));
+  return meta.success ? meta.data.payload.id : null;
+}
+
+// Null when the seat holds no lock file in the codex home; one held lock names the one rollout whose
+// session_meta id is its thread, and any other count (more locks, no or several such rollouts) names none.
+function lockTranscript(pid: number): Named | null {
+  const home: string = codexHome();
+  const candidates: string[] = lockCandidates(pid, home);
+  if (candidates.length === 0) return null;
+  if (candidates.length > 1) return { path: null };
+  const thread: string = basename(candidates[0], '.lock');
+  const valid: string[] = [
+    ...new Set(rolloutFiles(home, thread).filter((path: string): boolean => rolloutId(path) === thread)),
+  ];
+  return { path: valid.length === 1 ? valid[0] : null };
+}
+
+// Routes in order: claude record; readable fd rollouts; held thread-writer lock; agy; pi. The first route
+// yielding a candidate decides: more than one distinct candidate in it, or a refused pid no route names,
+// answers { path: null } instead of letting an older label answer.
+export function fromProcess(pid: number): Named | null {
+  const { p, refused: wasRefused } = proc(pid);
   const claude: Named | null = claudeTranscript(pid, p);
   if (claude !== null) return claude;
-  if (rollouts(p).length > 0)
-    return {
-      path: rollouts(p).reduce((newest: string, path: string) =>
-        statSync(path).mtimeMs > statSync(newest).mtimeMs ? path : newest,
-      ),
-    };
+  const openRollouts: string[] = [...new Set(rollouts(p))];
+  if (openRollouts.length > 0) return { path: openRollouts.length === 1 ? openRollouts[0] : null };
+  const locked: Named | null = lockTranscript(pid);
+  if (locked !== null) return locked;
   const agy: string | null = agyConversation(p);
   if (agy !== null) return { path: agy };
   const pi: string | null = piStart(p);
-  return pi === null ? null : { path: pi };
+  if (pi !== null) return { path: pi };
+  return wasRefused ? { path: null } : null;
+}
+
+// Across seat pids, in seatPids order: a pid naming a path wins; else any answering pid ({ path: null })
+// blocks the label; only when no pid answers does the label answer.
+export function combineNamed(answers: (Named | null)[]): Named | undefined {
+  const naming: Named | undefined = answers.find((a: Named | null): a is Named => a !== null && a.path !== null);
+  return naming ?? answers.find((a: Named | null): a is Named => a !== null);
 }
 
 function seatPids(t: Seen): number[] {
@@ -185,9 +339,7 @@ export async function transcriptFor(seat: { session: string; address: string }):
   // The process is asked every time: a label can name a conversation the seat has since left, so it
   // answers only when no seat process speaks for its transcript.
   const recorded: string | undefined = t.labels['akrogon.transcript'];
-  const named: Named | undefined = seatPids(t)
-    .map((pid: number) => fromProcess(pid))
-    .find((n: Named | null): n is Named => n !== null);
+  const named: Named | undefined = combineNamed(seatPids(t).map((pid: number) => fromProcess(pid)));
   if (named === undefined) return recorded !== undefined && existsSync(recorded) ? recorded : null;
   // pi's argv names only the conversation it started with; after /new the seat publishes its current file
   // as the label (chart-issues scripts/transcript.ts, from pi's PI_SESSION_FILE), which then answers while

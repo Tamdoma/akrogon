@@ -7,7 +7,7 @@
 //           ~/.claude/projects/<cwd>/<id>.jsonl; /clear is a short turn that opens the new id's file and
 //           record, while <TMPDIR>/claude-<uid>/<cwd>/<first id>/tasks stays open under the first id
 //   codex   holds ~/.codex/sessions/<date>/rollout-<ts>-<id>.jsonl open from its first prompt; after /new
-//           a second rollout opens only at the next prompt, the first stays open
+//           it releases that rollout and a second rollout opens only at the next prompt, as real codex does
 //   pi      holds nothing open; --session-id names ~/.pi/agent/sessions/--<cwd>--/<ts>_<id>.jsonl; after
 //           /new it prints `✓ New session started` and the next turn writes a new <ts>_<newid>.jsonl in the
 //           same folder
@@ -43,6 +43,7 @@ const resetLine: string = kind === 'claude' || kind === 'agy' ? '/clear' : '/new
 const held: number[] = [];
 const conversations: Map<string, Database> = new Map();
 let lock: number | null = null;
+let rollout: number | null = null;
 
 function piFolder(): string {
   return resolve(home, '.pi/agent/sessions', `--${cwd}--`);
@@ -77,7 +78,8 @@ function open(id: string): string {
     const dir: string = resolve(home, '.codex/sessions', day);
     mkdirSync(dir, { recursive: true });
     const path: string = resolve(dir, `rollout-${Date.now()}-${id}.jsonl`);
-    held.push(openSync(path, 'a'));
+    if (rollout !== null) closeSync(rollout);
+    rollout = openSync(path, 'a');
     return path;
   }
   if (kind === 'agy') {
@@ -213,6 +215,10 @@ function take(input: string): void {
   if (input === resetLine) {
     queue = queue.then(() => {
       if (kind === 'claude') return clearTurn();
+      if (mode === 'switch' && kind === 'codex' && rollout !== null) {
+        closeSync(rollout);
+        rollout = null;
+      }
       if (mode === 'switch' && kind === 'agy') transcript = open(randomUUID());
       else if (mode === 'switch') pendingSwitch = true;
       if (mode === 'switch' && kind === 'pi') process.stdout.write('✓ New session started\n');
