@@ -96,8 +96,9 @@ function seedScan(root: string): void {
       .split(LINE)
       .flatMap((line) => {
         const marker: string | undefined = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
-        if (marker !== undefined && (fence === null || (marker[0] === fence[0] && marker.length >= fence.length))) {
-          fence = fence === null ? marker : null;
+        if (marker !== undefined) {
+          if (fence === null) fence = marker;
+          else if (marker.startsWith(fence) && line.trim() === marker) fence = null;
           return [];
         }
         if (fence !== null || !/^#{1,6}\s/.test(line)) return [];
