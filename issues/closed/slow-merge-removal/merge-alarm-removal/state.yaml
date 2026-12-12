@@ -1,0 +1,49 @@
+slug: merge-alarm-removal
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd00ffc7675d37babba895cf0240309
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t661
+  B:
+    session: infra
+    address: t662
+prompted:
+  B:
+    turn: 1
+    address: t662
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T19:53:47.024Z
+broadcast:
+  kind: issue
+  name: slow-merge-removal
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/slow-merge-removal
+  pushed: dd0cafc9ff3b4176236ab63017541ac9e88baf63
+  sources: []
+frozen:
+  tests/status-json.test.ts: 51964becc196cd5c4c56c2311b7f3c91c91ca6a6
+  tests/verify.test.ts: 00c383b8b135d81e7d00514e9c2fbffe0ff26e66
+frozen_cited: []
