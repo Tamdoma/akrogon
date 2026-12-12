@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: read every registered repo's issues/log.jsonl with logSchema minus the pairs field
+    command: 'akrogon run-check --holder issues/chart/pair-repair-cleanup/direct -- bun <scratch>/omit-probe.ts (parses each row with logSchema.omit({ pairs: true }) from src/log.ts)'
+    identity: local user, read-only
+    target: issues/log.jsonl of the 13 registered repos
+    version: akrogon 85aff612, bun 1.4.5
+    date: '2026-12-12'
+    result: exit 0; 14,570 rows parsed, 29 rows carrying pairs (akrogon 6, framework 18, patientnow-automation 5) parsed with the key stripped
+    cleanup: none needed, read-only; scratch script deleted
+    limits: proves the schema read on today's rows only; the move path and scoreboard over old rows are this leaf's own criterion 3
+    record: issues/chart/pair-repair-cleanup/forks/removal.md
+  - operation: strict option parsing in akrogon phase refuses an unknown flag before any move
+    command: akrogon phase nosuch merge --slot B --nosuchflag 1
+    identity: local user
+    target: installed akrogon CLI
+    version: release 224ecef3
+    date: '2026-12-12'
+    result: 'exit 1, stderr "akrogon phase --slot --verdict --reason --check --attempt --pairs --help: unknown flag --nosuchflag", nothing moved'
+    cleanup: none needed
+    limits: shows the parser refuses unknown flags before move code; the --pairs refusal after removal is this leaf's criterion 2
+    record: issues/chart/pair-repair-cleanup/forks/removal.md

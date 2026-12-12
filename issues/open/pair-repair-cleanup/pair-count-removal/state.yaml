@@ -1,0 +1,37 @@
+slug: pair-count-removal
+phase: plan.synthesis
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since:
+  A: 2026-12-12T16:51:37.197Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akac28c7cc376c64630650cca8242cf4
+worktree: /home/ivan/.akrogon/worktrees/akrogon/pair-count-removal
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t654
+prompted:
+  A:
+    turn: 0
+    address: t654
+prompted_at: {}
+delivery_error: {}
