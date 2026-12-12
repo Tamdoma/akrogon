@@ -44,8 +44,9 @@ import {
   withLock,
   worktreeLock,
 } from './state';
-import { cgroupRoot, leafSlice, ownSlices, procRoot, readProc, sessionBusEnv } from './scope';
+import { cgroupRoot, leafSlice, ownSlices, procRoot, sessionBusEnv } from './scope';
 import { liveRuns, liveStartTime } from './admission';
+import { codexPlacements, gone, harnessKind, refused } from './transcript';
 import { readTimings } from './timing';
 import { CommandError, command, run, spawnCaptured, type Result } from './shell';
 import {
@@ -382,28 +383,71 @@ function ownerKeeps(path: string): KeptEntry[] {
   return stat.isDirectory() ? readdirSync(path).flatMap((entry) => ownerKeeps(resolve(path, entry))) : [];
 }
 
+type ProcRead<T> = { state: 'ok'; value: T } | { state: 'refused' } | { state: 'gone' };
+
+function tryRead<T>(run: () => T): ProcRead<T> {
+  try {
+    return { state: 'ok', value: run() };
+  } catch (error) {
+    if (refused(error)) return { state: 'refused' };
+    if (gone(error)) return { state: 'gone' };
+    throw error;
+  }
+}
+
+type ProcScan = { targets: Map<number, string[]>; unknown: Map<number, string> };
+
 // One scan of this uid's processes: pid to the targets of its cwd and open
-// fds. Unreadable entries and dead pids are skipped; fd targets like
-// "socket:[123]" that never resolve simply match no path.
-function procTargets(): Map<number, string[]> {
+// fds, plus every live non-zombie pid whose cwd or fd read was refused
+// (EACCES or EPERM) mapped to its comm. Refused is its own state, never
+// folded into empty; gone (ENOENT or ESRCH) pids are skipped. Readable links
+// of a refused pid still count as targets; fd targets like "socket:[123]"
+// that never resolve simply match no path. Pid dirs are reached by stat
+// through the path, so a symlinked pid dir scans like the real one.
+function procScan(): ProcScan {
   const targets: Map<number, string[]> = new Map();
-  for (const entry of readdirSync(procRoot(), { withFileTypes: true })) {
-    if (!entry.isDirectory() || !/^\d+$/.test(entry.name)) continue;
+  const unknown: Map<number, string> = new Map();
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(procRoot(), { withFileTypes: true });
+  } catch (error) {
+    if (gone(error)) return { targets, unknown };
+    throw error;
+  }
+  for (const entry of entries) {
+    if (!/^\d+$/.test(entry.name)) continue;
     const pid: number = Number(entry.name);
     if (!pidAlive(pid)) continue;
     const dir: string = resolve(procRoot(), entry.name);
-    if (readProc(() => statSync(dir).uid) !== process.getuid!()) continue;
-    const fds: string[] = readProc(() => readdirSync(resolve(dir, 'fd'))) ?? [];
-    const found: (string | undefined)[] = [
-      readProc(() => readlinkSync(resolve(dir, 'cwd'))),
-      ...fds.map((fd) => readProc(() => readlinkSync(resolve(dir, 'fd', fd)))),
-    ];
-    targets.set(
-      pid,
-      found.filter((target) => target !== undefined),
-    );
+    const stat: ProcRead<Stats> = tryRead((): Stats => statSync(dir));
+    if (stat.state !== 'ok' || !stat.value.isDirectory() || stat.value.uid !== process.getuid!()) continue;
+    const statRead: ProcRead<string> = tryRead((): string => readFileSync(resolve(dir, 'stat'), 'utf8'));
+    const state: string | undefined =
+      statRead.state === 'ok' ? statRead.value.slice(statRead.value.lastIndexOf(')') + 2).split(' ')[0] : undefined;
+    let isRefused: boolean = false;
+    const found: string[] = [];
+    const cwd: ProcRead<string> = tryRead((): string => readlinkSync(resolve(dir, 'cwd')));
+    if (cwd.state === 'refused') isRefused = true;
+    if (cwd.state === 'ok') found.push(cwd.value);
+    const fds: ProcRead<string[]> = tryRead((): string[] => readdirSync(resolve(dir, 'fd')));
+    if (fds.state === 'refused') isRefused = true;
+    if (fds.state === 'ok')
+      for (const fd of fds.value) {
+        const link: ProcRead<string> = tryRead((): string => readlinkSync(resolve(dir, 'fd', fd)));
+        if (link.state === 'refused') isRefused = true;
+        else if (link.state === 'ok') found.push(link.value);
+      }
+    targets.set(pid, found);
+    if (isRefused && state !== 'Z' && state !== 'X') {
+      const comm: ProcRead<string> = tryRead((): string => readFileSync(resolve(dir, 'comm'), 'utf8').trim());
+      unknown.set(pid, comm.state === 'ok' ? comm.value : '');
+    }
   }
-  return targets;
+  return { targets, unknown };
+}
+
+function procTargets(): Map<number, string[]> {
+  return procScan().targets;
 }
 
 function pidsInside(targets: Map<number, string[]>, path: string): number[] {
@@ -629,6 +673,7 @@ export async function reconcile(
         keep(path, 'live owner inside', 'removed once contained owners clear');
       return false;
     }
+    if (holdKeep(path)) return false;
     if (!force) {
       const verdict: { ok: true } | { ok: false; reason: string } = await worktreeRemovable(repo, path);
       if (!verdict.ok) {
@@ -791,8 +836,54 @@ export async function reconcile(
   const ownPanes: Seen[] = union === undefined ? panes : (union ?? []).filter(own);
   const foreignPanes: Seen[] = (union ?? []).filter((t: Seen) => !own(t));
   // One /proc scan per pass, run only when a candidate reaches removal.
-  let scanned: Map<number, string[]> | undefined;
-  const targets = (): Map<number, string[]> => scanned ?? (scanned = procTargets());
+  let scanned: ProcScan | undefined;
+  const scan = (): ProcScan => scanned ?? (scanned = procScan());
+  const targets = (): Map<number, string[]> => scan().targets;
+  // The hidden-process hold, computed once per pass and only when a guarded
+  // site reaches it after its positive keeps: a refused harness pid holds
+  // unless its own codex threads place it, and a placed pid's folders join
+  // its targets so pidsInside counts it like a readable cwd.
+  let holdMemo: { pid: number; name: string }[] | undefined;
+  const holdList = (): { pid: number; name: string }[] => {
+    if (holdMemo !== undefined) return holdMemo;
+    const found: ProcScan = scan();
+    const holding: { pid: number; name: string }[] = [];
+    for (const [pid, comm] of found.unknown) {
+      const kind: string | null = harnessKind(pid);
+      if (kind === null) continue;
+      if (kind === 'codex') {
+        const folders: string[] | null = codexPlacements(pid);
+        if (folders !== null) {
+          found.targets.set(pid, [...(found.targets.get(pid) ?? []), ...folders]);
+          continue;
+        }
+      }
+      holding.push({ pid, name: comm !== '' ? comm : kind });
+    }
+    holdMemo = holding;
+    return holding;
+  };
+  const holdKeep = (path: string): boolean => {
+    const holding: { pid: number; name: string }[] = holdList();
+    const inside: number[] = pidsInside(targets(), path);
+    if (inside.length > 0) {
+      keep(
+        path,
+        `process ${inside.join(', ')} inside`,
+        'removed once these processes close their files or leave this path',
+      );
+      return true;
+    }
+    if (holding.length > 0) {
+      keep(
+        path,
+        `process ${holding.map((entry: { pid: number; name: string }): string => `${entry.pid} (${entry.name})`).join(', ')} unreadable`,
+        'removed once these processes exit or are placed by their own codex thread',
+      );
+      return true;
+    }
+    return false;
+  };
 
   async function mergedWorktree(leaf: Leaf, worktree: string, open: boolean): Promise<void> {
     if (leaf.state.batch !== undefined) {
@@ -965,6 +1056,7 @@ export async function reconcile(
         keep(path, 'live owner inside', 'removed once contained owners clear');
       return;
     }
+    if (underRoot(path) && holdKeep(path)) return;
     drop(path);
   };
   const repoRunning: boolean =

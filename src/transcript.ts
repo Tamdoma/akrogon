@@ -15,18 +15,19 @@ import {
   type Dirent,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import { HcError, label, sessions, terminal, type Seen } from './hc';
+import { procRoot } from './scope';
 
 // A process that exited between the hc read and the /proc read holds no transcript.
-function gone(error: unknown): boolean {
+export function gone(error: unknown): boolean {
   const code: unknown = (error as { code?: unknown }).code;
   return code === 'ENOENT' || code === 'ESRCH';
 }
 
 // EACCES or EPERM on a live pid: a hardened process (codex makes itself non-dumpable) refusing the read.
-function refused(error: unknown): boolean {
+export function refused(error: unknown): boolean {
   const code: unknown = (error as { code?: unknown }).code;
   return code === 'EACCES' || code === 'EPERM';
 }
@@ -189,7 +190,7 @@ function codexHome(): string {
 // Holder lines only (a blocked waiter carries -> after <n>: and names no held lock); a line that does not
 // parse as FLOCK ADVISORY WRITE for this pid is ignored.
 function heldLockInodes(pid: number): Set<string> {
-  const readLocks: Read<string> = read((): string => readFileSync('/proc/locks', 'utf8'));
+  const readLocks: Read<string> = read((): string => readFileSync(join(procRoot(), 'locks'), 'utf8'));
   if (readLocks.state !== 'ok') return new Set();
   const inodes: Set<string> = new Set();
   for (const line of readLocks.value.split('\n')) {
@@ -282,6 +283,109 @@ function lockTranscript(pid: number): Named | null {
     ...new Set(rolloutFiles(home, thread).filter((path: string): boolean => rolloutId(path) === thread)),
   ];
   return { path: valid.length === 1 ? valid[0] : null };
+}
+
+const harnessKinds: readonly Kind[] = ['claude', 'codex', 'pi', 'agy'];
+
+// The harness a pid is, from its comm or argv0 basename: both stay readable for a non-dumpable pid.
+export function harnessKind(pid: number): Kind | null {
+  const dir: string = join(procRoot(), String(pid));
+  const comm: Read<string> = read((): string => readFileSync(join(dir, 'comm'), 'utf8').trim());
+  const names: string[] = comm.state === 'ok' && comm.value !== '' ? [comm.value] : [];
+  const cmdline: Read<string[]> = read((): string[] =>
+    readFileSync(join(dir, 'cmdline'), 'utf8').split('\0').filter(Boolean),
+  );
+  if (cmdline.state === 'ok' && cmdline.value.length > 0) names.push(basename(cmdline.value[0]));
+  return (
+    names
+      .map((name: string): Kind | undefined => harnessKinds.find((kind: Kind): boolean => kind === name))
+      .find((kind: Kind | undefined): kind is Kind => kind !== undefined) ?? null
+  );
+}
+
+// The pid's start as epoch ms: boot time (now minus uptime) plus its stat field 22 ticks at USER_HZ 100.
+function pidStartMs(pid: number): number | null {
+  const uptime: Read<string> = read((): string => readFileSync(join(procRoot(), 'uptime'), 'utf8'));
+  if (uptime.state !== 'ok') return null;
+  const bootMs: number = Date.now() - Number(uptime.value.split(' ')[0]) * 1000;
+  const stat: Read<string> = read((): string => readFileSync(join(procRoot(), String(pid), 'stat'), 'utf8'));
+  if (stat.state !== 'ok') return null;
+  const ticks: number = Number(stat.value.slice(stat.value.lastIndexOf(')') + 2).split(' ')[19]);
+  return Number.isFinite(bootMs) && Number.isFinite(ticks) ? bootMs + ticks * 10 : null;
+}
+
+const sessionCreated = z.object({
+  type: z.literal('session_meta'),
+  payload: z.object({ timestamp: z.string() }).passthrough(),
+});
+
+// The thread's creation time from its first record's payload.timestamp; null when the shape changed.
+function sessionCreatedMs(path: string): number | null {
+  const line: string | null = firstLine(path);
+  if (line === null || line === '') return null;
+  const meta: z.ZodSafeParseResult<z.infer<typeof sessionCreated>> = sessionCreated.safeParse(parsed(line));
+  if (!meta.success) return null;
+  const ms: number = Date.parse(meta.data.payload.timestamp);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+const cwdRecord = z.object({
+  type: z.union([z.literal('session_meta'), z.literal('turn_context')]),
+  payload: z.unknown(),
+});
+const cwdPayload = z.object({ cwd: z.string() }).passthrough();
+
+// The newest session_meta or turn_context record in file order decides; null unless its payload.cwd is absolute.
+function newestCwd(path: string): string | null {
+  const text: Read<string> = read((): string => readFileSync(path, 'utf8'));
+  if (text.state !== 'ok') return null;
+  let newest: z.infer<typeof cwdRecord> | undefined;
+  for (const line of text.value.split('\n')) {
+    if (line.trim() === '') continue;
+    const record: z.ZodSafeParseResult<z.infer<typeof cwdRecord>> = cwdRecord.safeParse(parsed(line));
+    if (record.success) newest = record.data;
+  }
+  if (newest === undefined) return null;
+  const payload: z.ZodSafeParseResult<z.infer<typeof cwdPayload>> = cwdPayload.safeParse(newest.payload);
+  return payload.success && isAbsolute(payload.data.cwd) ? payload.data.cwd : null;
+}
+
+// The folders a codex pid's own threads place it in, or null on any doubt: not codex, no held lock, an
+// unstatable lock-folder entry, no or several rollouts for a held thread, a thread created before the
+// pid started, a newest cwd record without an absolute payload.cwd, or a held-lock set changed since
+// the first read. The lock-to-rollout id match is lockTranscript's; this adds the guard's checks.
+export function codexPlacements(pid: number): string[] | null {
+  if (harnessKind(pid) !== 'codex') return null;
+  const home: string = codexHome();
+  const inodes: Set<string> = heldLockInodes(pid);
+  if (inodes.size === 0) return null;
+  const folder: string = join(home, 'thread-writer-locks');
+  const listed: Read<string[]> = read((): string[] => readdirSync(folder));
+  if (listed.state !== 'ok') return null;
+  const threads: string[] = [];
+  for (const name of listed.value) {
+    const inode: Read<number> = read((): number => statSync(join(folder, name)).ino);
+    if (inode.state !== 'ok') return null;
+    if (inodes.has(String(inode.value))) threads.push(basename(name, '.lock'));
+  }
+  if (threads.length === 0) return null;
+  const startMs: number | null = pidStartMs(pid);
+  if (startMs === null) return null;
+  const folders: string[] = [];
+  for (const thread of [...new Set(threads)]) {
+    const valid: string[] = [
+      ...new Set(rolloutFiles(home, thread).filter((path: string): boolean => rolloutId(path) === thread)),
+    ];
+    if (valid.length !== 1) return null;
+    const created: number | null = sessionCreatedMs(valid[0]);
+    if (created === null || created < startMs) return null;
+    const cwd: string | null = newestCwd(valid[0]);
+    if (cwd === null) return null;
+    folders.push(cwd);
+  }
+  const again: Set<string> = heldLockInodes(pid);
+  if (again.size !== inodes.size || [...again].some((inode: string): boolean => !inodes.has(inode))) return null;
+  return [...new Set(folders)];
 }
 
 // Routes in order: claude record; readable fd rollouts; held thread-writer lock; agy; pi. The first route
