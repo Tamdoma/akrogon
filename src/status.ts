@@ -873,10 +873,14 @@ export async function statusCommand(
   }
   const now: number = Date.now();
   const current: Repo | null = json ? null : await currentRepo(global, process.cwd());
-  const scans: Scan[] = Object.entries(global.repos)
-    .filter(([name]) => current === null || name === current.name)
+  const boards: { name: string; path: string; scan: Scan | null }[] = Object.entries(global.repos)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, path]) => scanRepo(name, path, global));
+    .map(([name, path]) => ({
+      name,
+      path,
+      scan: current === null || name === current.name ? scanRepo(name, path, global) : null,
+    }));
+  const scans: Scan[] = boards.flatMap(({ scan }) => (scan === null ? [] : [scan]));
   if (json) {
     const home: string = globalHome();
     const deploy: ReturnType<typeof readDeployRecord> = readDeployRecord();
@@ -996,19 +1000,20 @@ export async function statusCommand(
       );
   }
   console.log(await listenerLine());
-  for (const scan of scans) {
-    if (!scan.ok) continue;
-    const marks: string[] = [paused.has(scan.repo.name) ? 'paused' : ''].filter((mark) => mark !== '');
-    console.log(paint('1;4', `${scan.repo.name}${marks.length > 0 ? ` (${marks.join(') (')})` : ''}`));
+  for (const { name, path, scan } of boards) {
+    const root: string = scan?.ok ? scan.repo.root : expandPath(path, globalHome());
+    const waiting: string[] = charts ? [] : waitingCharts(root);
+    if (!scan?.ok && waiting.length === 0) continue;
+    console.log(paint('1;4', paused.has(name) ? `${name} (paused)` : name));
     if (charts) {
-      const lines: string[][] = chartRows(scan.repo.root, now);
+      const lines: string[][] = chartRows(root, now);
       if (lines.length > 0)
         console.log(render(chartHeader, [['  CHART', ...chartHeader.slice(1)], ...lines]).join('\n'));
       else console.log('  no charts');
       continue;
     }
-    const waiting: string[] = waitingCharts(scan.repo.root);
     if (waiting.length > 0) console.log(`  waiting steps: ${waiting.join(', ')}`);
+    if (!scan?.ok) continue;
     const parked: string[][] = scan.parked.map((name) => [`${indent(0)}${name}`, 'parked', '', '', '', '']);
     const separator: string[][] = scan.leaves.length > 0 && parked.length > 0 ? [['', '', '', '', '', '']] : [];
     const lines: string[][] = [
