@@ -131,6 +131,7 @@ test('real codex at -C places its own pid at that folder and not at the terminal
     tier = await startTier(engine, kind, harnesses, {
       a: { harness: 'codex', model, effort: 'low' },
       b: { harness: 'codex', model, effort: 'low' },
+      consultant: { harness: 'codex', model, effort: 'low' },
     });
     process.env.XDG_RUNTIME_DIR = tier.runtime;
     process.env.CODEX_HOME = resolve(realHome, '.codex');
