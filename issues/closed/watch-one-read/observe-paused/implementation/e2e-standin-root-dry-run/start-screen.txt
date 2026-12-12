@@ -1,1 +1,0 @@
-watch-issues /var/tmp/wo.7zjNhG/akr-e2e-watch-standin-root

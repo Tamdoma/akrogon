@@ -1,4 +1,0 @@
-Command: bun run typecheck
-$ tsc --noEmit
-
-Exit code: 0
