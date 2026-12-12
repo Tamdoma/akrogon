@@ -17,7 +17,7 @@ A chart becomes ready for hand-off only when no open fork and no **Fog** item re
 
 Before writing task files under `issues/open/`, the charting agent refreshes destination GitHub issues (`akrogon pull`), checks for duplicate issues or folder collisions, runs `akrogon preflight` (which checks that your remote repository, its default branch, and your local tracking copy exist), and presents one **hand-off review** in your `c-` tab. (Under Semi-autopilot and Full autopilot, the charting agent prints the same review in its terminal and answers it itself.)
 
-![The hand-off review card: task tree with csv-export and scheduled-email blocked by csv-export, destination repo, settled decisions, grants, models for slot A and slot B, Build route choice, usage and live-run estimates. After you approve, consultants review the drafts, the final contracts are written and state.yaml comes last.](../pictures/hand-off-review.svg)
+![The hand-off review card: task tree with csv-export and scheduled-email blocked by csv-export, destination repo, settled decisions, grants, models for slot A and slot B, Build route choice, usage and live-run estimates. After you approve, consultants check the task files, every task a fix touches is checked again, and the checked files are copied with state.yaml last.](../pictures/hand-off-review.svg)
 
 Using `client-portal`'s **weekly client report export** as an example, the review shows:
 
@@ -46,7 +46,7 @@ issues/open/weekly-client-report/
 - **Usage summary**: turn count, operator wait time, and measured token output from `USAGE.md`.
 - **Live-run estimates and pre-existing proofs**: for any task needing live runs, an estimated session count and duration; plus one line per task listing every pre-existing assumption with the proof that checked it (and anything cut).
 
-If consultants are active, once you approve the review, the charting agent writes draft versions of every `brief.md` and `design.md` first, each consultant reviews the drafts as a builder and flags concrete gaps, and the charting agent applies those fixes before writing the final contracts into `issues/open/`. Prerequisite tasks are written before dependent tasks, and `state.yaml` is written last so Akrogon never dispatches a half-written task.
+If consultants are active, once you approve the review, the charting agent writes the real task files, the ones that will be handed off. Each consultant checks them with the same review instruction and no limit on findings. Consultants the charting agent started begin each check with a clean conversation. The charting agent checks each finding against the whole task, fixes the files, and has the consultants check again every task a fix touches. After the third check it fixes nothing more: findings it agrees with, and findings it overrules with its reason, go into the task's design for the builder. Then the checked files are copied into `issues/open/`. Prerequisite tasks are written before dependent tasks, and `state.yaml` is written last so Akrogon never dispatches a half-written task.
 
 ## What the charting agent hands off and what happens next
 

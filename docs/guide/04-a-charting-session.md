@@ -34,7 +34,7 @@ In its first reply, the charting agent confirms three things:
 
 ![Consultants during charting: the charting agent and each consultant write blind notes, the charting agent merges them with tags that show who agreed, each consultant sends one short rebuttal, and the question comes to you with the remaining disagreements shown. Consultants are not slot A and slot B of a Lifecycle task.](../pictures/consultants.svg)
 
-You can either point the charting agent at consultant terminals you already have open, or ask it to start consultants for you inside herdr. When the charting agent starts consultants itself, it asks once for each consultant's tool (harness), model, and effort (unless you already named them), places them in a column to the right of your charting tab, and restarts them with a clean conversation whenever you enter a new chart so earlier work does not bleed in. Consultants you opened yourself are never moved, restarted, or closed by the charting agent.
+You can either point the charting agent at consultant terminals you already have open, or ask it to start consultants for you inside herdr. When the charting agent starts consultants itself, it asks once for each consultant's tool (harness), model, and effort (unless you already named them), places them in a column to the right of your charting tab, and restarts them with a clean conversation whenever you enter a new chart and before each check of the task files so earlier work does not bleed in. Consultants you opened yourself are never moved, restarted, or closed by the charting agent.
 
 Here is what consultants do during charting: **consultants map the codebase and answer each open question independently, and the charting agent merges their views.**
 
@@ -45,7 +45,7 @@ Specifically, for both the opening map and every open decision:
 3. Each consultant reads the merged notes and sends back one short rebuttal listing only where it still disagrees.
 4. The charting agent presents the question to you with those remaining disagreements visible before you decide.
 
-Consultants also review the draft task contracts as builders right before final hand-off.
+Consultants also check the exact task files before hand-off, each with the same review instruction, and check again every task a fix touches.
 
 ## One session, step by step
 

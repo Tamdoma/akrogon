@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-labelledby="t d">
   <title id="t">What the hand-off review shows</title>
-  <desc id="d">The hand-off review card: task tree with csv-export and scheduled-email blocked by csv-export, destination repo, settled decisions, grants, models for slot A and slot B, Build route choice, usage and live-run estimates. After you approve, consultants review the drafts, the final contracts are written and state.yaml comes last.</desc>
+  <desc id="d">The hand-off review card: task tree with csv-export and scheduled-email blocked by csv-export, destination repo, settled decisions, grants, models for slot A and slot B, Build route choice, usage and live-run estimates. After you approve, consultants check the task files, every task a fix touches is checked again, and the checked files are copied with state.yaml last.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -70,7 +70,7 @@
 
   <rect class="box" x="270" y="396" width="190" height="62" rx="9"/>
   <text x="365" y="423" text-anchor="middle">Consultants</text>
-  <text class="soft" x="365" y="443" text-anchor="middle">if active, review drafts</text>
+  <text class="soft" x="365" y="443" text-anchor="middle">if active, check the files</text>
 
   <rect class="box" x="500" y="396" width="190" height="62" rx="9"/>
   <text x="595" y="423" text-anchor="middle">Final contracts</text>
