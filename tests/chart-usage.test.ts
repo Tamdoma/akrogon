@@ -1,5 +1,14 @@
 import { expect, test } from 'bun:test';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { spawnCaptured, type SpawnResult } from '../src/shell';
@@ -21,6 +30,7 @@ type World = {
   chartDir: (name: string) => string;
   putSeats: (chart: string, seats: Seat[], openedAt?: string, spans?: SpanEntry[]) => void;
   putTranscript: (harness: string, session: string, file: string) => void;
+  putSubagents: (session: string, folder: string) => void;
   run: (...args: string[]) => Promise<RunResult>;
   clean: () => void;
 };
@@ -82,6 +92,12 @@ function setup(): World {
       mkdirSync(dirname(target), { recursive: true });
       copyFileSync(resolve(fixtures, file), target);
     },
+    // claude keeps a session's subagent transcripts in <session folder>/<session>/subagents/
+    putSubagents: (session: string, folder: string): void => {
+      const target: string = resolve(dirname(transcriptPath('claude', session)), session, 'subagents');
+      mkdirSync(dirname(target), { recursive: true });
+      cpSync(resolve(fixtures, folder), target, { recursive: true });
+    },
     run: async (...args: string[]): Promise<RunResult> => {
       const { stdout, stderr, code }: SpawnResult = await spawnCaptured([process.execPath, script, ...args], {
         env: { ...process.env, CLAUDE_CONFIG_DIR: claudeHome, CODEX_HOME: codexHome },
@@ -112,8 +128,31 @@ test('writes USAGE.md, counts transcripts exactly, prints summary and outcome do
     expect(summary).toMatch(/A=\d+/);
     expect(summary).toMatch(/B=\d+/);
     expect(lines[1]).toBe('outcome done');
+    // a claude seat with no subagent folder counts zero subagent usage; a codex seat names it unmeasured
+    expect(summary).toContain('A=268671 (subagents 0)');
+    expect(summary).toContain('B=49427 (subagents unmeasured)');
     const md: string = readFileSync(resolve(w.chart, 'USAGE.md'), 'utf8');
     expect(md.split('\n')[0]).toBe(summary);
+    expect(md).not.toContain('subagent usage is not counted');
+    const aSub: string = md
+      .split('\n\n')
+      .find((s: string) => s.startsWith('seat A'))!
+      .split('\n')
+      .find((l: string) => l.startsWith('  subagents'))!;
+    for (const pair of [
+      'calls 0',
+      'input_tokens 0',
+      'cache_read_input_tokens 0',
+      'cache_creation_input_tokens 0',
+      'output_tokens 0',
+    ])
+      expect(aSub).toContain(pair);
+    const bSub: string[] = md
+      .split('\n\n')
+      .find((s: string) => s.startsWith('seat B'))!
+      .split('\n')
+      .filter((l: string) => l.startsWith('  subagents'));
+    expect(bSub).toEqual(['  subagents unmeasured (codex)']);
     // seat A: streamed records with one message.id count once (152 messages, not 346 records)
     expect(md).toContain('seat A');
     expect(md).toContain('harness claude');
@@ -426,9 +465,25 @@ test('spans filter records, calls and minutes into their half-open windows', asy
       { from: '2026-10-06T11:00:00Z' },
     ]);
     w.putTranscript('claude', 'claude-spans', 'claude/claude-spans.jsonl');
+    w.putSubagents('claude-spans', 'claude/subagents');
     const r: RunResult = await w.run(w.chart, '2026-10-06T12:00:00Z');
     expect(r.code).toBe(0);
     const md: string = readFileSync(resolve(w.chart, 'USAGE.md'), 'utf8');
+    // subagent records all carry isSidechain true and still count: sa1 (two streamed records, one call,
+    // max output 70), sb1 and sb3 in spans; sb2 in the 10:20-10:30 gap is excluded; the seat's own rows
+    // below stay the main session's alone
+    const sub: string = md.split('\n').find((l: string) => l.startsWith('  subagents'))!;
+    for (const pair of [
+      'calls 3',
+      'input_tokens 41',
+      'cache_read_input_tokens 410',
+      'cache_creation_input_tokens 71',
+      'output_tokens 160',
+    ])
+      expect(sub).toContain(pair);
+    // summary adds the subagent output to the seat's 1030 and names it, on stdout and USAGE.md line 1
+    expect(r.stdout.split('\n')[0]).toContain('A=1190 (subagents 160)');
+    expect(md.split('\n')[0]).toBe(r.stdout.split('\n')[0]);
     expect(md).toContain(
       'window 2026-10-06T10:00:00.000Z to 2026-10-06T10:20:00.000Z, 2026-10-06T10:30:00.000Z to 2026-10-06T10:40:00.000Z, 2026-10-06T11:00:00.000Z to 2026-10-06T12:00:00.000Z (open)',
     );
@@ -739,6 +794,10 @@ test('pi calls, compaction and error entries', async (): Promise<void> => {
       'first turn in window 2026-10-06T10:00:00.000Z 20.0 min (opening reply was split across turns; not the whole map cost)',
     );
     expect(md).not.toContain('USAGE_LEAK_MARKER');
+    // pi subagent storage is not read: the seat says so and the outcome word stays done
+    expect(md).toContain('  subagents unmeasured (pi)');
+    expect(r.stdout).toContain('A=290 (subagents unmeasured)');
+    expect(r.stdout.trimEnd().split('\n').at(-1)).toBe('outcome done');
   } finally {
     w.clean();
   }

@@ -16,3 +16,4 @@ USAGE_LEAK_MARKER so tests can assert nothing leaks into output.
 - pi/pi-A.jsonl - hand-written pi session: assistant calls, one compaction call, zero/nonzero-error edge, gap records
 - pi/pi-zero.jsonl - hand-written pi session whose only assistant is a zero-usage error (zero calls)
 - pi/pi-nousage.jsonl - hand-written pi session with an assistant message missing usage (unmeasured)
+- claude/subagents/ - hand-written subagent folder for claude-spans: streamed group, in-span and gap records, all isSidechain true, plus a meta.json that is never read
