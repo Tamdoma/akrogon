@@ -9,11 +9,12 @@
 //      bun test --timeout=2400000 ./tests/e2e/door-reads.e2e.ts
 // Planned sessions: the door and at most one consultant it starts.
 import { test, expect } from 'bun:test';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { globalSchema, type GlobalConfig } from '../../src/config';
 import { harnessArgv } from '../../src/seat';
+import { quote } from '../../src/shell';
 import { realHome, required, reservedSessions, startTier, stopTier, tierSession, type Tier } from './tier';
 
 const skill: string = resolve(import.meta.dir, '../../skills/chart-issues');
@@ -131,15 +132,19 @@ test(
       { a: consultant, b: consultant, consultant },
       { bin, dir: bin },
     );
-    // The door's bare `akrogon` runs this worktree's entry against the scratch home.
-    writeFileSync(
-      resolve(bin, 'akrogon'),
-      `#!/bin/sh\nexport AKROGON_HOME='${tier.home}'\nexec '${process.execPath}' '${entry}' "$@"\n`,
-    );
-    chmodSync(resolve(bin, 'akrogon'), 0o755);
-    process.env.XDG_RUNTIME_DIR = tier.runtime;
-    const { transcriptFor } = await import('../../src/transcript');
     try {
+      // The core launches both seats. Their direct Bun calls bypass the akrogon shim.
+      const claude: string = z.string().parse(Bun.which('claude', { PATH: tier.env.PATH }));
+      writeFileSync(
+        resolve(bin, 'claude'),
+        `#!/bin/sh\nexport AKROGON_HOME=${quote(tier.home)} XDG_RUNTIME_DIR=${quote(tier.runtime)}\nexec ${quote(claude)} "$@"\n`,
+        { mode: 0o755 },
+      );
+      writeFileSync(resolve(bin, 'akrogon'), `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(entry)} "$@"\n`, {
+        mode: 0o755,
+      });
+      process.env.XDG_RUNTIME_DIR = tier.runtime;
+      const { transcriptFor } = await import('../../src/transcript');
       const note: string = [
         'Operator note, no autopilot.',
         'Chart this for the registered repo akre2e: the repo has no README.md; add one that names the repo.',
