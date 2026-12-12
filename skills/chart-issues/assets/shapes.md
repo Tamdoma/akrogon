@@ -91,22 +91,22 @@ A step leaves `## Waiting steps` when done, moot (its target no longer exists or
 
 The CHART.md carries `## Mode record` for every chart, empty until a mode or handover entry lands — under autopilot one `- mode` line is appended per mode change (on, off, changed list, "continue <mode value>") with its time, A's hc address and A's transcript path, the latest entry governing — and, under autopilot, `## Autopilot`, written as the pass goes with every line a `- ` list item so no line parses as a chart marker; it records observed states only, never "started" or "merged" without evidence. Preserve useful territory-map findings under the relevant chart section or fork. The markers are `Handed off <YYYY-MM-DD>`, `Closed <YYYY-MM-DD>`, and `Held <YYYY-MM-DD>`, each beginning its own line, with the last marker in the file authoritative. A later change to a handed-off chart's contracts becomes new intake, not an edit to emitted contracts. A CHART.md created for a next chart with no folder holds `pending map by fresh A (<seed path, legacy path or operator note reference>)` under Destination plus the Mode record, plus a verbatim copy of the session's `forks/signposts.md` naming the chart that holds the original, and no INTAKE.md, until fresh A writes the Destination after its map. The `handover` and `continue <mode> (handover <time>)` entries are appended on a chart switch per `handover.md`, so a fresh session resumes where the switch left off — the same handed list under Semi-autopilot or Full autopilot, the named chart under No autopilot.
 
-`forks/signposts.md` is a fork file in fork shape — `## Question`, `## Findings`, `## Taken`, then `## Needs` — holding the session's signposts: the ranked priorities, hard limits and the order or drop of the session's charts, plus the session's dropped charts or seeds listed in the original. `## Question` keeps the round as printed, from the opening paragraph through the last question, the reply key and the challenge check, drawings included, with no needs rows. `## Findings` keeps the research returns. `## Taken` holds the reply verbatim, or under Full autopilot A's picks labelled as A's, plus one short account naming, per answer that chose a printed route, the traps the taken route was shown to avoid. `## Needs` is its own section after `## Taken` and the only place the needs rows live: the session's needs sheet, one line per row with status (pending, supplied, late). The original lives in the chart where the round ran and names it; every other chart of the session gets a verbatim copy at folder creation, naming the chart that holds the original, and a correction or a changed row status is appended to the original with its date and re-copied verbatim to the session's open charts, so a copy cannot drift from the original. The reply sits under `## Taken` so `akrogon status --charts` counts it taken:
+`forks/signposts.md` is a fork file in fork shape — `## Question`, `## Findings`, `## Taken`, then `## Needs` — holding the session's signposts: the ranked priorities, hard limits and the order or drop of the session's charts, plus the session's dropped charts or seeds listed in the original. `## Question` keeps the round as printed, from the opening paragraph through the last question, the reply key and the challenge check, drawings included, with no needs rows; under Full autopilot it keeps A's decision record instead ([autopilot.md](autopilot.md)): each question and each option with its reason and cost, with no drawing, plain-words rewrite or challenge check. `## Findings` keeps the research returns, and under Full autopilot also the evidence lines and any standing consultant dissent. `## Taken` holds the reply verbatim, or under Full autopilot A's picks labelled as A's with their reasons and the rejected options, plus one short account naming, per answer that chose a printed route, the traps the taken route was shown to avoid. `## Needs` is its own section after `## Taken` and the only place the needs rows live: the session's needs sheet, one line per row with status (pending, supplied, late). The original lives in the chart where the round ran and names it; every other chart of the session gets a verbatim copy at folder creation, naming the chart that holds the original, and a correction or a changed row status is appended to the original with its date and re-copied verbatim to the session's open charts, so a copy cannot drift from the original. The reply sits under `## Taken` so `akrogon status --charts` counts it taken:
 
 ```markdown
 # Signposts: <chart-slug>
 
 ## Question
 
-<the round as printed: the opening paragraph, every question in full with its drawings, the reply key and the challenge check, no needs rows>
+<the round as printed: the opening paragraph, every question in full with its drawings, the reply key and the challenge check, no needs rows; under Full autopilot, each question and each option with its reason and cost, no drawings>
 
 ## Findings
 
-<the research returns>
+<the research returns; under Full autopilot also the evidence lines and any standing consultant dissent>
 
 ## Taken
 
-<the operator's answers verbatim, or A's picks labelled as A's; a short account naming, per answer that chose a printed route, the traps the taken route was shown to avoid>
+<the operator's answers verbatim, or A's picks labelled as A's with their reasons and the rejected options; a short account naming, per answer that chose a printed route, the traps the taken route was shown to avoid>
 
 ## Needs
 
@@ -152,7 +152,7 @@ Each identity compared during intake resolves to one outcome. A confirmed full m
 
 ## Question
 
-<one or more Q blocks, each holding the precise question>
+<one or more Q blocks, each holding the precise question; under autopilot also each option with its reason and cost, with no drawing>
 
 ### Carries
 
@@ -168,7 +168,7 @@ Each identity compared during intake resolves to one outcome. A confirmed full m
 
 ## Taken
 
-<operator answer verbatim, reason and foreclosed alternatives; under autopilot, A's own pick with its reason, rejected options and standing consultant dissent, labelled as A's>
+<operator answer verbatim, reason and foreclosed alternatives; under autopilot, A's own pick with its reason and the rejected options, labelled as A's, with any standing consultant dissent under `## Findings`>
 ```
 
 One fork file holds one or more questions that are always presented together on one screen. A fork is taken when every material question in it is taken; partial answers stay under `## Findings` and `## Taken` is written only then. Append each explicit operator correction with its date, preserve earlier answers, and treat the last appended correction as binding only for the answer it changes. Unresolved questions have no invented Taken. A question sharp enough to travel alone gets its own fork file even while blocked. Work whose question is not sharp stays in Fog. Ruling work out records the reason in Off route instead of pretending a fork was taken. Reshape the remaining questions after each answer. A fork file with no operator answer — or, under autopilot, no pick recorded as A's — under `## Taken` is open and appears in CHART.md's Open forks list in the order it will be taken, next first.

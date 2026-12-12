@@ -25,7 +25,7 @@ The signposts round uses the same full shape as a normal fork round on every que
 - **Pitfalls avoided per route**: one short clause per option naming the trap that route avoids, so you see what each direction protects you from before you pick it.
 - **What it steers, the reply key and the challenge check** close each round, exactly as in a fork round.
 
-The opening paragraph says what the round sets, how many charts it covers, what stays in force and how many rows the needs sheet holds, and the needs sheet prints after the last question. The same full shape holds in every Charting mode. If an earlier session on the same repository already recorded signposts, every question still prints in the full shape, refreshed for the session's charts, with the earlier answers shown as the proposed picks so you can reply `"same"` or change only what shifted.
+The opening paragraph says what the round sets, how many charts it covers, what stays in force and how many rows the needs sheet holds, and the needs sheet prints after the last question. The same full shape holds wherever you answer the round: in No autopilot and Semi-autopilot. If an earlier session on the same repository already recorded signposts, every question still prints in the full shape, refreshed for the session's charts, with the earlier answers shown as the proposed picks so you can reply `"same"` or change only what shifted.
 
 Once answered, the charting agent prints one short account stating what the session will prioritize and what it will give up, and saves the record in `forks/signposts.md`. The original lives in the chart where the round ran, and every other chart in the same session receives a verbatim copy naming the original. If you later correct a signpost, the charting agent appends your dated correction to the original and re-copies it to every open chart in the session.
 
@@ -41,7 +41,7 @@ Who answers the signposts round depends on your [Charting mode](06-charting-mode
 | **Semi-autopilot** | You (once, for the whole session) | The charting agent | Recorded as unanswered; built-in standing values fill the gap and it is not asked again |
 | **Full autopilot** | The charting agent | The charting agent | Answered by the charting agent and echoed in its first reply |
 
-Under **Full autopilot**, the charting agent records its signpost picks clearly as its own (never as your words). It may put your handed charts into a sensible order, but it can never drop a chart you asked it to work on. Any drop it would have chosen is recorded as a note for you instead.
+Under **Full autopilot**, the charting agent writes a short decision record in `forks/signposts.md` instead of the full round: each question and each option with its reason and cost, the evidence and any consultant dissent, and its picks with their reasons and the rejected options, with no drawings, no plain-words rewrite and no challenge check. The needs sheet still comes to you. It records its signpost picks clearly as its own (never as your words). It may put your handed charts into a sensible order, but it can never drop a chart you asked it to work on. Any drop it would have chosen is recorded as a note for you instead.
 
 If two of your own statements about signposts conflict, the charting agent shows the clash in one line and asks you under No autopilot and Semi-autopilot; only Full autopilot resolves signpost conflicts on its own. A conflict between two of your answers on a specific fork (for example, a GitHub seed decision clashing with a reply) always waits for you in every mode.
 
