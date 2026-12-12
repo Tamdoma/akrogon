@@ -12,3 +12,5 @@ Leaf `state-home-scratch/scratch-sweep` (`src/reconcile.ts:1440-1452`). When `sc
 ## Abstract learning
 
 `issues/timings.jsonl` grows to megabytes and `readTimings` JSON-parses and Zod-validates every line. Never call `readTimings(repo.root)` inside a per-leaf loop; read once per repo outside the inner loop or use `wakeRows(repo.root)` when only `visit_start`, `prompt` or `wait` rows are needed.
+
+Report: https://github.com/Tamdoma/akrogon/issues/209

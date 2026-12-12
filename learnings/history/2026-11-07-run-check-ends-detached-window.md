@@ -13,3 +13,5 @@ run-check printed `check c1-probe-open: 0`. Straight after, `HERDR_APP_HOME=~/.c
 run-check cleans up the processes started under it, `setsid -f` included, so it is the wrong wrapper for a step whose product is a process that must outlive the command (a window, a server). Start that step outside run-check, then run the observation that reads it under run-check. Not checked: the exact mechanism (cgroup or process-group kill), and why the core survived while the window did not.
 
 Report: https://github.com/Tamdoma/akrogon/issues/171
+
+Transferred 2026-12-12 to /home/ivan/.akrogon/releases/7959d93afcc4827774a0f64c76de12c897bef8d0/skills/lifecycle-rules.md § Kept command output "Every process still in the scope of a" at release 7959d93afcc4827774a0f64c76de12c897bef8d0, approved by Ivan Juras

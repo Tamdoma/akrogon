@@ -21,3 +21,5 @@ Report: https://github.com/Tamdoma/akrogon/issues/136
 ## Case 2026-11-16: framework keyword-intent-geo implement, delegated worker
 
 A delegated the paid U3 re-record to a background worker subagent and ended its turns to wait for the worker's notification. The dispatcher re-prompted A three times; each turn ended without a phase move, so the leaf moved to `failed` (cause `attempts`, phase implement, slot A). The Buffalo capture already in flight finished (exit 0, $2.43); the next `akrogon run-check` (the replay) was refused with "the leaf is failed (seat A ended 3 turns without reporting)", so this time no further paid launch ran. Learning: the trap also covers waiting on a background worker, not only a background command; in a delegated run with a slow wave, A must hold its turn on the worker (foreground) rather than end turns to wait.
+
+Transferred 2026-12-12 to /home/ivan/.akrogon/releases/7959d93afcc4827774a0f64c76de12c897bef8d0/skills/lifecycle-rules.md § Unattended commands "A slow command runs once, the exact printed" at release 7959d93afcc4827774a0f64c76de12c897bef8d0, approved by Ivan Juras

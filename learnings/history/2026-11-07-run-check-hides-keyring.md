@@ -15,3 +15,5 @@ herdr-setup leaf herdr-skill, implement pass, 2026-11-07, criterion 2 discovery 
 A process started under run-check inherits a dead session bus. A harness whose login lives in the keyring (agy here) looks signed out, which costs a counted paid session. A long-lived core started under run-check passes the dead bus to every terminal it later runs. When a live run launches a harness or a core through run-check, set the real `DBUS_SESSION_BUS_ADDRESS` inside the command. The run-check sandboxing stays in place for everything else.
 
 Report: https://github.com/Tamdoma/akrogon/issues/174
+
+Transferred 2026-12-12 to /home/ivan/.akrogon/releases/7959d93afcc4827774a0f64c76de12c897bef8d0/skills/lifecycle-rules.md § Grant reuse and paid sessions "Run-check cuts the session bus so test browsers" at release 7959d93afcc4827774a0f64c76de12c897bef8d0, approved by Ivan Juras

@@ -9,3 +9,5 @@ Evidence: `issues/open/tasks-board/tasks-mod/implementation/evidence/tasks-a-{mo
 Learning: a screenshot command succeeding and creating a new filename proves capture, not the state claimed in the report. Inspect the saved frame against the exact claimed user-visible outcome and pair it with kept observations for behavior a still image cannot show. Invalid proof inputs can leave a stale or error description while capture still succeeds. Correct the proof inputs rather than adding production guards against states the producer cannot emit.
 
 This is a judgment lesson about assessing evidence, not an exact wording or image-pattern check. No intake issue is filed.
+
+2026-12-12: rewritten against /home/ivan/.akrogon/releases/7959d93afcc4827774a0f64c76de12c897bef8d0/skills/chart-issues/assets/standing-design.md § Standing design lines at release 7959d93afcc4827774a0f64c76de12c897bef8d0, approved by Ivan Juras: the installed step covers the lesson only in part; the line's step citations were stale

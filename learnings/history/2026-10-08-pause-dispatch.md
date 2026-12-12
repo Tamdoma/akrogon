@@ -14,3 +14,5 @@ While implementing pause-dispatch, every `bun run format` (prettier --write over
 After `bun run format`, inspect `git status` and revert hunks in files the unit does not own instead of committing format drift. The durable fix is one formatting commit for the drifted lines, not piggybacking on feature leaves.
 
 Report: https://github.com/Tamdoma/akrogon/issues/178
+
+Applied 2026-12-12 by issues/config.yaml:9 (7ad17efc): the blocking format check runs prettier --check over the same paths bun run format writes, so drift cannot land on main and format rewrites no untouched file
