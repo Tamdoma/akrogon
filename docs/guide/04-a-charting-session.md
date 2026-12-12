@@ -45,7 +45,7 @@ Specifically, for both the opening map and every open decision:
 3. Each consultant reads the merged notes and sends back one short rebuttal listing only where it still disagrees.
 4. The charting agent presents the question to you with those remaining disagreements visible before you decide.
 
-Consultants also check the exact task files before hand-off, each with the same review instruction, and check again every task a fix touches.
+Consultants also check the exact task files once before hand-off, each with the same review instruction; fixes after that check are the charting agent's own, with no second consultant check.
 
 ## One session, step by step
 
