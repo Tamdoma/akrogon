@@ -180,6 +180,7 @@ const textOf: Record<Kind, (record: TranscriptRecord) => string> = {
     z
       .union([
         z.object({ attachment: z.object({ prompt: parts }) }).transform((e) => e.attachment.prompt),
+        z.object({ content: parts }).transform((e) => e.content),
         z.object({ message: z.object({ content: parts }) }).transform((e) => e.message.content),
       ])
       .catch('')
