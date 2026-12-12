@@ -13,3 +13,5 @@ Leaf `build-pictures` (2026-11-27) ran implement-issue in delegated mode: two Cl
 ## Learning
 
 Separate worktrees do not separate a session's scratchpad or a shared `$TMPDIR`. Parallel workers that keep helper files there can read a sibling's version without noticing. The harm here was only stray CSS classes, but a shared build script or fixture would carry wrong content into a worker commit. A sub-brief for a parallel wave can name a per-unit temp folder (for example `<scratch>/u<N>/`) or tell the worker to keep helpers inside its own worktree, untracked.
+
+Applied 2026-12-12 by skills/implement-issue/SKILL.md:51: A alone writes and commits and implements the plan itself in listed order, so no two writers share a scratchpad or a `$TMPDIR` folder as parallel workers did; read-only helpers write no files.

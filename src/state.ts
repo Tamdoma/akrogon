@@ -58,7 +58,7 @@ const promptedEntrySchema = z.union([promptedSchema, z.string().min(1)]);
 
 export const sourcePattern = /^([a-zA-Z0-9-]+\/(?!\.{1,2}#)[a-zA-Z0-9._-]+)#([1-9][0-9]*)$/;
 
-// Slot A's session reset after the plan.synthesis to implement move (inline repos, non-direct leaves):
+// Slot A's session reset after the plan.synthesis to implement move (non-direct leaves):
 // the terminal it applies to, how far dispatch got, the planning transcript it retires and, once the
 // reset is confirmed, A's turn just before the implement prompt goes in.
 export const resetSchema = z.strictObject({

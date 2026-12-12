@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { Repo } from './config';
 import type { State } from './state';
 export const phaseSchema = z.enum([
   'plan.synthesis',
@@ -36,7 +35,7 @@ type Route = { skill: string | null; slots: readonly Slot[]; next: readonly Phas
 export const routing: Record<Phase, Route> = {
   'plan.synthesis': { skill: 'plan-issue', slots: ['A'], next: ['implement', 'failed'] },
   implement: { skill: 'implement-issue', slots: ['A'], next: ['check.review', 'failed'] },
-  'check.review': { skill: 'check-issue', slots: ['A', 'B'], next: ['merge', 'check.repair', 'check.fix', 'failed'] },
+  'check.review': { skill: 'check-issue', slots: ['B'], next: ['merge', 'check.repair', 'check.fix', 'failed'] },
   'check.repair': { skill: 'check-issue', slots: ['B'], next: ['merge', 'check.fix', 'failed'] },
   'check.fix': { skill: 'implement-issue', slots: ['A'], next: ['check.review', 'failed'] },
   merge: { skill: null, slots: [], next: ['merged', 'check.repair', 'failed'] },
@@ -59,17 +58,15 @@ const directSlots: Partial<Record<Phase, readonly Slot[]>> = {
   failed: ['A'],
 };
 
-// How a leaf's seats are routed: a direct leaf's own table, or the repo's `implement` setting, under
-// which `inline` reviews with B alone from round 0.
-export type LeafRoute = 'direct' | Repo['config']['implement'];
+export type LeafRoute = 'direct' | 'lifecycle';
 
-export function leafRoute(repo: Repo, state: State): LeafRoute {
-  return state.direct === true ? 'direct' : repo.config.implement;
+export function leafRoute(state: State): LeafRoute {
+  return state.direct === true ? 'direct' : 'lifecycle';
 }
 
 export function requiredSlots(phase: Phase, rounds: number, route: LeafRoute): readonly Slot[] {
   if (route === 'direct') return directSlots[phase] ?? routing[phase].slots;
-  return phase === 'check.review' && (rounds > 0 || route === 'inline') ? ['B'] : routing[phase].slots;
+  return routing[phase].slots;
 }
 
 const retiredSlots: Record<RetiredPhase, readonly Slot[]> = {
@@ -77,6 +74,7 @@ const retiredSlots: Record<RetiredPhase, readonly Slot[]> = {
   'plan.rebuttal': ['A', 'B'],
 };
 
+// Old round-0 check.review visits read as B-required, like every live visit now.
 export function historicalSlots(phase: HistoricalPhase, rounds: number, route: LeafRoute): readonly Slot[] {
   return phase === 'plan.positions' || phase === 'plan.rebuttal'
     ? retiredSlots[phase]

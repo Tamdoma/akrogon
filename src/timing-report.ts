@@ -173,8 +173,8 @@ function checkPairs(
   });
 }
 
-// Direct seats are never prompted and never record seat_done, so those gap kinds are
-// meaningless for a direct leaf and suppressed by kind (plan D12); check_end pairing is untouched.
+// Direct seats are never prompted, so prompt gaps are meaningless for a direct leaf and
+// suppressed by kind (plan D12); check_end pairing is untouched.
 function visitGaps(events: TimingEvent[], slug: string, visit: Visit, route: LeafRoute): string[] {
   if (visit.end === null || visit.failed) return [];
   const missing: string[] = [];
@@ -185,21 +185,6 @@ function visitGaps(events: TimingEvent[], slug: string, visit: Visit, route: Lea
     if (slots.length > 0 && present.length === 0) missing.push('prompt');
     else for (const slot of slots.filter((slot) => !present.includes(slot))) missing.push(`prompt:${slot}`);
   }
-  if (
-    !direct &&
-    visit.phase === 'check.review' &&
-    slots.length > 1 &&
-    !events.some(
-      (event) =>
-        event.kind === 'seat_done' &&
-        event.slug === slug &&
-        event.phase === visit.phase &&
-        event.visit === visit.visit &&
-        ms(event.ts) >= visit.start &&
-        (visit.end === null || ms(event.ts) <= visit.end),
-    )
-  )
-    missing.push('seat_done');
   const paired: Set<TimingEvent> = new Set(checkPairs(events, slug, visit).map((pair) => pair.start));
   for (const event of events)
     if (
@@ -258,7 +243,7 @@ function directStates(repo: Repo): Map<string, State> {
 function slugReport(repo: Repo, slug: string): void {
   const timings: TimingEvent[] = readTimings(repo.root);
   const log: LogRecord[] = readLog(repo.root);
-  const route: LeafRoute = directStates(repo).has(slug) ? 'direct' : repo.config.implement;
+  const route: LeafRoute = directStates(repo).has(slug) ? 'direct' : 'lifecycle';
   console.log(
     visitsOf(slug, timings, log)
       .flatMap((visit) => visitLines(timings, slug, visit, route))
@@ -394,7 +379,7 @@ function cohortReport(repo: Repo, since: string): void {
     .filter((attempt) => memberSet.has(attempt.holder)).length;
   const now: number = Date.now();
   const members: Member[] = joiners.map(([slug, joined]) =>
-    memberOf(slug, joined, timings, log, now, direct.has(slug) ? 'direct' : repo.config.implement),
+    memberOf(slug, joined, timings, log, now, direct.has(slug) ? 'direct' : 'lifecycle'),
   );
   console.log(verdict(members, ejections));
   for (const member of members) console.log(memberLine(member));

@@ -1042,19 +1042,12 @@ export async function reconcile(
         keep(path, 'active leaf', 'removed once the owning leaf finishes');
         continue;
       }
-      // A delegated worker runs at <slug>-u<N> from the seat's own pane, so no pane sits inside it.
-      const owner: Leaf | undefined =
-        leaf === undefined && /-u\d+$/.test(name) ? leafBySlug.get(name.replace(/-u\d+$/, '')) : undefined;
-      if (owner !== undefined && owner.state.phase !== 'merged' && owner.state.phase !== 'failed') {
-        keep(path, 'active leaf worker', 'removed once the owning leaf finishes');
-        continue;
-      }
-      if (owner === undefined && !name.startsWith('verify-') && !name.startsWith('batch-')) {
+      if (!name.startsWith('verify-') && !name.startsWith('batch-')) {
         keep(path, 'unmanaged worktree', 'remove this worktree explicitly with git worktree remove');
         continue;
       }
-      let force: boolean = owner?.state.phase === 'merged';
-      let rule: string = 'worker of finished leaf';
+      let force: boolean = true;
+      let rule: string = 'ended verify';
       if (name.startsWith('verify-')) {
         const record: VerifyRun | undefined = verifyRuns.find((item) => item.run === name.slice('verify-'.length));
         if (record !== undefined && record.end === undefined && !ownerDead(record)) {
@@ -1069,13 +1062,6 @@ export async function reconcile(
         if (record !== undefined && !ownerDead(record)) continue; // live builder owns this copy
         force = true;
         rule = existsSync(`${path}.owner`) ? 'dead batch owner' : 'unrecorded batch';
-      }
-      const scratchKind: boolean = owner !== undefined || name.startsWith('verify-') || name.startsWith('batch-');
-      if (!scratchKind) {
-        // Registered but no leaf or scratch kind claims it: an operator's
-        // worktree parked in the store, never removed by the sweep (D1.1).
-        keep(path, 'unmanaged worktree', 'remove this worktree explicitly with git worktree remove');
-        continue;
       }
       if (live === null) {
         keep(path, 'pane list unavailable', 'restore hc terminal reads and retry cleanup');

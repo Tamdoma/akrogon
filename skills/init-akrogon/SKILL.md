@@ -23,7 +23,6 @@ Propose every repo key below, using inspected values or these defaults, includin
 remote: origin
 default_branch: main
 fix_rounds: 3 # bounds leaf repair rounds
-implement: subagents
 # setup: bun install --frozen-lockfile --backend=copyfile — proposed only when a lockfile is committed in HEAD
 checks: {}
 merge_checks: {}
@@ -43,7 +42,7 @@ Propose `setup` only when `git ls-tree --name-only HEAD` lists a lockfile (`git 
 
 ## Tests and grounding
 
-For an existing suite, include its test command and a verified `checks.test_changed` using literal `$AKROGON_BASE`, the leaf's branch point on the configured default branch refreshed on rebase, rather than the previous worker commit.
+For an existing suite, include its test command and a verified `checks.test_changed` using literal `$AKROGON_BASE`, the leaf's branch point on the configured default branch refreshed on rebase, rather than the previous commit.
 
 If the installed runner lacks supported affected-test selection, explicitly propose the full existing test command with a required-base guard as conservative coverage, for example:
 

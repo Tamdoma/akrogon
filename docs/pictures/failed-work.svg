@@ -81,9 +81,8 @@
   <rect class="key" x="680" y="236" width="240" height="184" rx="9"/>
   <text x="700" y="262">Kept on disk</text>
   <text class="mono" x="700" y="288">plan.md</text>
-  <text class="mono" x="700" y="308">review-A.md</text>
-  <text class="mono" x="700" y="328">review-B.md</text>
-  <text class="mono" x="700" y="348">implementation/report.md</text>
+  <text class="mono" x="700" y="308">review-B.md</text>
+  <text class="mono" x="700" y="328">implementation/report.md</text>
   <text x="700" y="372">branch commits</text>
   <text x="700" y="396">worktree</text>
 

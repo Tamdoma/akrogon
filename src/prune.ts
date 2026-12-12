@@ -309,8 +309,7 @@ function stateHomeEntries(repo: Repo): StateHomeEntry[] {
     for (const entry of readdirSync(store, { withFileTypes: true })) {
       if (entry.name.startsWith('verify-') || entry.name.startsWith('batch-')) continue;
       const path: string = resolve(store, entry.name);
-      const leaf: string = entry.name.replace(/-u\d+$/, '');
-      if (slugs.has(leaf) || slugs.has(entry.name) || worktrees.has(path)) continue;
+      if (slugs.has(entry.name) || worktrees.has(path)) continue;
       entries.push({ path, scratch: false, pid: null });
     }
   // The brief's literal `~/.akrogon/scratch-*`: the legacy folders predate the state home, so

@@ -199,18 +199,16 @@ export function abandonedCaptures(folder: string): { out: string; err: string; c
 export interface LeafTarget {
   slug: string;
   target: string;
-  scope: 'leaf' | 'worker';
-  unit?: string;
+  scope: 'leaf';
   phase?: Phase;
   attempt?: string;
 }
 
-export function leafFields(state: State, scope: LeafTarget['scope'], unit?: string): Omit<LeafTarget, 'target'> {
+export function leafFields(state: State): Omit<LeafTarget, 'target'> {
   return {
     slug: state.slug,
-    scope,
+    scope: 'leaf',
     phase: state.phase,
-    ...(unit === undefined ? {} : { unit }),
     ...(state.batch?.attempt === undefined ? {} : { attempt: state.batch.attempt }),
   };
 }
@@ -224,7 +222,7 @@ export async function leafTarget(
   if (holder !== undefined && !isAbsolute(holder)) throw new Error(`--holder takes an absolute path, got ${holder}`);
   if (leafOverride !== undefined) {
     const state: State = readState(resolve(cwd, leafOverride));
-    return { ...leafFields(state, 'leaf'), target: resolve(cwd, leafOverride, 'implementation') };
+    return { ...leafFields(state), target: resolve(cwd, leafOverride, 'implementation') };
   }
   const top: string = realpathSync(await command(['git', 'rev-parse', '--show-toplevel'], cwd));
   const inv: Inventory = repoInventory(repo);
@@ -232,18 +230,7 @@ export async function leafTarget(
     (item) =>
       item.state.worktree !== undefined && existsSync(item.state.worktree) && realpathSync(item.state.worktree) === top,
   );
-  if (leaf !== undefined) return { ...leafFields(leaf.state, 'leaf'), target: resolve(leaf.path, 'implementation') };
-  const worker: RegExpMatchArray | null = basename(top).match(/-u(\d+)$/);
-  if (worker !== null) {
-    const owner: Leaf | undefined = inv.leaves.find(
-      (item) => item.state.slug === basename(top).slice(0, -worker[0].length),
-    );
-    if (owner !== undefined)
-      return {
-        ...leafFields(owner.state, 'worker', `u${worker[1]}`),
-        target: resolve(owner.path, 'implementation'),
-      };
-  }
+  if (leaf !== undefined) return { ...leafFields(leaf.state), target: resolve(leaf.path, 'implementation') };
   const failure = [
     ...inv.unreadable,
     ...inv.foreign.map((f) => ({ path: f.path, error: new RepoMismatchError(f.path, f.stored, repo.name).message })),
@@ -370,7 +357,7 @@ export class PublishRefusedError extends Error {
   }
 }
 
-// A leaf- or worker-scoped run refuses to start while its leaf's live phase is
+// A leaf-scoped run refuses to start while its leaf's live phase is
 // `failed`; the recorded caller phase may be stale, so the decision re-reads
 // state.yaml at each point. The checkout holder target carries no phase and is
 // never refused here. Each refusal appends one check_refused timing row and no
@@ -386,7 +373,6 @@ function failedRefusal(caller: LeafTarget, repo: Repo, name: string, run: string
     name,
     scope: caller.scope,
     phase: fresh.phase,
-    ...(caller.unit === undefined ? {} : { unit: caller.unit }),
     ...(caller.attempt === undefined ? {} : { attempt: caller.attempt }),
   });
   const reason: string = fresh.failure === undefined ? 'failure record unavailable' : fresh.failure.reason;
@@ -507,7 +493,7 @@ async function stopLeg(
 
 export async function checkedRun(
   repo: Repo,
-  { slug, target, scope, unit, phase, attempt }: LeafTarget,
+  { slug, target, scope, phase, attempt }: LeafTarget,
   akrogonBase: string,
   name: string,
   argv: string[],
@@ -533,7 +519,7 @@ export async function checkedRun(
   const early: string | undefined = await ownerRefusal(target, repo, false);
   if (early !== undefined) throw new PublishRefusedError(early);
   const run: string = randomUUID();
-  const caller: LeafTarget = { slug, target, scope, unit, phase, attempt };
+  const caller: LeafTarget = { slug, target, scope, phase, attempt };
   // A base-compare leg verifies main's content, not the leaf under attempt:
   // its timing rows attribute to no attempt, while its admission keeps the
   // attempt so the leg never waits behind the very land hold it serves.
@@ -543,7 +529,6 @@ export async function checkedRun(
     name,
     scope,
     ...(phase === undefined ? {} : { phase }),
-    ...(unit === undefined ? {} : { unit }),
     ...(attempt === undefined || comparePass === true ? {} : { attempt }),
   };
   failedRefusal(caller, repo, name, run);

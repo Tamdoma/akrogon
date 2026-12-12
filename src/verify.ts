@@ -745,7 +745,7 @@ async function verifyCaller(
   );
   if (leaf === undefined) throw new Error(`No merge leaf for attempt: ${attempt}`);
   return {
-    caller: { ...leafFields(leaf.state, 'leaf'), target: resolve(leaf.path, 'implementation') },
+    caller: { ...leafFields(leaf.state), target: resolve(leaf.path, 'implementation') },
     cwd: leaf.state.worktree ?? cwd,
   };
 }
@@ -1408,7 +1408,6 @@ async function passOnce(
       slug: caller.slug,
       target: caller.target,
       scope: caller.scope,
-      ...(caller.unit === undefined ? {} : { unit: caller.unit }),
       ...(caller.phase === undefined ? {} : { phase: caller.phase }),
       ...(caller.attempt === undefined ? {} : { attempt: caller.attempt }),
     },

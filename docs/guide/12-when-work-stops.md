@@ -119,7 +119,7 @@ Pause and park serve different jobs: **park** removes whole unstarted issues fro
 
 ### Stop and restart a leaf
 
-To end every process a leaf's seats started (including browsers, worker scripts, live or waiting check runs, and any verify pass or land run):
+To end every process a leaf's seats started (including browsers, live or waiting check runs, and any verify pass or land run):
 
 ```sh
 akrogon stop scheduled-email   # stop one leaf
@@ -169,7 +169,7 @@ Output is grouped by repository and reason, plus a `host` group for systemd unit
 
 These are **not** failed leaves. A command refuses and tells you why; fix the condition and rerun it:
 
-- **Phase-move refusal**: Common causes are uncommitted edits in the leaf worktree (`Uncommitted work in ...`), files under `issues/` modified on the leaf branch, an empty branch when entering `check.review`, a missing green `akrogon verify` receipt for the latest commit (`HEAD`), a changed or added test file missing a `Test-Change: <path> <source and reason>` trailer, leftover `<slug>-u<N>` worker worktrees, or an abandoned `capture-<name>-<run>-out.log`/`-err.log` pair without a non-blank `cleared-<run>.md` beside it. See [Checks](../reference/checks.md#refusals-and-what-to-do).
+- **Phase-move refusal**: Common causes are uncommitted edits in the leaf worktree (`Uncommitted work in ...`), files under `issues/` modified on the leaf branch, an empty branch when entering `check.review`, a missing green `akrogon verify` receipt for the latest commit (`HEAD`), a changed or added test file missing a `Test-Change: <path> <source and reason>` trailer, or an abandoned `capture-<name>-<run>-out.log`/`-err.log` pair without a non-blank `cleared-<run>.md` beside it. See [Checks](../reference/checks.md#refusals-and-what-to-do).
 - **Failed or unavailable dependency**: If `scheduled-email` lists `csv-export` in `blocked-by` and `csv-export` is `failed`, `parked`, `missing`, or `unreadable`, `akrogon next scheduled-email` refuses with `Leaf dependencies are not merged` until `csv-export` is recovered or unparked and merged.
 - **Sync refusal**: `akrogon sync` runs only inside the registered checkout on its `default_branch` (`main`), and refuses if `HEAD` is detached or on another branch, if files outside eligible `issues/` records are staged, or if incoming commits collide with ignored local paths or active lock files. Check with `git status --short` and `git diff --cached --name-only`, decide what to do with those files, and rerun `akrogon sync`.
 - **Non-fast-forward push refusal**: During landing, a first non-fast-forward refusal restacks onto the new remote tip and retries once automatically. A second refusal clears the batch, prints `held <slug> attempt=<id>`, and keeps the leaf's queue place in `merge` for the next pass. Any other push error moves the leaf to `failed` with Git's error output (`stderr`) in `failure.reason`. See [Merging](10-merging.md).

@@ -27,6 +27,8 @@ Releases before the B error-restart counter reject the `errored` field. Before r
 
 Releases before the inline seat reset reject the optional `reset` field. If any saved leaf `state.yaml` still holds a `reset` block (for a leaf stopped between planning and its post-reset implement prompt), stop active leaf work and remove that block (after running `chmod u+w <path>`) before rolling back to one.
 
+Rolling back past the release that retired the `implement:` config key changes how every repo runs: an earlier release reads a missing `implement:` key as `subagents`, so after a rollback past that release, every repo whose `issues/config.yaml` lacks `implement: inline` runs with workers, with slot A handing units to worker agents and both slots reviewing the first round. Restore `implement: inline` in a repo's `issues/config.yaml` to keep that repo on the one-mode behavior under the older release.
+
 Source: [src/rollback.ts](../../src/rollback.ts), [src/release.ts](../../src/release.ts), [src/self-update.ts](../../src/self-update.ts) (`deployStage`).
 
 ## Roll back by hand

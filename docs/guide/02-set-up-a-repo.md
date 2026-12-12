@@ -158,8 +158,8 @@ The `/init-akrogon` skill reuses a suitable index if your repository already has
 
 How agents use grounding across a task:
 
-- **Charting and planning** ([plan-issue](../../skills/plan-issue/SKILL.md)): reads `grounding.index`, the relevant `AREA.md` files, and `learnings/LESSONS.md`, and under `implement: subagents` copies useful paths into the plan's read-first list.
-- **Building** ([implement-issue](../../skills/implement-issue/SKILL.md)): works from that read-first list under `implement: subagents` (or directly from the brief, design, `plan.md`, and grounding docs under `implement: inline`), opens the top index when something is missing, and updates any `AREA.md` or doc its change makes stale.
+- **Charting and planning** ([plan-issue](../../skills/plan-issue/SKILL.md)): reads `grounding.index`, the relevant `AREA.md` files, and `learnings/LESSONS.md`, and copies useful paths into the plan's read-first list.
+- **Building** ([implement-issue](../../skills/implement-issue/SKILL.md)): works from that read-first list (or directly from the brief, design, `plan.md`, and grounding docs), opens the top index when something is missing, and updates any `AREA.md` or doc its change makes stale.
 - **Reviewing** ([check-issue](../../skills/check-issue/SKILL.md)): checks that every path named in a changed `AREA.md` still exists in the repository.
 
 `akrogon init` refuses a `grounding.index` path that is missing, unreadable, or empty. To run a repository without grounding docs, set `grounding: none` in `issues/config.yaml`. That is an explicit choice, and `/init-akrogon` proposes `grounding: none` only when you ask for it.

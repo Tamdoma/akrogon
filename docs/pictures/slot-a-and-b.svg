@@ -35,7 +35,7 @@
   <rect class="box" x="52" y="196" width="360" height="58" rx="9"/>
   <text x="72" y="220">2 Builds the plan</text>
   <text class="mono" x="396" y="220" text-anchor="end">implement</text>
-  <text class="soft" x="72" y="242">inline, serial-solo or worker waves</text>
+  <text class="soft" x="72" y="242">builds the plan alone</text>
 
   <rect class="box" x="52" y="268" width="360" height="58" rx="9"/>
   <text x="72" y="292">3 Runs akrogon verify</text>

@@ -16,3 +16,5 @@ The lane recovered cleanly: both units landed together, the post-merge runs were
 ## Abstract learning
 
 When tests prove through a product surface (CLI command, HTTP route) that is itself leaf work, a wave split can make a unit's acceptance tests unreachable until a sibling unit lands. At wave grouping, trace which surface each unit's tests execute through and which unit owns that surface: if the surface belongs to a later or sibling unit, either merge the units into one wave entry or write the wave's acceptance at the level the unit can actually reach (direct probe of the unit's interface) and keep the CLI-level proof as A's post-merge criterion proof, naming that split in the sub-brief so the worker does not burn a turn rediscovering it.
+
+Applied 2026-12-12 by skills/implement-issue/SKILL.md:51: A alone writes and commits and implements the plan itself in listed order, so no wave split makes a unit's acceptance tests unreachable before a sibling unit lands; read-only helpers write no files.

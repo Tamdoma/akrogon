@@ -1,6 +1,6 @@
 # Lifecycle rules
 
-The six rules below are held once for the plan-issue, implement-issue and check-issue seats; `## Unattended commands` also reaches implement workers through the standing exclusion in implement-issue's `brief-template.md` § 5. Each skill reaches this file through a `lifecycle-rules.md` link inside its own folder and states beside that link what is its own: its seat's record file, its red-check command form and any seat-only clauses. "The seat's record file" and "the seat's operator-blocker stop" below mean the file and the stop its own skill names. This file holds no relative links: a file or section it names, such as seed-issue's `## Lifecycle filing` section, is found through the skill that holds it.
+The six rules below are held once for the plan-issue, implement-issue and check-issue seats; Each skill reaches this file through a `lifecycle-rules.md` link inside its own folder and states beside that link what is its own: its seat's record file, its red-check command form and any seat-only clauses. "The seat's record file" and "the seat's operator-blocker stop" below mean the file and the stop its own skill names. This file holds no relative links: a file or section it names, such as seed-issue's `## Lifecycle filing` section, is found through the skill that holds it.
 
 ## Grant reuse and paid sessions
 
@@ -28,12 +28,12 @@ Scratch, repo copies and fan-out destinations go under the seat's own $TMPDIR, w
 
 ## Unattended commands
 
-This rule binds every lifecycle seat (plan-issue, implement-issue, check-issue) and every implement worker, which receives it through its brief. No seat depends on a human to let a command run.
+This rule binds every lifecycle seat (plan-issue, implement-issue, check-issue). No seat depends on a human to let a command run.
 
 - A seat writes no command that waits on a human: no prompt, confirmation, editor or pager it would have to answer.
 - A seat writes no hand-written poll or sleep loop (`while ... sleep`, or a fixed sleep and then a log read). A slow command runs once, the exact printed command, in the foreground with the tool timeout set above its expected run time. The seat waits on its exit and status, waits again when a wait returns before the command has exited, treats the exit status as the result and never a quiet log, and never ends its turn to wait.
 - A harness denial of a command is a formulation problem, not by itself an operator blocker. The seat re-expresses the same operation inside the same grant and identity: a simpler single command, the configured runner, or the harness's own read or edit tool. It never routes around a secret, `.env` or grant rule. Only when no permitted formulation can answer the same criterion does the seat's operator-blocker stop apply, with the denial text verbatim in its record file beside the seat's judgment that no formulation answers.
-- A command line names no env file path. Two inline forms this file prescribes are its exceptions: the paid-test budget form (`env AKROGON_SESSIONS=<n> AKROGON_SESSION_MINUTES=<m>`, `## Grant reuse and paid sessions`) and the inline bus form of `## Grant reuse and paid sessions`. Values reach a command only from the process environment `akrogon run-check` passes (declared `env` and `pass_env` names) or from the leaf worktree's `.env` written from declared `env` names, which the program reads itself. A required variable that is undeclared is a missing input. The lifecycle seat records the variable name and the declaration the operator needs to add, then takes the operator-blocker stop even if `akrogon status <slug>` has no `Missing:` line for it. A worker returns the missing input as a mismatch to A.
+- A command line names no env file path. Two inline forms this file prescribes are its exceptions: the paid-test budget form (`env AKROGON_SESSIONS=<n> AKROGON_SESSION_MINUTES=<m>`, `## Grant reuse and paid sessions`) and the inline bus form of `## Grant reuse and paid sessions`. Values reach a command only from the process environment `akrogon run-check` passes (declared `env` and `pass_env` names) or from the leaf worktree's `.env` written from declared `env` names, which the program reads itself. A required variable that is undeclared is a missing input. The lifecycle seat records the variable name and the declaration the operator needs to add, then takes the operator-blocker stop even if `akrogon status <slug>` has no `Missing:` line for it.
 
 ## Red check with no cause in the leaf's diff
 

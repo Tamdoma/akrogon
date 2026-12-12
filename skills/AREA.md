@@ -11,7 +11,6 @@
 - `skills/chart-issues/SKILL.md` runs the chart door — signposts round, Charting modes (No autopilot, Semi-autopilot, Full autopilot) and Build routes (Direct, Lifecycle), drain, take and handoff; `assets/` holds `shapes.md` (chart records), `questions.md` (round shape and consultant exchange), `standing-design.md` and the step files `autopilot.md` and `handover.md`; `scripts/` holds `chart-usage.ts`, `door-reset.ts` (the handover reset, started with `hc run --bg`), `relabel.ts` (renames a batch of returns to fresh random labels, key first, before slot A reads any of them) and `transcript.ts` (a terminal's transcript path).
 - `skills/init-akrogon/SKILL.md` proposes checks, grounding and repository setup.
 - `skills/implement-issue/SKILL.md` runs implementation and repair passes.
-- `skills/implement-issue/worker-protocol.md` defines worker scope and returns.
 - `skills/check-issue/SKILL.md` defines review evidence and Fix/Nit verdicts, and `repair.md` beside it the repair and re-check rules.
 - `skills/learn-issues/SKILL.md` triages active lessons not yet retired by a leaf: removes stopped lines, prepares operator-approved transfers, files checkable ones through seed-issue, prints seed lines for removal of a check that refused valid work.
 - `skills/lesson-rule.md` holds the shared rule every lesson write site follows; a file shared by several skills is reached through a link file inside each skill folder, never through `../`.
@@ -24,14 +23,13 @@
 
 - Skills guide agents; the command owns phase changes, counters and dispatch.
 - Leaf artifacts go to the registered checkout, code to the leaf worktree.
-- Implementation mode selects inline work, bounded workers or a serial-solo run; under `implement: inline`, `plan.synthesis` is a test step with a short `plan.md` (gap decisions, proof forms, red command, no implementation steps), A's session is reset before `implement` and A builds with read-only helpers only, and initial `check.review` runs B alone; delegated mode runs each plan wave whole, up to 3 independent units at once, each in its own worktree with results cherry-picked onto the lane, while a serial-solo run — every wave holding exactly one unit, whatever the reason — has A implement the leaf itself in wave order with no workers, sub-briefs or worker worktrees, and its repair passes keep delegating.
-- Worker returns include targeted-test evidence; A refreshes the leaf branch onto current main, then runs criterion proof plus `akrogon verify` before review, with `merge_checks` only at merge, except a `check.fix` pass after a red merge ending reruns the reproducing command of the rejected run.
+- One implement mode: `plan.synthesis` is a test step with a short `plan.md` (gap decisions, proof forms, red command, no implementation steps), A's session is reset before `implement`, A builds and repairs alone with read-only helpers only, and initial `check.review` runs B alone.
+- A refreshes the leaf branch onto current main, then runs criterion proof plus `akrogon verify` before review, with `merge_checks` only at merge, except a `check.fix` pass after a red merge ending reruns the reproducing command of the rejected run.
 - Lifecycle seats send no questions and pause for nothing; a human-only blocker is recorded and the pass ends with `failed`; a review finding that needs operator access goes under `Operator actions` by the check-issue rule, never as a Fix.
 - `.env`/`.env.*` are never opened, printed or written by a tool. The `Missing:` lines of `akrogon status <slug>` cover declared readiness inputs. Declared checks and live operations consume values only inside a process that reads them itself from akrogon's declared names, never naming an env file path on the command line, printing results, never values. See `skills/lifecycle-rules.md` for the stop when a required variable is undeclared.
 - A red test or check with no cause in the leaf's diff gets one same-command retry; a green retry is `inconsistent` and a red one keeps the repair path; plans pick each criterion's proof in standing-design's proof order (a recorded run first, then a kept small test, a step in one, a new small test file last; a kept case, step or assertion needs a keep reason; fixed bugs get no new test, case or step by default) alongside `checks`, adding no `merge_checks` requirement at all and no whole-suite requirement the brief does not name; a brief-named whole-suite run is proven only by the leaf's `akrogon verify` receipt, a `merge_checks` run, merge-suite timing or before/after full-suite pair never runs in the seat, and a land-run reading is the door's after land. See `skills/lifecycle-rules.md`.
 
 ## See also
 
-- `skills/implement-issue/brief-template.md` gives the eight-section worker sub-brief.
 - `src/routing.ts` defines legal phases, required slots and next destinations.
 - `docs/reference-index.md` links the other repository areas.

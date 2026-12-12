@@ -76,8 +76,7 @@
   <text class="mono" x="548" y="336">state.yaml</text>
   <text class="mono" x="548" y="354">plan.md</text>
   <text class="mono" x="548" y="372">implementation/report.md</text>
-  <text class="mono" x="548" y="390">review-A.md</text>
-  <text class="mono" x="660" y="390">review-B.md</text>
+  <text class="mono" x="548" y="390">review-B.md</text>
   <text class="soft" x="528" y="420">a closed terminal or full context loses nothing</text>
 
   <g transform="translate(838 478)"><title>Tamdoma</title>

@@ -20,14 +20,14 @@ Chart consultants are different from seats A and B. A consultant is an hc termin
 
 ## plan-issue
 
-- **Result:** the leaf's `plan.md` and any planned criterion tests. Under `implement: inline`, planning is a test step whose short `plan.md` holds gap decisions, each criterion's proof form, non-test criteria, affected docs and the red run (no implementation steps); under `implement: subagents`, seat A writes the execution plan with decisions, units and waves.
+- **Result:** the leaf's `plan.md` and any planned criterion tests. Planning is a test step whose short `plan.md` holds gap decisions, each criterion's proof form, non-test criteria, affected docs and the red run (no implementation steps).
 - **When to use:** a leaf is in a `plan.*` phase.
 - **Who starts it:** the command, dispatching seat A for `plan.synthesis`.
 - **Source:** [`skills/plan-issue/SKILL.md`](../../skills/plan-issue/SKILL.md)
 
 ## implement-issue
 
-- **Result:** code in the leaf worktree fulfilling the brief, design and plan, or repairs for review findings. Under `implement: inline`, seat A builds the leaf itself in a fresh session (with read-only helpers only); under `subagents`, it hands units to workers in waves of up to 3 or builds alone when every wave holds one unit.
+- **Result:** code in the leaf worktree fulfilling the brief, design and plan, or repairs for review findings. Seat A builds the leaf itself in a fresh session, with read-only helpers only.
 - **When to use:** a leaf is in `implement` or `check.fix`. You can also run it yourself without a leaf for a standalone task in the current checkout.
 - **Who starts it:** the command, dispatching seat A. The chart door also starts it for a Direct-route chart.
 - **Source:** [`skills/implement-issue/SKILL.md`](../../skills/implement-issue/SKILL.md)
@@ -36,7 +36,7 @@ Chart consultants are different from seats A and B. A consultant is an hc termin
 
 - **Result:** a review file per reviewer with Fix and Nit findings and a verdict. In Lifecycle `check.repair`, B repairs most Fixes itself.
 - **When to use:** any leaf in `check.review`, or a Lifecycle leaf in `check.repair`.
-- **Who starts it:** for Lifecycle leaves, the command dispatches B alone for initial review under `implement: inline` (A and B under `implement: subagents`), and B for `check.repair` and later reviews. For Direct leaves, the chart door sends every review to B and handles `check.repair` as A.
+- **Who starts it:** for Lifecycle leaves, the command dispatches B alone for initial review, and B for `check.repair` and later reviews. For Direct leaves, the chart door sends every review to B and handles `check.repair` as A.
 - **Source:** [`skills/check-issue/SKILL.md`](../../skills/check-issue/SKILL.md)
 
 ## merge-issue

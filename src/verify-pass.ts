@@ -48,8 +48,7 @@ export function passCaller(record: PassRecord): LeafTarget {
   return {
     slug: record.caller.slug,
     target: record.caller.target,
-    scope: record.caller.scope,
-    ...(record.caller.unit === undefined ? {} : { unit: record.caller.unit }),
+    scope: 'leaf',
     ...(record.caller.phase === undefined ? {} : { phase: record.caller.phase as Phase }),
     ...(record.caller.attempt === undefined ? {} : { attempt: record.caller.attempt }),
   };

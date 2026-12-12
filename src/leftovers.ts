@@ -8,13 +8,7 @@ type Kept = { path: string; reason: string };
 
 // Kept only while work or a live pane is still there: the next cleanup after it ends removes the path.
 // A failed batch holder keeps its batch until `akrogon phase <slug> merge`; the board and a notification already name that leaf.
-const inUse: Set<string> = new Set([
-  'active leaf',
-  'active leaf worker',
-  'live pane inside',
-  'run in progress',
-  'state.batch',
-]);
+const inUse: Set<string> = new Set(['active leaf', 'live pane inside', 'run in progress', 'state.batch']);
 
 // Host keeps mix units and retired filesystem paths; these clear once the run, tab or pass ends.
 const unitInUse: Set<string> = new Set(['own slice', 'live run record', 'live tab', 'unfinished leaf']);
