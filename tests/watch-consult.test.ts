@@ -212,3 +212,77 @@ test('seat --watch-consultant outside an hc terminal exits non-zero naming the c
     f.clean();
   }
 });
+
+// consultant-launch criterion 1: a claude consultant from `seat --slot` gains --strict-mcp-config and
+// --no-chrome, plus `--mcp-config <root>/.mcp.json` followed by another option only when that file
+// names a server; the watch consultant and a consultant on another harness keep their argv.
+test('a claude --slot consultant adds the MCP and Chrome flags; the watch consultant and other harnesses do not', async () => {
+  const f: Fixture = await fixture();
+  setConsultant(f, { harness: 'claude', model: 'work' });
+  const core: HcCore = await hcCore(f);
+  try {
+    const caller: string = await startWatcher(core, f);
+    const env = { ...core.env, HC_TERMINAL_ID: caller };
+    const mcp: string = resolve(f.root, '.mcp.json');
+    const runArgv = (name: string): string[] => {
+      const fields: string[] = z
+        .string()
+        .parse(
+          readFileSync(core.shimLog, 'utf8')
+            .split('\n')
+            .find((line: string) => line.startsWith('run\t') && line.includes(`\t${name}\t`)),
+        )
+        .split('\t');
+      return fields.slice(fields.indexOf('--') + 1);
+    };
+    const flags = (argv: string[]): string[] =>
+      argv.filter((arg: string) => /^--(strict-mcp-config|mcp-config|no-chrome)/.test(arg));
+    const consult = async (letter: string, harness: string): Promise<string[]> => {
+      const task: string = `consult ${letter}`;
+      const started: Result = await cli(
+        f,
+        ['seat', '--slot', letter, '--harness', harness, '--model', 'work', '--effort', 'low', '--task', task],
+        f.root,
+        env,
+      );
+      expect(started.code).toBe(0);
+      const argv: string[] = runArgv(`${f.prefix}-slot-${letter}-${caller}`);
+      expect(argv.at(-1)).toBe(task);
+      return argv;
+    };
+    // Absent, empty and server-less files pass no --mcp-config.
+    const states: [string, string | null][] = [
+      ['c', null],
+      ['d', ''],
+      ['e', '{}'],
+      ['f', JSON.stringify({ mcpServers: {} })],
+    ];
+    for (const [letter, body] of states) {
+      if (body !== null) writeFileSync(mcp, body);
+      expect(flags(await consult(letter, 'claude')).sort(), `.mcp.json ${JSON.stringify(body)}`).toEqual([
+        '--no-chrome',
+        '--strict-mcp-config',
+      ]);
+    }
+    // A file naming a server is passed by its registered-root path, followed by another option.
+    writeFileSync(mcp, JSON.stringify({ mcpServers: { stub: { command: 'true' } } }));
+    const served: string[] = await consult('g', 'claude');
+    expect(flags(served).sort()).toEqual(['--mcp-config', '--no-chrome', '--strict-mcp-config']);
+    const at: number = served.indexOf('--mcp-config');
+    expect(served[at + 1]).toBe(mcp);
+    expect(
+      z
+        .string()
+        .parse(served[at + 2])
+        .startsWith('--'),
+    ).toBe(true);
+    // Another harness and the watch consultant carry none of them.
+    expect(flags(await consult('h', 'fake'))).toEqual([]);
+    const watched: Result = await cli(f, ['seat', '--watch-consultant', '--task', 'watch'], f.root, env);
+    expect(watched.code).toBe(0);
+    expect(flags(runArgv(`${f.prefix}-watch-consult`))).toEqual([]);
+  } finally {
+    await core.stop();
+    f.clean();
+  }
+});

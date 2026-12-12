@@ -1,6 +1,6 @@
 // Criteria 1 and 2: the start verb on a real hc core with the stand-in agent.
 import { test, expect } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { z } from 'zod';
@@ -222,6 +222,8 @@ test('a claude seat launch carries --disallowedTools=AskUserQuestion once before
   const { f, core, path } = await setup('hs-disallowed', 'work');
   try {
     setSeat(f, 'a', 'claude', 'work');
+    // A project server the consultant launch would pass: the lifecycle seat must not take it.
+    writeFileSync(resolve(f.root, '.mcp.json'), JSON.stringify({ mcpServers: { stub: { command: 'true' } } }));
     const task: string = `plan-issue hs-disallowed slot=A phase=plan.synthesis leaf=${path}`;
     expect((await cli(f, ['seat', 'hs-disallowed', 'A'], f.root, core.env)).code).toBe(0);
     const seat: Terminal = await seatOf(core, `${f.prefix}-hs-disallowed-a`);
@@ -239,6 +241,8 @@ test('a claude seat launch carries --disallowedTools=AskUserQuestion once before
     ]);
     expect(cmd.at(-2)).toBe('--disallowedTools=AskUserQuestion');
     expect(cmd.at(-1)).toBe(task);
+    // The consultant-only MCP and Chrome flags never reach a lifecycle seat (consultant-launch criterion 1).
+    expect(cmd.filter((arg: string) => /^--(strict-mcp-config|mcp-config|no-chrome)/.test(arg))).toEqual([]);
     expect(core.tasks(seat.address)).toEqual([task]);
   } finally {
     await teardown(f, core, 'hs-disallowed');
