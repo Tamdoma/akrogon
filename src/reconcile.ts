@@ -46,7 +46,7 @@ import {
 } from './state';
 import { cgroupRoot, leafSlice, ownSlices, procRoot, sessionBusEnv } from './scope';
 import { liveRuns, liveStartTime } from './admission';
-import { codexPlacements, gone, harnessKind, refused } from './transcript';
+import { codexPlacements, codexRolloutListing, gone, harnessKind, refused } from './transcript';
 import { readTimings } from './timing';
 import { CommandError, command, run, spawnCaptured, type Result } from './shell';
 import {
@@ -848,11 +848,12 @@ export async function reconcile(
     if (holdMemo !== undefined) return holdMemo;
     const found: ProcScan = scan();
     const holding: { pid: number; name: string }[] = [];
+    const rollouts: () => string[] = codexRolloutListing();
     for (const [pid, comm] of found.unknown) {
       const kind: string | null = harnessKind(pid);
       if (kind === null) continue;
       if (kind === 'codex') {
-        const folders: string[] | null = codexPlacements(pid);
+        const folders: string[] | null = codexPlacements(pid, rollouts);
         if (folders !== null) {
           found.targets.set(pid, [...(found.targets.get(pid) ?? []), ...folders]);
           continue;

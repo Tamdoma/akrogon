@@ -221,7 +221,7 @@ function lockCandidates(pid: number, home: string): ThreadLocks {
   return { inodes, threads, complete };
 }
 
-function rolloutFiles(home: string, thread: string): string[] {
+function rolloutFiles(home: string): string[] {
   const walk = (folder: string): string[] => {
     let entries: Dirent[];
     try {
@@ -233,9 +233,7 @@ function rolloutFiles(home: string, thread: string): string[] {
     return entries.flatMap((entry: Dirent): string[] => {
       const path: string = join(folder, entry.name);
       if (entry.isDirectory()) return walk(path);
-      return entry.isFile() && entry.name.startsWith('rollout-') && entry.name.endsWith(`-${thread}.jsonl`)
-        ? [path]
-        : [];
+      return entry.isFile() && entry.name.startsWith('rollout-') && entry.name.endsWith('.jsonl') ? [path] : [];
     });
   };
   return walk(join(home, 'sessions'));
@@ -277,10 +275,9 @@ function rolloutId(path: string): string | null {
   return meta.success ? meta.data.payload.id : null;
 }
 
-function threadRollout(home: string, thread: string): string | null {
-  const valid: string[] = [
-    ...new Set(rolloutFiles(home, thread).filter((path: string): boolean => rolloutId(path) === thread)),
-  ];
+function threadRollout(files: string[], thread: string): string | null {
+  const suffix: string = `-${thread}.jsonl`;
+  const valid: string[] = files.filter((path: string): boolean => path.endsWith(suffix) && rolloutId(path) === thread);
   return valid.length === 1 ? valid[0] : null;
 }
 
@@ -289,7 +286,7 @@ function lockTranscript(pid: number): Named | null {
   const home: string = codexHome();
   const { threads } = lockCandidates(pid, home);
   if (threads.length === 0) return null;
-  return { path: threads.length === 1 ? threadRollout(home, threads[0]) : null };
+  return { path: threads.length === 1 ? threadRollout(rolloutFiles(home), threads[0]) : null };
 }
 
 const harnessKinds: readonly Kind[] = ['claude', 'codex', 'pi', 'agy'];
@@ -357,11 +354,17 @@ function newestCwd(path: string): string | null {
   return payload.success && isAbsolute(payload.data.cwd) ? payload.data.cwd : null;
 }
 
+// One lazy listing per reconcile pass. Each holder still checks its own locks before and after placement.
+export function codexRolloutListing(): () => string[] {
+  let files: string[] | undefined;
+  return (): string[] => (files ??= rolloutFiles(codexHome()));
+}
+
 // The folders a codex pid's own threads place it in, or null on any doubt: not codex, no held lock, an
 // unstatable lock-folder entry, no or several rollouts for a held thread, a thread created before the
 // pid started, a newest cwd record without an absolute payload.cwd, or a held-lock set changed since
 // the first read. The lock-to-rollout id match is lockTranscript's; this adds the guard's checks.
-export function codexPlacements(pid: number): string[] | null {
+export function codexPlacements(pid: number, files: () => string[] = codexRolloutListing()): string[] | null {
   if (harnessKind(pid) !== 'codex') return null;
   const home: string = codexHome();
   const { inodes, threads, complete } = lockCandidates(pid, home);
@@ -370,7 +373,7 @@ export function codexPlacements(pid: number): string[] | null {
   if (startMs === null) return null;
   const folders: string[] = [];
   for (const thread of [...new Set(threads)]) {
-    const path: string | null = threadRollout(home, thread);
+    const path: string | null = threadRollout(files(), thread);
     if (path === null) return null;
     const created: number | null = sessionCreatedMs(path);
     if (created === null || created < startMs) return null;
