@@ -8,7 +8,7 @@
 
 ## Key files
 
-- `skills/chart-issues/SKILL.md` runs the chart door — signposts round, Charting modes (No autopilot, Semi-autopilot, Full autopilot) and Build routes (Direct, Lifecycle), drain, take and handoff; `assets/` holds `shapes.md` (chart records), `questions.md` (round shape and consultant exchange), `standing-design.md` and the step files `autopilot.md` and `handover.md`; `scripts/` holds `chart-usage.ts`, `door-reset.ts` (the handover reset, started with `hc run --bg`), `relabel.ts` (renames a batch of returns to fresh random labels, key first, before slot A reads any of them) and `transcript.ts` (a terminal's transcript path).
+- `skills/chart-issues/SKILL.md` runs the chart door — signposts round, Charting modes (No autopilot, Semi-autopilot, Full autopilot) and Build routes (Direct, Lifecycle), drain, take and handoff; `assets/` holds `shapes.md` (chart records), `questions.md` (round shape and consultant exchange), `standing-design.md` and the step files `autopilot.md` and `handover.md`; `scripts/` holds `chart-usage.ts`, `door-open.ts` (the mechanical open checks, run once at every open), `door-reset.ts` (the handover reset, started with `hc run --bg`), `relabel.ts` (renames a batch of returns to fresh random labels, key first, before slot A reads any of them) and `transcript.ts` (a terminal's transcript path).
 - `skills/init-akrogon/SKILL.md` proposes checks, grounding and repository setup.
 - `skills/implement-issue/SKILL.md` runs implementation and repair passes.
 - `skills/check-issue/SKILL.md` defines review evidence and Fix/Nit verdicts, and `repair.md` beside it the repair and re-check rules.
