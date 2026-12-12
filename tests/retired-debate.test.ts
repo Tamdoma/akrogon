@@ -76,6 +76,11 @@ test('legacy rebuttal repo configs load without the setting and unknown keys sta
       expect(config).toMatchObject({ fix_rounds: 2, grounding: 'none' });
       expect(config).not.toHaveProperty('rebuttal');
     }
+    for (const implement of ['subagents', 'inline', 'anything']) {
+      yaml(file, { implement, grounding: 'none' });
+      const config: RepoConfig = readRepo(f.repo, f.root).config;
+      expect(config).not.toHaveProperty('implement');
+    }
     yaml(file, { rebuttal: true, scripts_dir: 'retired', grounding: 'none' });
     expect(() => readRepo(f.repo, f.root)).toThrow('scripts_dir');
   } finally {
@@ -96,7 +101,7 @@ test('init applies legacy rebuttal proposals and existing configs and writes no 
     const proposed: Result = await cli(f, ['init', '--from', proposal]);
     expect(proposed.code).toBe(0);
     const written: ReturnType<typeof Bun.YAML.parse> = Bun.YAML.parse(readFileSync(file, 'utf8'));
-    expect(written).toMatchObject({ implement: 'inline' });
+    expect(written).not.toHaveProperty('implement');
     expect(written).not.toHaveProperty('rebuttal');
     const before: string = readFileSync(file, 'utf8');
     yaml(proposal, { rebuttal: true, scripts_dir: 'retired', grounding: 'none' });

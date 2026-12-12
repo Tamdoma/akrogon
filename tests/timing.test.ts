@@ -58,7 +58,7 @@ function warnings(result: Result): string[] {
   return result.stderr.split('\n').filter((line) => line.includes('timing append failed'));
 }
 
-test('visit events: a leaf driven to merged records every visit, prompt, seat_done and batch', async () => {
+test('visit events: a leaf driven to merged records every visit, prompt and batch', async () => {
   const f: HcFixture = await hcFixture();
   try {
     const path: string = leaf(f, 'solo', 'plan.synthesis');
@@ -72,8 +72,9 @@ test('visit events: a leaf driven to merged records every visit, prompt, seat_do
     await idleAll(f, 'solo');
     expect((await next(f, ['solo'])).code).toBe(0);
     await commitFile(f, path, 'app2.ts');
-    expect((await phase(f, ['solo', 'merge', '--slot', 'A', '--verdict', 'fix'])).stdout).toBe('recorded');
-    expect((await phase(f, ['solo', 'check.repair', '--slot', 'B', '--verdict', 'fix'])).code).toBe(0);
+    expect((await phase(f, ['solo', 'check.repair', '--slot', 'B', '--verdict', 'fix'])).stdout).toBe(
+      'moved check.repair',
+    );
     await idleAll(f, 'solo');
     expect((await next(f, ['solo'])).code).toBe(0);
     expect((await phase(f, ['solo', 'check.fix', '--slot', 'B', '--pairs', '0'])).code).toBe(0);
@@ -110,7 +111,6 @@ test('visit events: a leaf driven to merged records every visit, prompt, seat_do
       .map((p) => [p.slot as string, p.phase as string, p.visit as number]);
     expect(delivered).toContainEqual(['A', 'plan.synthesis', 0]);
     expect(delivered).toContainEqual(['A', 'implement', 0]);
-    expect(delivered).toContainEqual(['A', 'check.review', 0]);
     expect(delivered).toContainEqual(['B', 'check.review', 0]);
     expect(delivered).toContainEqual(['B', 'check.repair', 0]);
     expect(delivered).toContainEqual(['A', 'check.fix', 0]);
@@ -122,9 +122,7 @@ test('visit events: a leaf driven to merged records every visit, prompt, seat_do
     // (tests/e2e/kinds.e2e.ts) covers resolved transcripts of real harnesses.
     expect(prompts.every((p) => Object.hasOwn(p, 'session') && p.session === null)).toBe(true);
 
-    const seatDone: Event[] = ofKind(events, 'seat_done');
-    expect(seatDone).toHaveLength(1);
-    expect(seatDone[0]).toMatchObject({ slot: 'A', phase: 'check.review', visit: 0 });
+    expect(ofKind(events, 'seat_done')).toHaveLength(0);
 
     const batches: Event[] = ofKind(events, 'batch');
     expect(batches).toHaveLength(1);
@@ -136,7 +134,7 @@ test('visit events: a leaf driven to merged records every visit, prompt, seat_do
   }
 });
 
-test('check events: scope, ordering, exit and duration; killed and worker and verify runs', async () => {
+test('check events: scope, ordering, exit and duration; killed and verify runs', async () => {
   const f: HcFixture = await hcFixture();
   try {
     const path: string = leaf(f, 'chks', 'implement');
@@ -157,14 +155,6 @@ test('check events: scope, ordering, exit and duration; killed and worker and ve
     await expect(cli(f, ['run-check', '--name', 'hang', '--', 'sleep', '30'], worktree, f.env, 2000)).rejects.toThrow();
     expect(ofKind(leafEvents(f, 'chks'), 'check_start').some((e) => e.name === 'hang')).toBe(true);
     expect(ofKind(leafEvents(f, 'chks'), 'check_end').some((e) => e.name === 'hang')).toBe(false);
-
-    const worker: string = resolve(storeDir(f), 'chks-u1');
-    await command(['git', 'worktree', 'add', '--detach', worker, 'HEAD'], f.root);
-    const workerRun: Result = await cli(f, ['run-check', '--name', 'wrk', '--', 'true'], worker, f.env);
-    expect(workerRun.code).toBe(0);
-    const workerStart: Event | undefined = ofKind(leafEvents(f, 'chks'), 'check_start').find((e) => e.name === 'wrk');
-    expect(workerStart).toMatchObject({ scope: 'worker', unit: 'u1' });
-    await command(['git', 'worktree', 'remove', '--force', worker], f.root);
 
     yaml(resolve(f.root, 'issues/config.yaml'), {
       env: ['AKROGON_HOME', 'AKROGON_LEAF_TEMP_ROOT'],

@@ -59,10 +59,10 @@ test('config combines defaults and repo values, reports none, and recalculates w
     expect(Bun.YAML.parse(config.stdout)).toMatchObject({
       max_active: 3,
       fix_rounds: 2,
-      implement: 'inline',
       repo: f.repo,
       remote: 'upstream',
     });
+    expect(Bun.YAML.parse(config.stdout)).not.toHaveProperty('implement');
     expect(Bun.YAML.parse((await cli(f, ['config'], f.home)).stdout)).toMatchObject({
       repo: 'none',
       fix_rounds: 3,

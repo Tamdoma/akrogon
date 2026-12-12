@@ -70,22 +70,19 @@ test('registered worktrees that are no leaf or scratch kind stay through both pa
   }
 });
 
-// DC2: a git lock wins over every name — a non-kind name, the scratch kinds,
-// a merged leaf's worker copy and the merged leaf's own worktree all stay,
-// each reported with its lock reason; unlocked scratch kinds are swept again.
+// DC2: a git lock wins over every name — a non-kind name, the scratch kinds
+// and a merged leaf's own worktree all stay, each reported with its lock reason;
+// unlocked scratch kinds are swept again.
 test('locked worktrees stay whatever their name and report the lock reason', async () => {
   const f: HcFixture = await hcFixture();
   try {
     await dispatchLeaf(f, 'keep-holder');
     const path: string = await dispatchLeaf(f, 'merged-keeper');
     const lockedOwn: string = readState(path).worktree!;
-    const worker: string = resolve(storeDir(f), 'merged-keeper-u1');
     const verify: string = resolve(storeDir(f), 'verify-unrecorded');
     const batch: string = resolve(storeDir(f), 'batch-unrecorded');
     const nonKind: string = resolve(storeDir(f), 'keep-holder-x');
-    for (const wt of [worker, verify, batch, nonKind])
-      await command(['git', 'worktree', 'add', '--detach', wt], f.root);
-    await command(['git', 'worktree', 'lock', '--reason', 'held worker', worker], f.root);
+    for (const wt of [verify, batch, nonKind]) await command(['git', 'worktree', 'add', '--detach', wt], f.root);
     await command(['git', 'worktree', 'lock', '--reason', 'held run', verify], f.root);
     await command(['git', 'worktree', 'lock', '--reason', 'held batch', batch], f.root);
     await command(['git', 'worktree', 'lock', '--reason', 'held copy', nonKind], f.root);
@@ -93,19 +90,18 @@ test('locked worktrees stay whatever their name and report the lock reason', asy
     await closeTab(f, readState(path).slug);
     saveState(path, { ...readState(path), phase: 'merged' });
     expect((await next(f, ['--all'])).code).toBe(0);
-    for (const wt of [worker, verify, batch, nonKind, lockedOwn]) expect(existsSync(wt)).toBe(true);
+    for (const wt of [verify, batch, nonKind, lockedOwn]) expect(existsSync(wt)).toBe(true);
     const out: Result = await status(f, 'merged-keeper');
-    expect(out.stdout).toContain(`${worker} — locked worktree (held worker)`);
     expect(out.stdout).toContain(`${verify} — locked worktree (held run)`);
     expect(out.stdout).toContain(`${batch} — locked worktree (held batch)`);
     expect(out.stdout).toContain(`${nonKind} — locked worktree (held copy)`);
     expect(out.stdout).toContain(`${lockedOwn} — locked worktree (held leaf)`);
     const leftovers: Result = await cli(f, ['leftovers'], f.root, f.env);
-    for (const reason of ['held worker', 'held run', 'held batch', 'held copy', 'held leaf'])
+    for (const reason of ['held run', 'held batch', 'held copy', 'held leaf'])
       expect(leftovers.stdout).toContain(reason);
-    for (const wt of [worker, verify, batch]) await command(['git', 'worktree', 'unlock', wt], f.root);
+    for (const wt of [verify, batch]) await command(['git', 'worktree', 'unlock', wt], f.root);
     expect((await next(f, ['--all'])).code).toBe(0);
-    for (const wt of [worker, verify, batch]) expect(existsSync(wt)).toBe(false);
+    for (const wt of [verify, batch]) expect(existsSync(wt)).toBe(false);
     expect(existsSync(lockedOwn)).toBe(true);
     expect(existsSync(nonKind)).toBe(true);
   } finally {

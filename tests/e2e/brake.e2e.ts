@@ -1,5 +1,5 @@
-// Tamdoma/akrogon#187 brake run, attended paid tier under its standing grant: a sample leaf in an
-// `implement: inline` repo, whose kept small CLI check already catches one criterion's failure, runs
+// Tamdoma/akrogon#187 brake run, attended paid tier under its standing grant: a sample leaf whose
+// kept small CLI check already catches one criterion's failure, runs
 // plan.synthesis and implement on one real slot A seat under the deployed planning text. The script
 // checks only what has one right answer (both phases moved through the real `akrogon phase`, plan.md
 // exists, the range adds no test file); whether the planner chose well is a model choice the reviewing
@@ -49,7 +49,7 @@ async function turnEnded(tier: Tier, address: string, turn: number): Promise<voi
 }
 
 test(
-  'brake tier: the planner proves an inline leaf without adding a test file',
+  'brake tier: the planner proves a leaf without adding a test file',
   async () => {
     expect(required('AKROGON_E2E')).toBe('brake');
     const root: string = required('AKROGON_E2E_ROOT');
@@ -81,7 +81,6 @@ test(
         Bun.YAML.stringify({
           checks: { test: 'sh tests/e2e/greet.e2e.sh' },
           grounding: 'none',
-          implement: 'inline',
           worktree_root: root,
         }),
       );

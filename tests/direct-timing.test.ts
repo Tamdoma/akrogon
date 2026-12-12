@@ -107,7 +107,7 @@ function records(f: Fixture, file: 'log' | 'timings', rows: Row[]): void {
 
 // The log and visit rows of one leaf moving failed -> implement -> check.review -> merge -> merged,
 // shaped exactly like the visitGaps precedent in tests/timing-report.test.ts: visit rows exist,
-// prompt and seat_done rows do not, so a lifecycle leaf shows both gap kinds.
+// prompt rows do not, so a lifecycle leaf shows an incomplete prompt gap.
 function journey(f: Fixture, slug: string): { log: Row[]; timings: Row[] } {
   return {
     log: [
@@ -170,7 +170,7 @@ test('a merged direct leaf totals its merge time from creation, not null', async
   }
 });
 
-test('a direct leaf shows no prompt or seat_done gaps, its run pair counts, and an unpaired check start is still flagged', async () => {
+test('a direct leaf shows no prompt gaps, its run pair counts, and an unpaired check start is still flagged', async () => {
   const f: Fixture = await fixture();
   try {
     const dt: { log: Row[]; timings: Row[] } = journey(f, 'dt');
@@ -207,7 +207,7 @@ test('a direct leaf shows no prompt or seat_done gaps, its run pair counts, and 
     expect(direct.code).toBe(0);
     // The run pair is counted in the report's lines.
     expect(direct.stdout).toContain('    check leaf:unit 5m');
-    // No prompt-kind and no seat_done-kind gap is reported for the direct leaf.
+    // No prompt-kind gap is reported for the direct leaf.
     expect(direct.stdout).not.toContain('incomplete prompt');
     expect(direct.stdout).not.toContain('incomplete seat_done');
     expect(direct.stdout).not.toMatch(/incomplete prompt:[AB]/);
@@ -215,11 +215,11 @@ test('a direct leaf shows no prompt or seat_done gaps, its run pair counts, and 
     expect(cohort.code, cohort.stderr).toBe(0);
     const member: string | undefined = cohort.stdout.split('\n').find((line) => line.startsWith('dt '));
     expect(member).toBe('dt F 30m');
-    // The lifecycle control with the identical shape produces both gap kinds.
+    // The lifecycle control with the identical shape produces an incomplete prompt gap and no seat_done gap.
     const control: Result = await cli(f, ['timing', 'ctl']);
     expect(control.code).toBe(0);
     expect(control.stdout).toContain('incomplete prompt');
-    expect(control.stdout).toContain('incomplete seat_done');
+    expect(control.stdout).not.toContain('incomplete seat_done');
     // Pairing detection stays intact: an unmatched run start yields exactly one check_end-kind gap.
     writeFileSync(
       resolve(f.root, 'issues/timings.jsonl'),

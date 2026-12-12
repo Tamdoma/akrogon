@@ -1127,28 +1127,6 @@ test('run-check refuses a failed leaf with no failure record and names no recove
   }
 });
 
-test('run-check refuses a worker-scoped run for a failed leaf', async () => {
-  const f: Fixture = await fixture();
-  try {
-    const leafPath: string = leaf(f, 'wfail', 'failed', {
-      failure: { cause: 'attempts', phase: 'implement', slot: 'A', reason: 'seat A ended 3 turns without reporting' },
-    });
-    const worker: string = resolve(storeDir(f), 'wfail-u1');
-    await command(['git', 'worktree', 'add', '--detach', worker, 'HEAD'], f.root);
-    const marker: string = resolve(f.home, 'worker-ran');
-    const result: Result = await cli(f, ['run-check', '--', 'touch', marker], worker, baseEnv(f));
-    expect(result.code).toBe(1);
-    expect(result.stderr).toContain(`Refusing run-check run for leaf ${f.repo}/wfail: the leaf is failed`);
-    expect(result.stderr).toContain('(seat A ended 3 turns without reporting)');
-    expect(existsSync(marker)).toBe(false);
-    await command(['git', 'worktree', 'remove', '--force', worker], f.root);
-    expect(readTimings(f.root).some((event) => event.kind === 'check_refused' && event.scope === 'worker')).toBe(true);
-    void leafPath;
-  } finally {
-    f.clean();
-  }
-});
-
 test('run-check waiting on the full line is refused after the leaf fails while it waits', async () => {
   const f: Fixture = await fixture();
   try {

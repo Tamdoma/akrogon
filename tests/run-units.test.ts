@@ -1026,13 +1026,8 @@ test.serial(
 
 test.serial('skills name the run-check keeping rule, its log reader and its exemptions', () => {
   const root: string = resolve(import.meta.dir, '..');
-  // The seat rule lives once in the shared file each lifecycle skill links from its folder;
-  // worker-facing files keep their own copies because a worker sees only its brief.
-  const ruled: string[] = [
-    'skills/lifecycle-rules.md',
-    'skills/implement-issue/worker-protocol.md',
-    'skills/implement-issue/brief-template.md',
-  ];
+  // The seat rule lives once in the shared file each lifecycle skill links from its folder.
+  const ruled: string[] = ['skills/lifecycle-rules.md'];
   for (const file of ruled) {
     const text: string = readFileSync(resolve(root, file), 'utf8');
     expect(text, `${file} names the run-check rule`).toContain('akrogon run-check');
@@ -1048,11 +1043,7 @@ test.serial('skills name the run-check keeping rule, its log reader and its exem
 
 test.serial('skills name akrogon stop-run instead of the recorded-PID stop rule', () => {
   const root: string = resolve(import.meta.dir, '..');
-  for (const file of [
-    'skills/implement-issue/SKILL.md',
-    'skills/implement-issue/worker-protocol.md',
-    'skills/check-issue/SKILL.md',
-  ]) {
+  for (const file of ['skills/implement-issue/SKILL.md', 'skills/check-issue/SKILL.md']) {
     const text: string = readFileSync(resolve(root, file), 'utf8');
     expect(text, `${file} names stop-run`).toContain('akrogon stop-run');
     expect(text, `${file} keeps the pattern-kill ban`).toMatch(/pkill -f/);

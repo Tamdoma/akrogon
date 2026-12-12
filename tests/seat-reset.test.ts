@@ -314,13 +314,18 @@ test('criterion 3: one reset per move, later re-prompts keep the session, and a 
   }
 });
 
-test('criterion 4: a subagents repo delivers the implement prompt into the planning session with no reset', async () => {
+test('a subagents repo resets A and delivers the implement prompt into the new session, as every repo now does', async () => {
   const f: HcFixture = await hcFixture();
   try {
     const { path, a, plan } = await planned(f, 'claude', 'switch', 'subagents');
     expect((await phase(f, ['implement', '--slot', 'A'])).code).toBe(0);
-    expect(await turnEnded(f, a, isImplement)).toBe(plan);
-    expect(inputs(f, a).filter((input: string) => input === '/clear')).toEqual([]);
+    const implement: string = await turnEnded(f, a, isImplement);
+    expect(implement).not.toBe(plan);
+    const got: string[] = inputs(f, a);
+    expect(got).toHaveLength(3);
+    expect(isPlan(got[0])).toBe(true);
+    expect(got[1]).toBe(resetLine.claude);
+    expect(isImplement(got[2])).toBe(true);
     expect((await settled(f, path)).address).toBe(a);
   } finally {
     await f.clean();

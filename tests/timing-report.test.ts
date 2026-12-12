@@ -149,7 +149,6 @@ test('slug report: missing expected events are named per visit while exempt visi
       prompt(f, 't2', 'A', 'plan.synthesis', 0, at(5)),
       visitStart(f, 't2', 'implement', 0, at(10)),
       visitStart(f, 't2', 'check.review', 0, at(20)),
-      prompt(f, 't2', 'A', 'check.review', 0, at(21)),
       prompt(f, 't2', 'B', 'check.review', 0, at(22)),
       visitStart(f, 't2', 'check.fix', 0, at(30)),
       prompt(f, 't2', 'A', 'check.fix', 0, at(31)),
@@ -188,9 +187,8 @@ test('slug report: missing expected events are named per visit while exempt visi
         '  wait none 10m',
         '  incomplete prompt',
         'check.review #0 10m',
-        '  prompted 9m',
-        '  wait none 1m',
-        '  incomplete seat_done',
+        '  prompted 8m',
+        '  wait none 2m',
         'check.fix #0 10m',
         '  prompted 9m',
         '  wait none 1m',
@@ -306,7 +304,7 @@ test('cohort gate: pass applies membership, 600-line exit, stall and failure acc
     expect(members.join('\n')).not.toContain('l_old');
     expect(members[0]).toBe('l01 F 30m');
     expect(members[1]).toBe('l02 F 30m wait parked 5m prerequisite 3m');
-    expect(members[2]).toBe('l03 F 30m gaps: check.review#0 seat_done');
+    expect(members[2]).toBe('l03 F 30m');
     expect(members.find((line) => line.startsWith('l19'))).toBe('l19 over 45 (failed)');
     expect(members.find((line) => line.startsWith('l20'))).toBe('l20 over 45 (stalled)');
   } finally {

@@ -387,7 +387,7 @@ test('waits_on names the unfinished idle required seats of the phase', async () 
       ['both-idle', 'after-fix', 'a-done', 'a-busy', 'single', 'over', 'dead'].map(
         (slug) => leafOf(env, f.repo, slug).waits_on,
       ),
-    ).toEqual([['A', 'B'], ['B'], ['B'], ['B'], ['A'], [], []]);
+    ).toEqual([['B'], ['B'], ['B'], ['B'], ['A'], [], []]);
   } finally {
     f.clean();
   }

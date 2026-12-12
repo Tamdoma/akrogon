@@ -24,9 +24,9 @@ test('init writes proposal, registration and toolkit and preserves repeated user
     const block: string = [mod.ALLOWLIST_BEGIN, ...mod.ALLOWLIST_PATTERNS, mod.ALLOWLIST_END].join('\n') + '\n';
     expect(readFileSync(resolve(f.root, '.gitignore'), 'utf8')).toBe('.env\n.lock\n' + block);
     expect(Bun.YAML.parse(readFileSync(resolve(f.root, 'issues/config.yaml'), 'utf8'))).toMatchObject({
-      implement: 'inline',
       remote: 'origin',
     });
+    expect(Bun.YAML.parse(readFileSync(resolve(f.root, 'issues/config.yaml'), 'utf8'))).not.toHaveProperty('implement');
     expect(Bun.YAML.parse(readFileSync(resolve(f.home, 'config.yaml'), 'utf8'))).toMatchObject({
       repos: { [f.repo]: f.root },
       toolkits: { typescript: 'bun:test' },
@@ -49,9 +49,9 @@ test('init writes proposal, registration and toolkit and preserves repeated user
     rmSync(resolve(f.root, 'issues/config.yaml'));
     expect((await cli(f, ['init'])).code).toBe(0);
     expect(Bun.YAML.parse(readFileSync(resolve(f.root, 'issues/config.yaml'), 'utf8'))).toMatchObject({
-      implement: 'subagents',
       checks: {},
     });
+    expect(Bun.YAML.parse(readFileSync(resolve(f.root, 'issues/config.yaml'), 'utf8'))).not.toHaveProperty('implement');
   } finally {
     f.clean();
   }
@@ -375,13 +375,13 @@ test('init with explicit none succeeds and preserves choices on repeat', async (
     expect((await cli(f, ['init', '--from', proposal])).code).toBe(0);
     expect(Bun.YAML.parse(readFileSync(resolve(f.root, 'issues/config.yaml'), 'utf8'))).toMatchObject({
       grounding: 'none',
-      implement: 'inline',
     });
+    expect(Bun.YAML.parse(readFileSync(resolve(f.root, 'issues/config.yaml'), 'utf8'))).not.toHaveProperty('implement');
     expect((await cli(f, ['init'])).code).toBe(0);
     expect(Bun.YAML.parse(readFileSync(resolve(f.root, 'issues/config.yaml'), 'utf8'))).toMatchObject({
       grounding: 'none',
-      implement: 'inline',
     });
+    expect(Bun.YAML.parse(readFileSync(resolve(f.root, 'issues/config.yaml'), 'utf8'))).not.toHaveProperty('implement');
     rmSync(resolve(f.root, 'issues/config.yaml'));
     expect((await cli(f, ['init'])).code).toBe(0);
     expect(Bun.YAML.parse(readFileSync(resolve(f.root, 'issues/config.yaml'), 'utf8'))).toMatchObject({

@@ -1,7 +1,7 @@
 // Criterion 8 of leaf implement-seat-restart, attended paid tier under the leaf's standing grant. On
 // claude, codex, pi and agy, one after another in akr-e2e-engine (one engine session and one machine
 // config file), a slot A seat started by the lifecycle start verb runs a planning task, the leaf moves
-// plan.synthesis -> implement in an `implement: inline` repo, and the move's own dispatch resets A in
+// plan.synthesis -> implement, and the move's own dispatch resets A in
 // place or reopens it in its tab. The implement prompt must run in a transcript the resolver names and
 // that differs from the planning transcript; a null transcript is not a pass. Each kind's path (in place
 // or same-pane start) is recorded in <out>/<kind>-reset.json.
@@ -10,7 +10,7 @@
 //      bun test --timeout=1800000 ./tests/e2e/seat-reset.e2e.ts -t 'implement seat reset'
 // A kind uses at most two harness sessions (the planning seat and a same-pane start): 8 planned.
 import { test, expect } from 'bun:test';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { command } from '../../src/shell';
@@ -97,12 +97,6 @@ test('implement seat reset: each kind runs the implement prompt in a new transcr
   const cwds: string[] = Object.keys(kinds).map((kind: string) => resolve(root, `akr-e2e-reset-${kind}`));
   tier.record('cwds.json', cwds);
   try {
-    writeFileSync(
-      resolve(tier.root, 'issues/config.yaml'),
-      Bun.YAML.stringify({ checks: { test: 'true' }, grounding: 'none', worktree_root: root, implement: 'inline' }),
-    );
-    await command(['git', 'commit', '-am', 'implement inline'], tier.root);
-    await command(['git', 'push', 'origin', 'HEAD:main'], tier.root);
     const inbox = z
       .object({ address: z.string() })
       .parse(

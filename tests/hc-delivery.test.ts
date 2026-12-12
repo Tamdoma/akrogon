@@ -54,6 +54,12 @@ async function seatA(core: HcCore, slug: string): Promise<Terminal> {
   return found[0];
 }
 
+async function seatB(core: HcCore, slug: string): Promise<Terminal> {
+  const found: Terminal[] = await core.terminals({ 'akrogon.leaf': slug, 'akrogon.seat': 'b' }, false);
+  expect(found).toHaveLength(1);
+  return found[0];
+}
+
 const idleAfter =
   (turn: number) =>
   (t: Terminal): boolean =>
@@ -312,22 +318,22 @@ test('a lost seat is charged and rowed, a finished silent end is not, and the th
         .filter((args: string[]) => args.includes(address))
         .map((args: string[]) => args[0]);
     const loseSeat = async (): Promise<string> => {
-      const address: string = (await seatA(core, 'hd-lost')).address;
+      const address: string = (await seatB(core, 'hd-lost')).address;
       expect((await core.hc(['kill', address])).code).toBe(0);
       expect((await core.hc(['rm', address])).code).toBe(0);
       return address;
     };
     const first: string = await loseSeat();
     expect((await cli(f, ['next', 'hd-lost'], f.root, core.env)).code).toBe(0);
-    expect(readState(path).lost).toEqual({ A: 1, B: 0 });
+    expect(readState(path).lost).toEqual({ A: 0, B: 1 });
     expect(readState(path).attempts).toEqual({ A: 0, B: 0 });
-    const second: string = (await seatA(core, 'hd-lost')).address;
+    const second: string = (await seatB(core, 'hd-lost')).address;
     expect(second).not.toBe(first);
     // Each loss is one row with gone: true and no screen; a gone terminal is never read or sent to
     // (test kills bypass the shim log), so its only shim-logged call is the not_found get.
     const lost1: TimingEvent[] = seatLostRows(f);
     expect(lost1).toHaveLength(1);
-    expect(lost1[0]).toMatchObject({ slot: 'A', phase: 'check.review', slug: 'hd-lost', address: first, gone: true });
+    expect(lost1[0]).toMatchObject({ slot: 'B', phase: 'check.review', slug: 'hd-lost', address: first, gone: true });
     expect(lost1[0]).not.toHaveProperty('screen');
     const calls1: string[] = goneCalls(first);
     expect(calls1).toContain('get');
@@ -335,11 +341,11 @@ test('a lost seat is charged and rowed, a finished silent end is not, and the th
     // Loss 2.
     expect(await loseSeat()).toBe(second);
     expect((await cli(f, ['next', 'hd-lost'], f.root, core.env)).code).toBe(0);
-    expect(readState(path).lost).toEqual({ A: 2, B: 0 });
-    const third: string = (await seatA(core, 'hd-lost')).address;
+    expect(readState(path).lost).toEqual({ A: 0, B: 2 });
+    const third: string = (await seatB(core, 'hd-lost')).address;
     expect(third).not.toBe(second);
     expect(seatLostRows(f)).toHaveLength(2);
-    expect(seatLostRows(f)[1]).toMatchObject({ slot: 'A', address: second, gone: true });
+    expect(seatLostRows(f)[1]).toMatchObject({ slot: 'B', address: second, gone: true });
     // A seen turn end resets the count: free the hold so the turn ends, kill the seat after the
     // end, and the pass counts a silent end instead of a loss.
     writeFileSync(resolve(core.standin, `free-${third}`), '');
@@ -347,29 +353,29 @@ test('a lost seat is charged and rowed, a finished silent end is not, and the th
     expect((await core.hc(['kill', third])).code).toBe(0);
     expect((await cli(f, ['next', 'hd-lost'], f.root, core.env)).code).toBe(0);
     expect(readState(path).lost).toEqual({ A: 0, B: 0 });
-    expect(readState(path).attempts).toEqual({ A: 1, B: 0 });
+    expect(readState(path).attempts).toEqual({ A: 0, B: 1 });
     expect(seatLostRows(f)).toHaveLength(2);
-    const fourth: string = (await seatA(core, 'hd-lost')).address;
+    const fourth: string = (await seatB(core, 'hd-lost')).address;
     expect(fourth).not.toBe(third);
     // Losses 1 and 2 after the reset, then the third charges the leaf as failed and starts nothing.
     expect(await loseSeat()).toBe(fourth);
     expect((await cli(f, ['next', 'hd-lost'], f.root, core.env)).code).toBe(0);
-    expect(readState(path).lost).toEqual({ A: 1, B: 0 });
-    const fifth: string = (await seatA(core, 'hd-lost')).address;
+    expect(readState(path).lost).toEqual({ A: 0, B: 1 });
+    const fifth: string = (await seatB(core, 'hd-lost')).address;
     expect(fifth).not.toBe(fourth);
     expect(await loseSeat()).toBe(fifth);
     expect((await cli(f, ['next', 'hd-lost'], f.root, core.env)).code).toBe(0);
-    expect(readState(path).lost).toEqual({ A: 2, B: 0 });
-    const sixth: string = (await seatA(core, 'hd-lost')).address;
+    expect(readState(path).lost).toEqual({ A: 0, B: 2 });
+    const sixth: string = (await seatB(core, 'hd-lost')).address;
     expect(sixth).not.toBe(fifth);
     expect(await loseSeat()).toBe(sixth);
     expect((await cli(f, ['next', 'hd-lost'], f.root, core.env)).code).toBe(0);
     const failed = readState(path);
     expect(failed.phase).toBe('failed');
     expect(failed.failure?.cause).toBe('attempts');
-    expect(failed.failure?.reason).toBe('seat A was lost 3 times before ending a turn');
-    // B still stands; no replacement A was started for the third loss.
-    expect(await core.terminals({ 'akrogon.leaf': 'hd-lost', 'akrogon.seat': 'a' }, false)).toHaveLength(0);
+    expect(failed.failure?.reason).toBe('seat B was lost 3 times before ending a turn');
+    // No replacement B was started for the third loss.
+    expect(await core.terminals({ 'akrogon.leaf': 'hd-lost', 'akrogon.seat': 'b' }, false)).toHaveLength(0);
     expect(seatLostRows(f)).toHaveLength(5);
   } finally {
     rmSync(hold, { force: true });

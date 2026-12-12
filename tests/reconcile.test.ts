@@ -612,28 +612,6 @@ test('targeted next keeps unused registered variants', async () => {
   }
 });
 
-test('a worker worktree of an active leaf is kept until the leaf fails', async () => {
-  const f: DispatchFixture = await dispatchFixture();
-  try {
-    const path: string = await dispatchLeaf(f, 'worker-holder');
-    const worker: string = resolve(storeDir(f), 'worker-holder-u1');
-    await command(['git', 'worktree', 'add', '--detach', worker], f.root);
-    expect(outcome(await next(f, ['--all']))).toEqual({ code: 0, stderr: '' });
-    expect(existsSync(worker)).toBe(true);
-    expect((await status(f, 'worker-holder')).stdout).toContain('active leaf worker');
-    await closeTab(f, readState(path).tab!);
-    saveState(path, {
-      ...readState(path),
-      phase: 'failed',
-      failure: { cause: 'blocked', phase: 'plan.synthesis', slot: 'A', reason: 'test' },
-    });
-    expect(outcome(await next(f, ['--all']))).toEqual({ code: 0, stderr: '' });
-    expect(existsSync(worker)).toBe(false);
-  } finally {
-    await f.clean();
-  }
-});
-
 // Scratch copies are removed by owner state: a killed verify run's copy goes even
 // at an unreachable commit; a live run's copy stays, even dirty.
 test('verify scratch copies are removed by owner state and kept while the run is live', async () => {
@@ -726,42 +704,6 @@ test('batch copies follow their owner record: live kept, dead and absent removed
     expect((await status(f, 'batch-holder')).stdout).not.toContain('batch-owned');
   } finally {
     child.kill('SIGKILL');
-    await f.clean();
-  }
-});
-
-// A worker copy is scratch once its leaf merged: removed with --force even with
-// unreachable commits and untracked files. A failed owner keeps today's guard.
-test('worker copies follow the owner leaf: merged removes, failed keeps the guard', async () => {
-  const f: DispatchFixture = await dispatchFixture();
-  try {
-    const path: string = await dispatchLeaf(f, 'done-holder');
-    const worker: string = resolve(storeDir(f), 'done-holder-u1');
-    await command(['git', 'worktree', 'add', '--detach', worker], f.root);
-    await unreachable(worker, f.root);
-    mkdirSync(resolve(worker, '__pycache__'));
-    writeFileSync(resolve(worker, '__pycache__/x.pyc'), 'x');
-    await closeTab(f, readState(path).tab!);
-    saveState(path, { ...readState(path), phase: 'merged' });
-    expect(outcome(await next(f, ['--all']))).toEqual({ code: 0, stderr: '' });
-    expect(existsSync(worker)).toBe(false);
-    // The merge pass completed the issue: the leaf record now lives in closed.
-    const closed: string = resolve(f.root, 'issues/closed/issue/done-holder');
-    expect(existsSync(resolve(closed, 'state.yaml'))).toBe(true);
-    saveState(closed, {
-      ...readState(closed),
-      phase: 'failed',
-      failure: { cause: 'blocked', phase: 'implement', slot: 'A', reason: 'test' },
-    });
-    const kept: string = resolve(storeDir(f), 'done-holder-u2');
-    await command(['git', 'worktree', 'add', '--detach', kept], f.root);
-    await unreachable(kept, f.root);
-    expect(outcome(await next(f, ['--all']))).toEqual({ code: 0, stderr: '' });
-    expect(existsSync(kept)).toBe(true);
-    const out: Result = await status(f, 'done-holder');
-    expect(out.stdout).toContain(kept);
-    expect(out.stdout).toMatch(/unreachable commit/);
-  } finally {
     await f.clean();
   }
 });

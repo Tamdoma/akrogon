@@ -379,10 +379,10 @@ test('busy seats persist, warn strictly after an hour, retry a failed notice and
     const shown = () => noticeFiles(f.core).map(({ title, body, attention }) => ({ title, body, attention }));
     const release: () => void = holdTurns(f);
     expect((await nextAt(f, 'busy', now)).code).toBe(0);
-    expect(await seatTerminals(f, 'busy')).toHaveLength(2);
+    expect(await seatTerminals(f, 'busy')).toHaveLength(1);
     expect((await nextAt(f, 'busy', now)).code).toBe(0);
     const started: State = readState(path);
-    expect(started.busy_since).toEqual({ A: at(0), B: at(0) });
+    expect(started.busy_since).toEqual({ B: at(0) });
     for (const minutes of [59, 60]) expect((await nextAt(f, 'busy', now + minutes * 60000)).code).toBe(0);
     expect(noticeFiles(f.core)).toHaveLength(0);
     // A failed write records nothing, so the next pass writes again.
@@ -395,24 +395,21 @@ test('busy seats persist, warn strictly after an hour, retry a failed notice and
     unblock();
     for (const minutes of [61, 62]) expect((await nextAt(f, 'busy', now + minutes * 60000)).code).toBe(0);
     // One silent notice per seat, written once and kept pending while its file waits.
-    expect(shown()).toEqual([
-      { title: `Busy leaf: ${f.repo}/busy seat A 1h01m`, body: '', attention: false },
-      { title: `Busy leaf: ${f.repo}/busy seat B 1h01m`, body: '', attention: false },
-    ]);
+    expect(shown()).toEqual([{ title: `Busy leaf: ${f.repo}/busy seat B 1h01m`, body: '', attention: false }]);
     expect(readState(path)).toMatchObject({
       phase: started.phase,
       seat: started.seat,
       attempts: started.attempts,
       busy_since: started.busy_since,
-      busy_notified: { A: 'pending', B: 'pending' },
+      busy_notified: { B: 'pending' },
     });
-    expect(await allTasks(f)).toHaveLength(2);
-    // The handler shows A's notice (deletes its file): the next pass reads it as shown and writes no other.
-    const seatA = noticeFiles(f.core).find((n) => n.title.includes('seat A'));
-    rmSync(seatA!.path);
+    expect(await allTasks(f)).toHaveLength(1);
+    // The handler shows B's notice (deletes its file): the next pass reads it as shown and writes no other.
+    const seatB = noticeFiles(f.core).find((n) => n.title.includes('seat B'));
+    rmSync(seatB!.path);
     expect((await nextAt(f, 'busy', now + 62 * 60000)).code).toBe(0);
-    expect(readState(path).busy_notified).toEqual({ A: 'shown', B: 'pending' });
-    expect(shown()).toEqual([{ title: `Busy leaf: ${f.repo}/busy seat B 1h01m`, body: '', attention: false }]);
+    expect(readState(path).busy_notified).toEqual({ B: 'shown' });
+    expect(shown()).toEqual([]);
     // Both turns end: the idle observation clears each episode and removes B's notice before it shows.
     release();
     for (const seat of await seatTerminals(f, 'busy')) await seatIdle(f, seat.address, 1);
@@ -425,10 +422,10 @@ test('busy seats persist, warn strictly after an hour, retry a failed notice and
     for (const seat of await seatTerminals(f, 'busy'))
       await f.core.waitFor(seat.address, (t: Terminal) => t.status?.state === 'working');
     expect((await nextAt(f, 'busy', now + 64 * 60000)).code).toBe(0);
-    expect(readState(path).busy_since).toEqual({ A: at(64), B: at(64) });
+    expect(readState(path).busy_since).toEqual({ B: at(64) });
     expect((await nextAt(f, 'busy', now + 125 * 60000)).code).toBe(0);
-    expect(noticeFiles(f.core)).toHaveLength(2);
-    expect(readState(path).busy_notified).toEqual({ A: 'pending', B: 'pending' });
+    expect(noticeFiles(f.core)).toHaveLength(1);
+    expect(readState(path).busy_notified).toEqual({ B: 'pending' });
   } finally {
     await f.clean();
   }
@@ -541,25 +538,19 @@ test('a seat blocked over an hour gets a blocked notice, never a busy notice', a
     holdTurns(f, 'blocked:kind=permission:msg=Allow?');
     expect((await nextAt(f, 'blocked-long', now)).code).toBe(0);
     const seats: Terminal[] = await seatTerminals(f, 'blocked-long');
-    expect(seats).toHaveLength(2);
+    expect(seats).toHaveLength(1);
     for (const seat of seats) await f.core.waitFor(seat.address, (t: Terminal) => t.status?.state === 'blocked');
     const titles = () =>
       noticeFiles(f.core)
         .map(({ title }) => title)
         .sort();
     for (const minutes of [0, 59, 60]) expect((await nextAt(f, 'blocked-long', now + minutes * 60000)).code).toBe(0);
-    expect(titles()).toEqual([
-      `Blocked leaf: ${f.repo}/blocked-long seat A (permission)`,
-      `Blocked leaf: ${f.repo}/blocked-long seat B (permission)`,
-    ]);
+    expect(titles()).toEqual([`Blocked leaf: ${f.repo}/blocked-long seat B (permission)`]);
     expect(readState(path).busy_since).toEqual({});
-    expect(readState(path).blocked_notified).toEqual({ A: 'pending', B: 'pending' });
+    expect(readState(path).blocked_notified).toEqual({ B: 'pending' });
     // Past the hour the episode is still gated and no busy notice ever appears.
     expect((await nextAt(f, 'blocked-long', now + 61 * 60000)).code).toBe(0);
-    expect(titles()).toEqual([
-      `Blocked leaf: ${f.repo}/blocked-long seat A (permission)`,
-      `Blocked leaf: ${f.repo}/blocked-long seat B (permission)`,
-    ]);
+    expect(titles()).toEqual([`Blocked leaf: ${f.repo}/blocked-long seat B (permission)`]);
     expect(readState(path).busy_since).toEqual({});
     expect(readState(path).busy_notified).toEqual({});
   } finally {
@@ -871,25 +862,23 @@ test('next recovers only merge-phase work by ancestry against a non-default remo
   }
 });
 
-test('a finished seat restarts with its task and the surviving slot keeps its terminal', async () => {
+test('a finished seat restarts with its task', async () => {
   const f: HcFixture = await hcFixture();
   try {
     const path: string = leaf(f, 'exited', 'check.review');
     holdTurns(f);
     expect((await next(f, ['exited'])).code).toBe(0);
-    const a: string = z.string().parse(readState(path).seat.A?.address);
     const b: string = z.string().parse(readState(path).seat.B?.address);
-    expect((await f.core.hc(['kill', a])).code).toBe(0);
-    expect((await f.core.hc(['rm', a])).code).toBe(0);
+    expect((await f.core.hc(['kill', b])).code).toBe(0);
+    expect((await f.core.hc(['rm', b])).code).toBe(0);
     const recovered: Result = await next(f, ['exited']);
     expect(recovered.code).toBe(0);
-    expect(readState(path).seat.B?.address).toBe(b);
-    const restarted: string = z.string().parse(readState(path).seat.A?.address);
-    expect(restarted).not.toBe(a);
+    const restarted: string = z.string().parse(readState(path).seat.B?.address);
+    expect(restarted).not.toBe(b);
+    expect(readState(path).seat.A).toBeUndefined();
     expect(readState(path).attempts).toEqual({ A: 0, B: 0 });
-    expect(readState(path).lost).toEqual({ A: 1, B: 0 });
-    expect(f.core.tasks(restarted)).toEqual([`check-issue exited slot=A phase=check.review leaf=${path}`]);
-    expect(f.core.tasks(b)).toHaveLength(1);
+    expect(readState(path).lost).toEqual({ A: 0, B: 1 });
+    expect(f.core.tasks(restarted)).toEqual([`check-issue exited slot=B phase=check.review leaf=${path}`]);
     expect(await liveTabs(f)).toEqual(['exited']);
   } finally {
     await f.clean();
@@ -2280,7 +2269,9 @@ test('next uses repo seat overrides for both seats with spaced model as one argv
         b: { harness: 'fake', model: 'repo-b', effort: 'low' },
       },
     });
-    leaf(f, 'override', 'check.review');
+    const path: string = leaf(f, 'override', 'plan.synthesis');
+    expect((await next(f, ['override'])).code).toBe(0);
+    saveState(path, { ...readState(path), phase: 'check.review' });
     expect((await next(f, ['override'])).code).toBe(0);
     const startA: string[] = harnessOf(lastStart(f, 'override', 'a'));
     const startB: string[] = harnessOf(lastStart(f, 'override', 'b'));
@@ -2302,7 +2293,9 @@ test('next inherits non-overridden seat from global slots', async () => {
       grounding: 'none',
       slots: { a: { harness: 'fake', model: 'only-a', effort: 'low' } },
     });
-    leaf(f, 'inherit', 'check.review');
+    const path: string = leaf(f, 'inherit', 'plan.synthesis');
+    expect((await next(f, ['inherit'])).code).toBe(0);
+    saveState(path, { ...readState(path), phase: 'check.review' });
     expect((await next(f, ['inherit'])).code).toBe(0);
     const startA: string[] = harnessOf(lastStart(f, 'inherit', 'a'));
     const startB: string[] = harnessOf(lastStart(f, 'inherit', 'b'));
@@ -2341,11 +2334,13 @@ test('next resolves seats from EPIC.md front matter and falls back per seat', as
   try {
     globalSlot(f, 'a', 'strong-a', 'high');
     globalSlot(f, 'b', 'strong-b', 'medium');
-    leaf(f, 'epic-seats', 'check.review', {}, 'epic/issue');
+    const path: string = leaf(f, 'epic-seats', 'plan.synthesis', {}, 'epic/issue');
     writeFileSync(
       resolve(f.root, 'issues/open/epic/EPIC.md'),
       '---\nslots:\n  a:\n    harness: fake\n    model: epic-a\n    effort: low\n---\n# Epic\n',
     );
+    expect((await next(f, ['epic-seats'])).code).toBe(0);
+    saveState(path, { ...readState(path), phase: 'check.review' });
     expect((await next(f, ['epic-seats'])).code).toBe(0);
     expect([...seatStarts(f, 'epic-seats', 'a'), ...seatStarts(f, 'epic-seats', 'b')]).toHaveLength(2);
     const startA: string[] = harnessOf(lastStart(f, 'epic-seats', 'a'));
@@ -2364,7 +2359,7 @@ test('next prefers ISSUE.md seats over EPIC.md and applies a standalone issue bl
   const f: HcFixture = await hcFixture();
   try {
     globalSlot(f, 'a', 'strong-a', 'high');
-    leaf(f, 'nested', 'check.review', {}, 'epic/issue');
+    const path: string = leaf(f, 'nested', 'plan.synthesis', {}, 'epic/issue');
     writeFileSync(
       resolve(f.root, 'issues/open/epic/EPIC.md'),
       '---\nslots:\n  b:\n    harness: fake\n    model: epic-b\n    effort: low\n---\n# Epic\n',
@@ -2378,6 +2373,8 @@ test('next prefers ISSUE.md seats over EPIC.md and applies a standalone issue bl
       slots: { b: { harness: 'fake', model: 'repo-b', effort: 'low' } },
     });
     expect((await next(f, ['nested'])).code).toBe(0);
+    saveState(path, { ...readState(path), phase: 'check.review' });
+    expect((await next(f, ['nested'])).code).toBe(0);
     const startA: string[] = harnessOf(lastStart(f, 'nested', 'a'));
     const startB: string[] = harnessOf(lastStart(f, 'nested', 'b'));
     expect(startA).toContain('strong-a');
@@ -2386,7 +2383,7 @@ test('next prefers ISSUE.md seats over EPIC.md and applies a standalone issue bl
     expect(startB).not.toContain('epic-b');
     expect(startB).not.toContain('repo-b');
 
-    leaf(f, 'standalone', 'check.review');
+    leaf(f, 'standalone', 'plan.synthesis');
     writeFileSync(
       resolve(f.root, 'issues/open/issue/ISSUE.md'),
       '---\nslots:\n  a:\n    harness: fake\n    model: issue-a\n    effort: low\n---\n# Issue\n',
@@ -2596,7 +2593,9 @@ test('next branches a new worktree from the tracking commit, never a same-named 
 test('fresh allocation carries TMPDIR on both seat starts with 0700 scratch', async () => {
   const f: HcFixture = await hcFixture();
   try {
-    leaf(f, 'fresh-tmp', 'check.review');
+    const path: string = leaf(f, 'fresh-tmp', 'plan.synthesis');
+    expect((await next(f, ['fresh-tmp'])).code).toBe(0);
+    saveState(path, { ...readState(path), phase: 'check.review' });
     expect((await next(f, ['fresh-tmp'])).code).toBe(0);
     const createTmp: string = startTmpdir(lastStart(f, 'fresh-tmp', 'a'));
     expect(seatStarts(f, 'fresh-tmp', 'b')).toHaveLength(1);

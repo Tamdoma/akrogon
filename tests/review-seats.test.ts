@@ -1,6 +1,6 @@
-// b-only-review criteria 1 and 2: who the round-0 check.review prompts, waits on and takes the verdict
-// from follows the repo's `implement` setting. Dispatch runs on the real hc core with stand-in seats;
-// the verdict and waits_on cases run the command against leaf state alone.
+// b-only-review criteria 1 and 2: round-0 check.review prompts, waits on and takes the verdict
+// from B alone under any legacy `implement` value a repo config still holds. Dispatch runs on the
+// real hc core with stand-in seats; the verdict and waits_on cases run against leaf state alone.
 import { test, expect } from 'bun:test';
 import { resolve } from 'node:path';
 import { z } from 'zod';
@@ -31,7 +31,7 @@ async function waitsOn(f: Fixture, slug: string): Promise<string[]> {
   return found!.waits_on;
 }
 
-const prompts: Record<Implement, readonly string[]> = { inline: ['b'], subagents: ['a', 'b'] };
+const prompts: Record<Implement, readonly string[]> = { inline: ['b'], subagents: ['b'] };
 
 for (const implement of ['inline', 'subagents'] as const)
   test(`round-0 check.review in an implement=${implement} repo prompts seats ${prompts[implement].join(' and ')}`, async () => {
@@ -56,7 +56,7 @@ for (const implement of ['inline', 'subagents'] as const)
     }
   });
 
-test("an inline repo's round-0 check.review waits on B only and moves on B's verdict alone", async () => {
+test("round-0 check.review in a repo holding implement: inline waits on B only and moves on B's verdict alone", async () => {
   const f: Fixture = await fixture();
   try {
     setImplement(f, 'inline');
@@ -78,19 +78,18 @@ test("an inline repo's round-0 check.review waits on B only and moves on B's ver
   }
 });
 
-test("a subagents repo's round-0 check.review still waits on A and B and moves only once both report", async () => {
+test("a subagents repo's round-0 check.review waits on B alone and moves on B's verdict alone", async () => {
   const f: Fixture = await fixture();
   try {
     setImplement(f, 'subagents');
     const both: string = leaf(f, 'pair', 'check.review');
-    expect(await waitsOn(f, 'pair')).toEqual(['A', 'B']);
-    const first: Result = await cli(f, ['phase', 'pair', 'merge', '--slot', 'B', '--verdict', 'ready']);
-    expect(first.code).toBe(0);
-    expect(first.stdout).toBe('recorded');
-    expect(readState(both).phase).toBe('check.review');
-    expect(await waitsOn(f, 'pair')).toEqual(['A']);
-    expect((await cli(f, ['phase', 'pair', 'check.repair', '--slot', 'A', '--verdict', 'fix'])).code).toBe(0);
-    expect(readState(both).phase).toBe('check.repair');
+    expect(await waitsOn(f, 'pair')).toEqual(['B']);
+    expect((await cli(f, ['phase', 'pair', 'merge', '--slot', 'A', '--verdict', 'fix'])).code).not.toBe(0);
+    expect(readState(both)).toMatchObject({ phase: 'check.review', done: [], verdict: {} });
+    const moved: Result = await cli(f, ['phase', 'pair', 'merge', '--slot', 'B', '--verdict', 'ready']);
+    expect(moved.code).toBe(0);
+    expect(moved.stdout).not.toBe('recorded');
+    expect(readState(both).phase).toBe('merge');
   } finally {
     f.clean();
   }

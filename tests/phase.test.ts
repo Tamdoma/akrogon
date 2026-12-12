@@ -92,7 +92,7 @@ test('valid phase transition rejects a mismatched repo key without changing stat
   }
 });
 
-test('real same-slot and different-slot races record once and refuse stale moves unchanged', async () => {
+test('real same-slot races record once and refuse stale moves unchanged', async () => {
   const f: Fixture = await fixture();
   try {
     const stamp: string = '2026-09-11T12:00:00.000Z';
@@ -101,15 +101,15 @@ test('real same-slot and different-slot races record once and refuse stale moves
       busy_notified: { A: stamp },
     });
     const same: Result[] = await Promise.all([
-      cli(f, ['phase', 'race', 'merge', '--slot', 'A', '--verdict', 'ready']),
-      cli(f, ['phase', 'race', 'merge', '--slot', 'A', '--verdict', 'ready']),
+      cli(f, ['phase', 'race', 'merge', '--slot', 'B', '--verdict', 'ready']),
+      cli(f, ['phase', 'race', 'merge', '--slot', 'B', '--verdict', 'ready']),
     ]);
     expect(same.map((r) => r.code).sort()).toEqual([0, 1]);
-    expect(readState(path).done).toEqual(['A']);
+    expect(readState(path).phase).toBe('merge');
     const before: string = bytes(path);
     expect((await cli(f, ['phase', 'race', 'implement', '--slot', 'B'])).code).not.toBe(0);
     expect(bytes(path)).toBe(before);
-    expect((await cli(f, ['phase', 'race', 'merge', '--slot', 'B', '--verdict', 'ready'])).code).toBe(0);
+    expect((await cli(f, ['phase', 'race', 'merge', '--slot', 'B', '--verdict', 'ready'])).code).not.toBe(0);
     expect(readState(path)).toMatchObject({
       phase: 'merge',
       busy_since: { A: stamp },
@@ -119,11 +119,11 @@ test('real same-slot and different-slot races record once and refuse stale moves
     expect((await cli(f, ['phase', 'race', 'merge', '--slot', 'B', '--verdict', 'ready'])).code).not.toBe(0);
     expect(bytes(path)).toBe(moved);
     const other: string = leaf(f, 'other', 'check.review');
-    const different: Result[] = await Promise.all(
-      ['A', 'B'].map((slot) => cli(f, ['phase', 'other', 'merge', '--slot', slot, '--verdict', 'ready'])),
-    );
-    expect(different.every((r) => r.code === 0)).toBe(true);
-    expect(different.filter((r) => r.stdout === 'moved merge')).toHaveLength(1);
+    expect((await cli(f, ['phase', 'other', 'merge', '--slot', 'A', '--verdict', 'ready'])).code).not.toBe(0);
+    expect(readState(other).phase).toBe('check.review');
+    const movedOther: Result = await cli(f, ['phase', 'other', 'merge', '--slot', 'B', '--verdict', 'ready']);
+    expect(movedOther.code).toBe(0);
+    expect(movedOther.stdout).toBe('moved merge');
     expect(readState(other)).toMatchObject({ phase: 'merge', done: [], attempts: { A: 0, B: 0 } });
     expect(readFileSync(resolve(f.root, 'issues/log.jsonl'), 'utf8').trim().split('\n')).toHaveLength(2);
   } finally {
@@ -138,7 +138,7 @@ test('review fix routes to check.repair, B hands to A past the configured count,
     const path: string = leaf(f, 'repair', 'check.review');
     const proc = procFixture(f);
     expect((await cli(f, ['phase', 'repair', 'merge', '--slot', 'A'])).code).not.toBe(0);
-    expect((await cli(f, ['phase', 'repair', 'merge', '--slot', 'A', '--verdict', 'nits'])).stdout).toBe('recorded');
+    expect((await cli(f, ['phase', 'repair', 'merge', '--slot', 'A', '--verdict', 'nits'])).code).not.toBe(0);
     expect((await cli(f, ['phase', 'repair', 'check.repair', '--slot', 'B', '--verdict', 'fix'])).stdout).toBe(
       'moved check.repair',
     );
@@ -205,7 +205,6 @@ test('review fix routes to check.repair, B hands to A past the configured count,
 test('a fix verdict with check.fix requested moves a non-direct leaf with sole reviewer B straight to check.fix', async () => {
   const f: Fixture = await fixture();
   try {
-    yaml(resolve(f.root, 'issues/config.yaml'), { implement: 'inline', grounding: 'none' });
     const path: string = leaf(f, 'direct-fix', 'check.review');
     const moved: Result = await cli(f, ['phase', 'direct-fix', 'check.fix', '--slot', 'B', '--verdict', 'fix']);
     expect(moved.stdout).toBe('moved check.fix');
@@ -228,10 +227,9 @@ test('a fix verdict with check.fix requested moves a non-direct leaf with sole r
   }
 });
 
-test('a check.fix request from check.review is refused without a fix verdict, a sole required B or a non-direct leaf, and fix keeps the check.repair path', async () => {
+test('a check.fix request from check.review is refused without a fix verdict or on a direct leaf, and a fix keeps the check.repair path when check.repair is requested', async () => {
   const f: Fixture = await fixture();
   try {
-    yaml(resolve(f.root, 'issues/config.yaml'), { implement: 'inline', grounding: 'none' });
     const history: string = resolve(f.root, 'issues/log.jsonl');
     const rows = (): number =>
       existsSync(history) ? readFileSync(history, 'utf8').trim().split('\n').filter(Boolean).length : 0;
@@ -269,19 +267,10 @@ test('a check.fix request from check.review is refused without a fix verdict, a 
     expect(readState(directPath)).toMatchObject({ phase: 'check.repair', fix_rounds: 0 });
     yaml(resolve(f.root, 'issues/config.yaml'), { grounding: 'none' });
     const blindPath: string = leaf(f, 'rf-blind', 'check.review');
-    const blindBefore: string = bytes(blindPath);
     const blind: Result = await cli(f, ['phase', 'rf-blind', 'check.fix', '--slot', 'B', '--verdict', 'fix']);
-    expect(blind.code).not.toBe(0);
-    expect(bytes(blindPath)).toBe(blindBefore);
-    expect(rows()).toBe(2);
-    expect((await cli(f, ['phase', 'rf-blind', 'check.repair', '--slot', 'B', '--verdict', 'fix'])).stdout).toBe(
-      'recorded',
-    );
-    expect((await cli(f, ['phase', 'rf-blind', 'merge', '--slot', 'A', '--verdict', 'nits'])).stdout).toBe(
-      'moved check.repair',
-    );
-    expect(readState(blindPath)).toMatchObject({ phase: 'check.repair', fix_rounds: 0 });
-    yaml(resolve(f.root, 'issues/config.yaml'), { implement: 'inline', grounding: 'none' });
+    expect(blind.stdout).toBe('moved check.fix');
+    expect(rows()).toBe(3);
+    expect(readState(blindPath)).toMatchObject({ phase: 'check.fix', fix_rounds: 0 });
     const repairPath: string = leaf(f, 'keep-repair', 'check.review');
     expect((await cli(f, ['phase', 'keep-repair', 'check.repair', '--slot', 'B', '--verdict', 'fix'])).stdout).toBe(
       'moved check.repair',
@@ -377,96 +366,9 @@ test('handoff to review refuses a dirty worktree at every move and issue files o
     expect((await cli(f, ['phase', 'dirty', 'check.review', '--slot', 'A'])).code).toBe(0);
     expect(readState(path).phase).toBe('check.review');
     writeFileSync(resolve(worktree, 'lesson'), 'late\n');
-    const late: Result = await cli(f, ['phase', 'dirty', 'merge', '--slot', 'A', '--verdict', 'ready']);
+    const late: Result = await cli(f, ['phase', 'dirty', 'merge', '--slot', 'B', '--verdict', 'ready']);
     expect(late.code).not.toBe(0);
     expect(late.stderr).toContain('Uncommitted work');
-    expect(readState(path).phase).toBe('check.review');
-  } finally {
-    f.clean();
-  }
-});
-
-test('a move refuses while a registered worker worktree remains and passes once it is removed, while failed recovery and plain dirs never block', async () => {
-  const f: Fixture = await fixture();
-  try {
-    const store: string = resolve(f.home, '.akrogon/worktrees', f.repo);
-    const worktree: string = resolve(f.home, 'wt');
-    await command(['git', 'worktree', 'add', '-b', 'workers', worktree], f.root);
-    const path: string = leaf(f, 'workers', 'implement', { worktree });
-    writeFileSync(resolve(worktree, 'work'), 'done\n');
-    await command(['git', 'add', 'work'], worktree);
-    await command(['git', 'commit', '-m', 'work'], worktree);
-    await verified(f, 'workers', 'leaf');
-    const worker: string = resolve(store, 'workers-u1');
-    await command(['git', 'worktree', 'add', '--detach', worker], worktree);
-    mkdirSync(resolve(store, 'workers-u2'), { recursive: true });
-    const refused: Result = await cli(f, ['phase', 'workers', 'check.review', '--slot', 'A']);
-    expect(refused.code).not.toBe(0);
-    expect(refused.stderr).toContain(worker);
-    expect(refused.stderr).toContain('git worktree remove');
-    expect(refused.stderr).not.toContain('workers-u2');
-    expect(readState(path).phase).toBe('implement');
-    await command(['git', 'worktree', 'remove', worker], f.root);
-    expect((await cli(f, ['phase', 'workers', 'check.review', '--slot', 'A'])).code).toBe(0);
-    expect(readState(path).phase).toBe('check.review');
-    const peerWorktree: string = resolve(store, 'workers-u1');
-    await command(['git', 'worktree', 'add', '-b', 'workers-u1', peerWorktree], f.root);
-    leaf(f, 'workers-u1', 'implement', { worktree: peerWorktree });
-    const peer: Result = await cli(f, ['phase', 'workers', 'merge', '--slot', 'B', '--verdict', 'ready']);
-    expect(peer.code).toBe(0);
-    expect(readState(path).done).toContain('B');
-    const closedStore: string = resolve(f.root, 'issues/closed/issue');
-    mkdirSync(closedStore, { recursive: true });
-    const peerPath: string = resolve(f.root, 'issues/open/issue/workers-u1');
-    await command(['git', 'worktree', 'remove', peerWorktree], f.root);
-    await command(['mv', peerPath, resolve(closedStore, 'workers-u1')]);
-    await command(['git', 'worktree', 'add', '--detach', peerWorktree], f.root);
-    const shadowed: Result = await cli(f, [
-      'phase',
-      'workers',
-      'merge',
-      '--slot',
-      'A',
-      '--verdict',
-      'ready',
-      '--check',
-    ]);
-    expect(shadowed.code).not.toBe(0);
-    expect(shadowed.stderr).toContain(peerWorktree);
-    await command(['git', 'worktree', 'remove', peerWorktree], f.root);
-    const failedPath: string = leaf(f, 'stuck', 'failed', {
-      failure: { cause: 'blocked', phase: 'implement', slot: 'A', reason: 'x' },
-    });
-    await command(['git', 'worktree', 'add', '--detach', resolve(store, 'stuck-u1')], f.root);
-    const recovered: Result = await cli(f, ['phase', 'stuck', 'implement']);
-    expect(recovered.code).toBe(0);
-    expect(readState(failedPath).phase).toBe('implement');
-  } finally {
-    f.clean();
-  }
-});
-
-test('an open peer checkout recorded through a symlinked worktree store is not taken for a worker', async () => {
-  const f: Fixture = await fixture();
-  try {
-    const real: string = resolve(f.home, 'real-store');
-    mkdirSync(real);
-    mkdirSync(resolve(f.home, '.akrogon/worktrees'), { recursive: true });
-    const store: string = resolve(f.home, '.akrogon/worktrees', f.repo);
-    symlinkSync(real, store);
-    const worktree: string = resolve(store, 'linked');
-    await command(['git', 'worktree', 'add', '-b', 'linked', worktree], f.root);
-    const path: string = leaf(f, 'linked', 'implement', { worktree });
-    writeFileSync(resolve(worktree, 'work'), 'done\n');
-    await command(['git', 'add', 'work'], worktree);
-    await command(['git', 'commit', '-m', 'work'], worktree);
-    await verified(f, 'linked', 'leaf');
-    const peerWorktree: string = resolve(store, 'linked-u1');
-    await command(['git', 'worktree', 'add', '-b', 'linked-u1', peerWorktree], f.root);
-    leaf(f, 'linked-u1', 'implement', { worktree: peerWorktree });
-    const moved: Result = await cli(f, ['phase', 'linked', 'check.review', '--slot', 'A']);
-    expect(moved.stderr).not.toContain('Worker worktrees remain');
-    expect(moved.code).toBe(0);
     expect(readState(path).phase).toBe('check.review');
   } finally {
     f.clean();
@@ -2559,17 +2461,15 @@ test('a phase move logs and succeeds with a stale old herdr socket in its env', 
   try {
     const path: string = leaf(f, 'solo', 'check.review', {
       pane: { A: 'w1:p9' },
-      done: ['B'],
-      verdict: { B: 'ready' },
     });
-    const moved: Result = await cli(f, ['phase', 'solo', 'merge', '--slot', 'A', '--verdict', 'ready'], f.root, {
+    const moved: Result = await cli(f, ['phase', 'solo', 'merge', '--slot', 'B', '--verdict', 'ready'], f.root, {
       HERDR_SOCKET_PATH: resolve(f.home, 'missing.sock'),
     });
     expect(moved.code).toBe(0);
     expect(moved.stdout).toBe('moved merge');
     expect(readState(path).phase).toBe('merge');
     const entry = JSON.parse(readFileSync(resolve(f.root, 'issues/log.jsonl'), 'utf8').trim().split('\n').at(-1)!);
-    expect(entry).toMatchObject({ slug: 'solo', to: 'merge', slot: 'A', session: null });
+    expect(entry).toMatchObject({ slug: 'solo', to: 'merge', slot: 'B', session: null });
   } finally {
     f.clean();
   }
