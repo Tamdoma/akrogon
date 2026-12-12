@@ -988,6 +988,9 @@ test('lock route: a seat whose process has exited still answers from its label',
   try {
     const home: string = resolve(f.home, 'codex');
     const label: string = codexRollout(home, randomUUID());
+    // The label is set from outside and the process then exits: an inner `hc label` intermittently hangs
+    // the pane on repeated runs (verify logs check-test-1797095446080, check-door-reset-rerun5-1797096392059).
+    const marker: string = resolve(f.home, 'exited-ready');
     const started: SpawnResult = await core.hc([
       'run',
       '--bg',
@@ -1000,12 +1003,15 @@ test('lock route: a seat whose process has exited still answers from its label',
       `HOME=${f.home}`,
       'sh',
       '-c',
-      'hc label "$HC_TERMINAL_ID" "akrogon.transcript=$1"; exit 0',
+      'printf %s $$ > "$1"; exec sleep 300',
       'sh',
-      label,
+      marker,
     ]);
     expect(started.code).toBe(0);
     const a: string = z.object({ address: z.string() }).parse(JSON.parse(started.stdout)).address;
+    await readMarker(marker);
+    expect((await core.hc(['label', a, `akrogon.transcript=${label}`])).code).toBe(0);
+    expect((await core.hc(['kill', a])).code).toBe(0);
     await core.waitFor(a, (t) => t.state === 'finished');
     expect(await lockLookup(core, f, a, home)).toBe(label);
   } finally {
