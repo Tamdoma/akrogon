@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: kept tests for the retired-key strip, inline B-only review, inline reset and unmanaged-worktree keep
+    command: bun test tests/retired-debate.test.ts tests/review-seats.test.ts tests/keep-rule.test.ts; bun test --timeout=120000 tests/seat-reset.test.ts
+    identity: local user, no outside identity
+    target: akrogon main checkout
+    version: c0af2745
+    date: '2026-12-12'
+    result: 32 pass, 0 fail
+    cleanup: none needed
+    limits: base behavior only; the same behavior under a subagents config is the leaf's criteria 1 to 4
+    record: issues/chart/inline-everywhere/forks/survivors.md

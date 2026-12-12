@@ -30,3 +30,100 @@ seats:
       model: meta/muse-wonder-full-1.0
       effort: high
     session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-12T10-01-20-950Z_61444c0b-4393-4532-9eb1-189ccca0a6f9.jsonl
+  - seat: A
+    address: t57w
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/09b9d688-cafb-42d3-85e3-6c31d857c6ac.jsonl
+  - seat: B
+    address: t63t
+    name: ak-slot-b-t57w
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-inline-everywhere--/2026-12-12T12-30-39-480Z_c4d2028b-45bb-49db-81d3-c15e77ac55b7.jsonl
+  - seat: C
+    address: t63v
+    name: ak-slot-c-t57w
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon-issues-chart-inline-everywhere/85f98a3e-d1a5-4cfe-867b-84c7da258926.jsonl
+  - seat: D
+    address: t63w
+    name: ak-slot-d-t57w
+    recipe:
+      harness: pi
+      model: meta/muse-wonder-full-1.0
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-inline-everywhere--/2026-12-12T12-30-41-448Z_58a0de56-0c64-47ef-a1cb-bba9ff540789.jsonl
+  - seat: B
+    address: t63y
+    name: ak-slot-b-t57w
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-inline-everywhere--/2026-12-12T12-51-19-487Z_67b05065-ecb3-42c6-9498-f42eb7384bc6.jsonl
+  - seat: C
+    address: t63z
+    name: ak-slot-c-t57w
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon-issues-chart-inline-everywhere/d46fe10f-b742-4db0-b3fd-b322196a091a.jsonl
+  - seat: D
+    address: t640
+    name: ak-slot-d-t57w
+    recipe:
+      harness: pi
+      model: meta/muse-wonder-full-1.0
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-inline-everywhere--/2026-12-12T12-51-21-539Z_89c089d9-4a14-4c57-8341-a5559b45c5a3.jsonl
+  - seat: B
+    address: t642
+    name: ak-slot-b-t57w
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-inline-everywhere--/2026-12-12T12-56-41-367Z_acde95e1-4137-48f8-a95f-1e00289bb10f.jsonl
+  - seat: C
+    address: t643
+    name: ak-slot-c-t57w
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon-issues-chart-inline-everywhere/90186ca0-004e-45ba-a39e-44c76e03eb9c.jsonl
+  - seat: D
+    address: t644
+    name: ak-slot-d-t57w
+    recipe:
+      harness: pi
+      model: meta/muse-wonder-full-1.0
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-inline-everywhere--/2026-12-12T12-56-43-118Z_c05c4b81-af38-4290-a68e-21591999c663.jsonl
+  - seat: B
+    address: t645
+    name: ak-slot-b-t57w
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-inline-everywhere--/2026-12-12T13-01-54-344Z_2ba9b4da-03f0-4f7d-a2f6-e182b1021f5f.jsonl
+  - seat: C
+    address: t646
+    name: ak-slot-c-t57w
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon-issues-chart-inline-everywhere/4ec42ed4-8fb1-4378-8a02-1079bb561b95.jsonl
+spans:
+  - from: '2026-12-12T12:29:56Z'
+    to: '2026-12-12T13:10:52Z'

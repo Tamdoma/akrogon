@@ -76,4 +76,6 @@ Look at the latest issues that I've pulled. We need to resolve all of them. The 
 
 ## Agent findings
 
-pending map
+- 2026-12-12 count: 3 repos inline (akrogon, framework, patientnow-automation), 10 subagents; the report's 2/11 is stale (map-merged.md).
+- Destination pull 2026-12-12T12:38:13Z: akrogon pulled 4 open issues; seed 201 matches this intake byte for byte; 198, 204, 205 are other work.
+- Territory map: slots/map-merged.md.
