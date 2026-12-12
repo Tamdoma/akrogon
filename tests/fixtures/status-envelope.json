@@ -69,7 +69,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": null,
       "unpacked": [],
       "queue": [],
       "kept": [
@@ -268,7 +267,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": null,
       "unpacked": [],
       "queue": [],
       "kept": [],
@@ -285,7 +283,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": null,
       "unpacked": [],
       "queue": [],
       "kept": [],
@@ -305,7 +302,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": null,
       "unpacked": [],
       "queue": [],
       "kept": [],
@@ -328,7 +324,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": null,
       "unpacked": [],
       "queue": [],
       "kept": [
@@ -640,7 +635,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": null,
       "unpacked": [],
       "queue": [],
       "kept": [],
@@ -800,7 +794,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": null,
       "unpacked": [
         { "path": "issues/closed/linux-dev-setup", "command": "akrogon pack issues/closed/linux-dev-setup" },
         { "path": "issues/closed/swipe-navigation", "command": "akrogon pack issues/closed/swipe-navigation" }
@@ -817,7 +810,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": null,
       "unpacked": [
         {
           "path": "issues/closed/lens-mockup-admission",
@@ -840,12 +832,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": {
-        "leaf": "curl-komentari",
-        "run": "f79853c6-3558-4d8e-82b9-6c6409299179",
-        "ms": 358904,
-        "normal_ms": 234079
-      },
       "unpacked": [],
       "queue": [],
       "kept": [],
@@ -881,7 +867,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": null,
       "unpacked": [],
       "queue": [],
       "kept": [],
@@ -895,7 +880,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": null,
       "unpacked": [
         { "path": "issues/chart/shell-no-ceiling", "command": "akrogon pack issues/chart/shell-no-ceiling" }
       ],
@@ -915,7 +899,6 @@
       "paused": false,
       "error": null,
       "unreadable": [],
-      "slow": null,
       "unpacked": [
         { "path": "issues/closed/overlay-rework", "command": "akrogon pack issues/closed/overlay-rework" },
         { "path": "issues/closed/varhop", "command": "akrogon pack issues/closed/varhop" }

@@ -577,22 +577,7 @@ test('recent merges include merged leaves in unfinished owners', async () => {
 test('red counts real blocks once and never counts amber or time', async () => {
   const f: Fixture = await fixture();
   try {
-    // Amber-only state: slow merge and a paused repo contribute no red.
-    const slowLine: string = JSON.stringify({
-      run: 'r',
-      repo: f.repo,
-      leaf: 'l',
-      sha: 's',
-      tree: 't',
-      scope: 'merge',
-      path: '/p',
-      pid: 1,
-      boot_id: 'b',
-      commands: [],
-      start: '2026-01-01T00:00:00.000Z',
-      slow: { ms: 600000, normal_ms: 300000, first: { run: 'fr', leaf: 'fl' } },
-    });
-    writeFileSync(resolve(f.root, 'issues/verify-runs.jsonl'), slowLine + '\n');
+    // Amber-only state: a paused repo contributes no red.
     leaf(f, 'live-dep', 'implement');
     leaf(f, 'quiet', 'implement', { 'blocked-by': ['live-dep'] });
     const busyPath: string = leaf(f, 'busy-err', 'implement', { busy_since: { A: new Date().toISOString() } });

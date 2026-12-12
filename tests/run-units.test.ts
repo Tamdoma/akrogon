@@ -1595,9 +1595,6 @@ test.serial(
     expect(result.code).toBe(1);
     const receipt: VerifyRun = await waitReceipt(f, 'dl-hang');
     expect(receipt.end).toBeDefined();
-    // No slow-merge stamp: a run with a stopped leg never enters the comparison even when it
-    // dwarfs the seeded normal.
-    expect(receipt.slow).toBeUndefined();
     const row = receipt.commands.find((item) => item.name === 'hangcheck')!;
     // Two stopped legs, each final in turn: the rerun carries the first leg, both rows the bound.
     expect(row.exit).toBe(124);
