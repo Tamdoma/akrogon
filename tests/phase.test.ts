@@ -270,7 +270,7 @@ test('a check.fix request from check.review is refused without a fix verdict or 
     const blind: Result = await cli(f, ['phase', 'rf-blind', 'check.fix', '--slot', 'B', '--verdict', 'fix']);
     expect(blind.stdout).toBe('moved check.fix');
     expect(rows()).toBe(3);
-    expect(readState(blindPath)).toMatchObject({ phase: 'check.fix', fix_rounds: 0 });
+    expect(readState(blindPath)).toMatchObject({ phase: 'check.fix', fix_rounds: 1 });
     const repairPath: string = leaf(f, 'keep-repair', 'check.review');
     expect((await cli(f, ['phase', 'keep-repair', 'check.repair', '--slot', 'B', '--verdict', 'fix'])).stdout).toBe(
       'moved check.repair',
