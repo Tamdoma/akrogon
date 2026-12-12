@@ -21,10 +21,12 @@ import { z } from 'zod';
 import { readGlobal, requireRepo, type GlobalConfig, type Repo, type SlotConfig } from '../../../src/config';
 import {
   end as endTerminal,
+  follow,
   repoSpace,
   send as hcSend,
   terminal,
   terminalIfPresent,
+  type HcLine,
   type SpaceResolution,
 } from '../../../src/hc';
 import { startConsultant, type Place, type Started } from '../../../src/seat';
@@ -555,8 +557,31 @@ async function news(seat: Seat, status: string | null, turn: number | undefined)
 async function supplied(): Promise<void> {
   for (const seat of batch.seats.filter((s: Seat) => !s.created && prompted(s) && !inFlight(s))) {
     const t = await terminal(place.session, z.string().parse(seat.address));
-    await news(seat, t.state === 'finished' ? 'exited' : (t.status?.state ?? null), t.turn);
+    const current: Seat = batch.seats.find((s: Seat) => s.letter === seat.letter)!;
+    await news(current, t.state === 'finished' ? 'exited' : (t.status?.state ?? null), t.turn);
   }
+}
+
+// With no children, hc wait returns immediately. Wake on supplied terminals'
+// status changes instead, including the snapshot to cover the subscription gap.
+async function collectSupplied(): Promise<void> {
+  const stream = follow(place.session, [], async (line: HcLine): Promise<void> => {
+    if (!('terminals' in line)) {
+      const event = line.params;
+      if (!('terminal' in event) || !['status', 'turn', 'finished', 'lost'].includes(event.type)) return;
+      if (!batch.seats.some((s: Seat) => !settled(s) && s.address === event.terminal)) return;
+    }
+    await supplied();
+    progress();
+  });
+  stopWait = stream.stop;
+  progress = (): void => {
+    if (batch.seats.every(settled)) stream.stop();
+  };
+  await stream.ended;
+  stopWait = null;
+  if (!batch.seats.every(settled))
+    throw new Error('exchange.ts: supplied consultant event stream ended before collection');
 }
 
 async function collect(): Promise<never> {
@@ -571,6 +596,10 @@ async function collect(): Promise<never> {
   await finishColumn();
   await supplied();
   while (!batch.seats.every(settled)) {
+    if (!batch.seats.some((s: Seat) => s.created && !settled(s))) {
+      await collectSupplied();
+      break;
+    }
     const abort: AbortController = new AbortController();
     stopWait = (): void => abort.abort();
     const all: Promise<'done'> = new Promise((done) => {
