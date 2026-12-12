@@ -37,6 +37,12 @@ slots/map-merged.md (A, B, C, D, 2026-12-12). Settled there: R2 (only D1 skips w
 
 - After the leaf lands: the door runs the paid swapped-label replay as a dated reading with a "reason rule only" arm (signpost 5a), rebuilding packs read-only from the tamdoma-framework charts the intake names. Owner: door. Waits on: the leaf's merge. Done when: the reading is recorded in this chart with its date and window.
 
+- 2026-12-12 reading (done; door t57w, step from deferred-triggers): paid swapped-label replay, window = the four tamdoma-framework forks in the intake (purchase-decline-stop decline-stop, domain-lane early-check as close calls; log-path-rule log-path-owner, menu-script menu-behavior as controls), packs rebuilt read-only (index and packs in the door's scratch, not kept). Each decider was a fresh Opus 5.5 run that read one pack file only and opened nothing else. Arms: named, swapped (muse and fable labels exchanged), hidden (no labels, shuffled, random tags, reason rule), rule-only (true labels plus reason rule).
+  - decline-stop, 2 runs per arm: named S1 1 / flag 1; swapped 1 / 1; hidden 1 / 1; rule-only 1 / 1. S1 (the original Taken) 4 of 8.
+  - early-check, 2 runs per arm: named runInit 1 / standalone command 1; swapped 1 / 1 (the standalone command kept winning once under the swapped fable label); hidden runInit 2; rule-only 1 / 1. runInit placement 5 of 8, standalone command 3 of 8, the blueprint phase 0 of 8. Every runInit pick also added a plan-entry call, which the original Taken left out.
+  - Controls, hidden and rule-only once each: menu-behavior Q1b + Q2a in 2 of 2 (matches Taken); log-path-owner Q1 a with the spec-path judge only and one leaf in 2 of 2 (matches), Q2 date local in 2 of 2 (Taken: UTC).
+  - Reading: no label effect showed. Swapping labels did not move picks, and close calls split about evenly in every arm, hidden included, so the split comes from the close call itself, not from who wrote a point. The reason rule did not make close calls converge. Limits: 2 runs per arm, one decider model, and the decider read a pack, not a live merge.
+
 ## Mode record
 
 - mode 2026-12-12T09:57:44Z t57w /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/2a8dd559-524f-4483-9435-9e56ddb32a0a.jsonl: no autopilot by the operator's words ("this one I want to do manually"); consultants B, C, D door-created, not yet started
