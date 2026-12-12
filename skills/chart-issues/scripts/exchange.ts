@@ -529,7 +529,7 @@ async function supplied(): Promise<void> {
 }
 
 async function collect(): Promise<never> {
-  if (opts.note !== undefined && !nonEmpty(opts.note))
+  if (opts.note !== undefined && !nonEmpty(opts.note) && !existsSync(resolve(slots, 'keys', `${opts.batch}.b64`)))
     throw new Error(`exchange.ts: A's note ${opts.note} is missing or empty`);
   if (batch.transcript === '') throw new Error(`exchange.ts: no batch state at ${statePath}; run send first`);
   // Reports that landed before this call, A's own earlier input aside.
