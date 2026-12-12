@@ -593,11 +593,16 @@ function main(): void {
   const seatLetters: string[] = [...new Set(seats.seats.map((s) => s.seat))];
   for (const letter of seatLetters) {
     const sessions: SessionResult[] = [];
+    const claudeFiles = new Set<string>();
     for (const entry of seats.seats.filter((s) => s.seat === letter)) {
       const found: { file: string } | { detail: string } = locate(entry.harness, entry.session);
       if ('detail' in found) {
         errors.push({ seat: letter, session: entry.session, detail: found.detail });
         continue;
+      }
+      if (entry.harness === 'claude') {
+        if (claudeFiles.has(found.file)) continue;
+        claudeFiles.add(found.file);
       }
       const result: SessionResult | string =
         entry.harness === 'claude'
