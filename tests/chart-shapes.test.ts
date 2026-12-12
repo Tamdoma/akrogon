@@ -6,18 +6,18 @@ import { gaps, readReadiness, readinessSchema, type Gap, type Readiness } from '
 import { fixture, type Fixture } from './helpers';
 
 function readinessBlock(): string {
-  const md: string = readFileSync(resolve(import.meta.dir, '../skills/chart-issues/assets/shapes.md'), 'utf8');
+  const md: string = readFileSync(resolve(import.meta.dir, '../skills/chart-issues/assets/handoff.md'), 'utf8');
   const heading: number = md.indexOf('### readiness.yaml');
-  if (heading === -1) throw new Error('shapes.md: missing "### readiness.yaml" heading');
+  if (heading === -1) throw new Error('handoff.md: missing "### readiness.yaml" heading');
   const open: number = md.indexOf('```yaml', heading);
-  if (open === -1) throw new Error('shapes.md: missing yaml fence under "### readiness.yaml"');
+  if (open === -1) throw new Error('handoff.md: missing yaml fence under "### readiness.yaml"');
   const body: number = open + '```yaml'.length;
   const close: number = md.indexOf('```', body);
-  if (close === -1) throw new Error('shapes.md: unclosed yaml fence under "### readiness.yaml"');
+  if (close === -1) throw new Error('handoff.md: unclosed yaml fence under "### readiness.yaml"');
   return md.slice(body, close).trim();
 }
 
-test('shapes.md readiness.yaml example parses against readinessSchema', () => {
+test('handoff.md readiness.yaml example parses against readinessSchema', () => {
   const readiness: Readiness = readinessSchema.parse(Bun.YAML.parse(readinessBlock()));
   expect(readiness.inputs.length).toBeGreaterThan(0);
   expect(readiness.produces.length).toBeGreaterThan(0);

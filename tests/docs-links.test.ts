@@ -147,6 +147,79 @@ test('README, docs and skill links resolve to files and anchors', () => {
   expect(broken).toEqual([]);
 });
 
+// Every heading line, fenced templates included: a record section the skill names (`## Taken`) is
+// defined by a shape template, and `## Source: owner/repo#12` defines `## Source`.
+function allHeadings(markdown: string): Set<string> {
+  const names: Set<string> = new Set<string>();
+  for (const line of markdown.split('\n')) {
+    const match: RegExpExecArray | null = /^ {0,3}(#{1,6}) +(.+?)\s*$/.exec(line);
+    if (match === null) continue;
+    names.add(`${match[1]} ${match[2]}`);
+    const colon: number = match[2].indexOf(':');
+    if (colon > 0) names.add(`${match[1]} ${match[2].slice(0, colon)}`);
+  }
+  return names;
+}
+
+function proseHeadings(markdown: string): Set<string> {
+  return allHeadings(proseOnly(markdown));
+}
+
+// A backticked heading names its file when a file token sits right before it (`shapes.md`, a link,
+// a skill name such as `check-issue`) or right after it as `in <file>`; a consultant then looks for
+// that section in that file. A bare reference resolves to a heading in any chart-issues file. A
+// reference the text calls legacy names a retired record shape, and a placeholder (`<...>`) is a form.
+test('chart-issues section references name an existing heading in the file they name', (): void => {
+  const listing: RegExpExecArray[] = Bun.spawnSync(['git', 'ls-files', '-s', 'skills/chart-issues/'], { cwd: repoRoot })
+    .stdout.toString()
+    .split('\n')
+    .map((line: string) => /^(\d{6}) [0-9a-f]{40} \d\t(.+\.md)$/.exec(line))
+    .filter((match: RegExpExecArray | null): match is RegExpExecArray => match !== null);
+  const tracked: string[] = listing.map((match: RegExpExecArray) => match[2]);
+  // Regular files are the skill's own text; the shared lifecycle and lesson rule links are read as targets.
+  const owned: string[] = listing.filter((match: RegExpExecArray) => match[1] === '100644').map((m) => m[2]);
+  const text = (abs: string): string => {
+    const content: string | null = diskResolver(abs);
+    if (content === null) throw new Error(`unreadable: ${abs}`);
+    return content;
+  };
+  const pool: Set<string> = new Set<string>(
+    tracked.flatMap((rel: string) => [...allHeadings(text(join(repoRoot, rel)))]),
+  );
+  // The skill file a token names, or null for a record name (CHART.md) or a word that names no skill.
+  const named = (token: string, from: string): string | null => {
+    const link: RegExpExecArray | null = /^\[[^\]]*\]\(([^)#\s]+)/.exec(token);
+    const bare: string = token.replace(/^`|`$/g, '').replace(/'s$/, '');
+    const candidates: string[] =
+      link !== null
+        ? [resolve(dirname(from), link[1])]
+        : bare.endsWith('.md')
+          ? tracked.filter((rel: string) => rel.endsWith(`/${bare}`)).map((rel: string) => join(repoRoot, rel))
+          : [join(repoRoot, 'skills', bare, 'SKILL.md'), join(repoRoot, 'skills', `${bare}.md`)];
+    return candidates.find((path: string) => existsSync(path)) ?? null;
+  };
+  const fileToken: string = "(\\[[^\\]]*\\]\\([^)]+\\)|`?[\\w.-]+\\.md`?|[a-z]+-[a-z-]+(?:'s)?)";
+  const before: RegExp = new RegExp(`${fileToken}\\s+\`(#{2,3} [^\`]+)\``, 'g');
+  const after: RegExp = new RegExp(`\`(#{2,3} [^\`]+)\`\\s+in\\s+${fileToken}`, 'g');
+  const broken: string[] = [];
+  for (const rel of owned) {
+    const abs: string = join(repoRoot, rel);
+    const prose: string = proseOnly(text(abs));
+    const pinned: Map<number, string | null> = new Map<number, string | null>();
+    for (const m of prose.matchAll(before)) pinned.set(m.index + m[0].length - m[2].length - 2, named(m[1], abs));
+    for (const m of prose.matchAll(after)) pinned.set(m.index, named(m[2], abs));
+    for (const m of prose.matchAll(/`(#{2,3} [^`]+)`/g)) {
+      const ref: string = m[1].trim();
+      if (ref.includes('<')) continue;
+      if (/legacy\s+$/.test(prose.slice(Math.max(0, m.index - 8), m.index))) continue;
+      const target: string | null = pinned.get(m.index) ?? null;
+      const found: boolean = target === null ? pool.has(ref) : proseHeadings(text(target)).has(ref);
+      if (!found) broken.push(`${rel}: ${ref}${target === null ? '' : ` in ${relative(repoRoot, target)}`}`);
+    }
+  }
+  expect(broken).toEqual([]);
+});
+
 test('lesson-rule files stay symlinks to the shared rule', () => {
   const rows: string[] = Bun.spawnSync(['git', 'ls-files', '-s', '--', 'skills/*/lesson-rule.md'], {
     cwd: repoRoot,
