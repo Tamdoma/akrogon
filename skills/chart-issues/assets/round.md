@@ -1,6 +1,6 @@
 # Operator rounds
 
-Read before writing the session's first round, in every mode. A short opening paragraph explains what the round settles and why now. Each question settles one thing, with inspected evidence, plain context and a concrete example where needed.
+Read after the session's first research and consultant exchange, right before writing its first round, in every mode. A short opening paragraph explains what the round settles and why now. Each question settles one thing, with inspected evidence, plain context and a concrete example where needed.
 
 ````markdown
 <one plain paragraph: what this round settles and why now>
