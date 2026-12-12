@@ -448,3 +448,54 @@ test('prune-records: a multi-leaf standalone issue is retained whole while a mix
     f.clean();
   }
 });
+
+test('prune-records: waiting steps keep an ended chart whole and its direct captures', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const writeChart = (name: string, body: string): string => {
+      const path: string = resolve(f.root, 'issues/chart', name);
+      mkdirSync(resolve(path, 'direct'), { recursive: true });
+      writeFileSync(resolve(path, 'CHART.md'), body);
+      writeFileSync(resolve(path, 'direct/shot.png'), 'png-bytes');
+      writeFileSync(resolve(path, 'direct/report.md'), 'report\n');
+      return path;
+    };
+    const waiting: string =
+      '- Owner: the door. Action: open a later chart. Due check: a read. Done check: the chart is opened.\n';
+    const oldWaiting: string = writeChart(
+      'waiting-old',
+      `# waiting-old\n\n## Waiting steps\n${waiting}\nClosed ${chartDate(61)}\n`,
+    );
+    const youngWaiting: string = writeChart(
+      'waiting-young',
+      `# waiting-young\n\n## Waiting steps\n${waiting}\nHanded off ${chartDate(10)}\n`,
+    );
+    const noneOld: string = writeChart(
+      'none-old',
+      `# none-old\n\n## Waiting steps\n- none\n\nClosed ${chartDate(61)}\n`,
+    );
+    const pendingOld: string = writeChart(
+      'pending-old',
+      `# pending-old\n\n## Pending steps\n${waiting}\nClosed ${chartDate(61)}\n`,
+    );
+    const rootChart: string = resolve(f.root, 'issues/chart/CHART.md');
+    writeFileSync(rootChart, `# root\n\n## Waiting steps\n${waiting}\n\nClosed ${chartDate(61)}\n`);
+    const dry: Result = await cli(f, ['prune', f.repo]);
+    expect(dry.code, dry.stderr).toBe(0);
+    expect(dry.stdout).not.toContain('waiting-old');
+    expect(dry.stdout).not.toContain('waiting-young');
+    expect(dry.stdout).toContain('none-old');
+    expect(dry.stdout).toContain('pending-old');
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    const applied: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(applied.code, applied.stderr).toBe(0);
+    expect(existsSync(resolve(oldWaiting, 'CHART.md'))).toBe(true);
+    expect(existsSync(resolve(oldWaiting, 'direct/shot.png'))).toBe(true);
+    expect(existsSync(resolve(youngWaiting, 'direct/shot.png'))).toBe(true);
+    expect(existsSync(rootChart)).toBe(true);
+    expect(existsSync(noneOld)).toBe(false);
+    expect(existsSync(pendingOld)).toBe(false);
+  } finally {
+    f.clean();
+  }
+});
