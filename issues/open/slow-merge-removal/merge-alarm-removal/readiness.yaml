@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: ledger and reader shape
+    command: grep -c '"slow"' issues/verify-runs.jsonl; grep -n "looseObject" src/verify.ts; akrogon status
+    identity: door shell, no credentials
+    target: akrogon registered root at 0870dafa
+    version: akrogon release 0870dafa
+    date: '2026-12-12'
+    result: 269 of 1,020 rows carry slow; verifyRunSchema is z.looseObject; status printed the open Slow merge line (keyring-launch-rule, 14m vs 1m)
+    cleanup: none needed, read only
+    limits: reads only; no verify run
+    record: issues/chart/slow-merge-removal/forks/removal-shape.md
