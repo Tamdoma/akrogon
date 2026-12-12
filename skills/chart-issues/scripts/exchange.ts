@@ -35,7 +35,7 @@ import { transcriptOf } from './transcript';
 // startConsultant announces each start on stdout; the receipt owns stdout.
 console.log = (...parts: unknown[]): void => console.error(...parts);
 
-const began: number = Date.now();
+const began: number = performance.timeOrigin;
 const skill: string = resolve(import.meta.dir, '..');
 
 const { values, positionals } = parseArgs({
@@ -149,6 +149,13 @@ function finishWith(outcome: string, extra: Record<string, unknown> = {}): never
   );
   process.exit(0);
 }
+
+// Include discovery in the budget and reserve time to flush the receipt.
+const deadline: number = began + opts.deadline * 1000 - 50;
+function checkDeadline(): void {
+  if (Date.now() >= deadline) finishWith('pending');
+}
+setTimeout(() => finishWith('pending'), Math.max(0, deadline - Date.now())).unref();
 
 // --- A's transcript: reports and input ---
 
@@ -284,7 +291,7 @@ if (early === null || initial !== aTranscript) {
   position = scan(aTranscript, 'startup', false);
 }
 position = scan(aTranscript, position, false);
-setTimeout(() => finishWith('pending'), Math.max(0, opts.deadline * 1000 - (Date.now() - began))).unref();
+checkDeadline();
 
 // --- send ---
 
@@ -439,6 +446,7 @@ async function send(): Promise<string> {
           reason: null,
         };
   };
+  checkDeadline();
   save({
     transcript: batch.transcript === '' ? aTranscript : batch.transcript,
     boundary: batch.transcript === '' ? position : batch.boundary,
@@ -453,6 +461,7 @@ async function send(): Promise<string> {
     await column(['--save', door, ...createdAddresses()]);
     for (const old of restarts) await endTerminal(place.session, old);
   }
+  checkDeadline();
   await Promise.all(
     todo.map((s) => (s.spec.kind === 'ask' ? ask(s.letter, s.spec.address) : start(s.letter, s.spec.recipe))),
   );
@@ -493,6 +502,7 @@ async function news(seat: Seat, status: string | null, turn: number | undefined)
     const missing: string = nonEmpty(ret)
       ? `your report has not arrived: run \`hc send ${door} "${reportLine(seat.letter)}"\``
       : `your return file ${ret} is missing or empty and your report has not arrived: write the return, then run \`hc send ${door} "${reportLine(seat.letter)}"\``;
+    checkDeadline();
     update(seat.letter, { state: 'nudging' });
     const sent = await hcSend(place.session, z.string().parse(seat.address), `You are slot ${seat.letter}. ${missing}`);
     return update(seat.letter, {
