@@ -330,7 +330,7 @@ foreclosed alternatives>
 Builder steps:
 
 - Commit the common work and run the frozen check there as baseline evidence only. The winner rule reads the built slices only.
-- Build each slice as its own commit on the common commit and repair only inside the slice's named mechanism.
+- Build each slice as its own commit on the common commit and repair only inside the slice's named mechanism. Once the slice's targeted checks pass, run the frozen deciding check on it using the same inputs for every slice.
 - Apply the winner rule to the built slices only and keep the winner on the common commit. For a pass-or-fail check, build the other slice only when the preferred one fails with a wrong product result, and switch only then, writing one line in the report on why no repair inside the mechanism turns it green. For an amount comparison, build both slices and the better passing amount in the named direction wins, with equal results keeping the preferred option.
 - If a later change to the common work or the check's inputs voids the comparison, the seat that made the change reruns the rule before its next phase move, except a `check.repair` change by B goes to A under `check.fix` for the rerun. A land-time rebase changes inputs with no seat present and is a stated limit, not a rerun trigger, so the evidence stays bound to the last seat-reviewed inputs.
 
