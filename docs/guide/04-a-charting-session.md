@@ -86,7 +86,7 @@ The charting agent works through one fork per round, starting with the answerabl
 - **Pitfalls avoided**: the traps behind the choice and how each option prevents them.
 - **Reply key and challenge check**: a short reply format (such as `1a 2b`, or any answer in your own words) plus any remaining consultant disagreements.
 
-Not everything is clear right away. Unclear ground (such as *"reports are slow for clients with 50+ campaigns"*) stays in **Fog** inside `CHART.md` until investigation sharpens it into a fork. Work you decide not to build goes under **Off route** with its reason so no agent brings it back later.
+Not everything is clear right away. Unclear ground (such as *"reports are slow for clients with 50+ campaigns"*) stays in **Fog** inside `CHART.md` until investigation sharpens it into a fork. Work you decide not to build goes under **Off route**, exclusions only, with its reason so no agent brings it back later. Work owed later that a settled fork or your words commit someone to act on or observe goes under **Waiting steps** as one `- Owner:` bullet per step naming its origin, action, a free read-only due check and a done check; plain `akrogon status` names the charts holding a waiting step, and `akrogon prune` leaves such a chart untouched.
 
 After every answer, the charting agent saves your words and reason in `forks/<fork-slug>.md`, moves newly clear items out of Fog, and reshapes the remaining forks before asking the next round.
 
@@ -107,7 +107,7 @@ If your session has more than one chart, the charting agent moves straight to th
 
 Every chart stays saved under `issues/chart/<slug>/` even after hand-off:
 
-- `CHART.md`: destination, chosen Build route, settled forks, open forks in order, Fog, Off route, mode history, and final status marker (`Handed off`, `Closed`, or `Held`).
+- `CHART.md`: destination, chosen Build route, settled forks, open forks in order, Fog, Off route (exclusions only), Waiting steps and Done steps, mode history, and final status marker (`Handed off`, `Closed`, or `Held`).
 - `INTAKE.md`: your original notes and any mirrored GitHub issues, kept separate from agent findings.
 - `forks/signposts.md`: the session's signposts and needs sheet.
 - `forks/<fork-slug>.md`: each question, its evidence, and its settled answer.

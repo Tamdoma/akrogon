@@ -164,6 +164,8 @@ akrogon status
 
 This prints whether `akrogon-listener.service` is `live` or `down`, any `Failed:` or `Missing:` lines, any waiting `full` check run line, and a table showing every open and parked leaf's `PHASE`, elapsed `TIME`, `BLOCKED BY`, `NOTE` (active busy timers, verdicts, fix rounds, `land`, `broadcast pending`), and merge `TURN`. Outside a repository, `akrogon status` covers every registered repository.
 
+Plain `akrogon status` also prints, per repository, one `waiting steps: <charts>` line naming every chart (in either layout, ended or open) whose `## Waiting steps` holds a step; charts record work owed later there, while `## Off route` holds exclusions only. `akrogon prune` leaves a chart holding a waiting step untouched, so the owed work survives the records cut.
+
 To inspect one leaf in detail:
 
 ```sh

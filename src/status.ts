@@ -49,6 +49,7 @@ import { docGet, repoSpace, type SpaceResolution } from './hc';
 import { expectedTabName } from './seat';
 import { sessionBusEnv } from './scope';
 import { spawnCaptured, type SpawnResult } from './shell';
+import { section, waitingCharts } from './waiting';
 
 type ScannedLeaf = Leaf & {
   missing: Gap[];
@@ -470,16 +471,6 @@ function since(ms: number): string {
     : minutes < 1440
       ? `${Math.floor(minutes / 60)}h`
       : `${Math.floor(minutes / 1440)}d`;
-}
-
-function section(markdown: string, title: string): string[] {
-  const body: string | undefined = markdown.split(/^## /m).find((part) => part.startsWith(title));
-  return body === undefined
-    ? []
-    : body
-        .split('\n')
-        .slice(1)
-        .filter((line) => /^\s*[-*]\s*\S/.test(line) && !/^\s*[-*]\s*(none|nothing)\b/i.test(line));
 }
 
 function chartRow(folder: string, name: string, now: number): string[] {
@@ -1016,6 +1007,8 @@ export async function statusCommand(
       else console.log('  no charts');
       continue;
     }
+    const waiting: string[] = waitingCharts(scan.repo.root);
+    if (waiting.length > 0) console.log(`  waiting steps: ${waiting.join(', ')}`);
     const parked: string[][] = scan.parked.map((name) => [`${indent(0)}${name}`, 'parked', '', '', '', '']);
     const separator: string[][] = scan.leaves.length > 0 && parked.length > 0 ? [['', '', '', '', '', '']] : [];
     const lines: string[][] = [

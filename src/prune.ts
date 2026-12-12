@@ -26,6 +26,7 @@ import { command, CommandError, run, type Result } from './shell';
 import { integrate, eligibleRecord } from './sync';
 import { isPaused } from './pause';
 import { procRoot } from './scope';
+import { hasWaitingSteps } from './waiting';
 
 const WINDOW_MS: number = 60 * 24 * 60 * 60 * 1000;
 
@@ -167,7 +168,9 @@ function chartCuts(root: string, now: number): ChartCut[] {
     const folder: string = resolve(chartRoot, entry.name);
     const chart: string = resolve(folder, 'CHART.md');
     if (!existsSync(chart)) continue;
-    const end: ChartEnd = chartEnd(readFileSync(chart, 'utf8'));
+    const markdown: string = readFileSync(chart, 'utf8');
+    if (hasWaitingSteps(markdown)) continue;
+    const end: ChartEnd = chartEnd(markdown);
     if (end === null) continue;
     if (end.date !== null && now - end.date >= WINDOW_MS) {
       const sized = measure(walkFiles(folder));
