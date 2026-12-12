@@ -133,20 +133,7 @@ test('real same-slot races record once and refuse stale moves unchanged', async 
 
 function expectMoveLogKeys(row: object): void {
   expect(Object.keys(row).sort()).toEqual(
-    [
-      'ts',
-      'repo',
-      'slug',
-      'from',
-      'to',
-      'slot',
-      'attempts',
-      'fix_rounds',
-      'verdict',
-      'head',
-      'diff',
-      'session',
-    ].sort(),
+    ['ts', 'repo', 'slug', 'from', 'to', 'slot', 'attempts', 'fix_rounds', 'verdict', 'head', 'diff', 'session'].sort(),
   );
 }
 
