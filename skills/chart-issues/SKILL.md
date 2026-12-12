@@ -18,7 +18,7 @@ Challenge fuzzy terms.
 Verify with a concrete scenario.
 Check the live surface.
 
-Read [questions](assets/questions.md) before the first research or consultant exchange, [shapes](assets/shapes.md) before creating a chart, [round](assets/round.md) after the session's first research and consultant exchange, right before writing its first round, never at open, and [standing design](assets/standing-design.md) when preparing leaf designs.
+Read [questions](assets/questions.md) before the first research or consultant exchange, [shapes](assets/shapes.md) before creating a chart, [round](assets/round.md) after the session's first research and, when peers are named, their first exchange, right before writing its first round, never at open, and [standing design](assets/standing-design.md) when preparing leaf designs.
 
 Ask operator questions in printed chat text, never through a question tool. Decision rounds, including prerequisite and handoff choices, follow [round](assets/round.md) and include a reply key.
 
