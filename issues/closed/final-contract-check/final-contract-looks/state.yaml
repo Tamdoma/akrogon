@@ -1,0 +1,48 @@
+slug: final-contract-looks
+phase: merged
+created: 2026-12-12T01:30:53.220Z
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#200"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t57w
+  B:
+    session: infra
+    address: t5z6
+prompted:
+  B:
+    turn: 36
+    address: t5z6
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T01:35:49.096Z
+broadcast:
+  kind: issue
+  name: final-contract-check
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/final-contract-check
+  pushed: 93d774e1078c598e620b85ffdf444bbba2f1cfc7
+  sources:
+    - "Tamdoma/akrogon#200"
+direct: true
+frozen: {}
