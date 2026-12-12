@@ -75,11 +75,12 @@ async function dueChecks(root: string): Promise<void> {
   });
   if (steps.length === 0) console.log('none');
   for (const { chart, line } of steps) {
-    const command: string | undefined = /Due check:[^`]*`([^`]+)`/.exec(line)?.[1];
-    if (command === undefined) {
+    const due: RegExpExecArray | null = /Due check:([^`]*)`([^`]+)`/.exec(line);
+    if (due === null || due[1].includes('Done check:')) {
       console.log(`unrunnable: ${chart}: ${line}`);
       continue;
     }
+    const command: string = due[2];
     console.log(`check: ${chart}: ${line}`);
     await report(command, ['sh', '-c', command], root, DUE_TIMEOUT_MS);
   }
