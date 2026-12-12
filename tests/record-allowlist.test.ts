@@ -49,6 +49,11 @@ test('init allowlist stages exactly the allowlisted files of criterion 1', async
     for (const file of ['CHART.md', 'INTAKE.md', 'seats.yaml', 'USAGE.md']) put(f.root, `issues/chart/ch/${file}`);
     put(f.root, 'issues/chart/ch/forks/f1.md');
     put(f.root, 'issues/chart/ch/forks/f1.txt');
+    put(f.root, 'issues/chart/ch/slots/keys/map.b64');
+    put(f.root, 'issues/chart/ch/slots/merged/map.md');
+    put(f.root, 'issues/chart/ch/slots/map-a3.md');
+    put(f.root, 'issues/chart/ch/slots/map-A.md');
+    put(f.root, 'issues/chart/ch/slots/map-merged.md');
     put(f.root, 'issues/chart/ch/direct/report.md');
     put(f.root, 'issues/chart/ch/direct/x.png');
     put(f.root, 'issues/chart/sources/notes.pdf');
@@ -66,6 +71,8 @@ test('init allowlist stages exactly the allowlisted files of criterion 1', async
       'issues/chart/ch/direct/report.md',
       'issues/chart/ch/forks/f1.md',
       'issues/chart/ch/seats.yaml',
+      'issues/chart/ch/slots/keys/map.b64',
+      'issues/chart/ch/slots/merged/map.md',
       'issues/chart/sources/notes.pdf',
       'issues/config.yaml',
       'issues/log.jsonl',
@@ -202,12 +209,29 @@ test('the committed .gitignore carries the exported block and ignores the right 
     put(f.root, 'issues/timings.jsonl');
     put(f.root, 'issues/open/g/l/plan.md');
     put(f.root, 'issues/open/g/l/brief.md');
-    for (const path of ['issues/timings.jsonl', 'issues/open/g/l/plan.md']) {
+    put(f.root, 'issues/chart/ch/slots/keys/map.b64');
+    put(f.root, 'issues/chart/ch/slots/merged/map.md');
+    put(f.root, 'issues/chart/ch/slots/map-a3.md');
+    put(f.root, 'issues/chart/ch/slots/map-A.md');
+    put(f.root, 'issues/chart/ch/slots/map-merged.md');
+    for (const path of [
+      'issues/timings.jsonl',
+      'issues/open/g/l/plan.md',
+      'issues/chart/ch/slots/map-a3.md',
+      'issues/chart/ch/slots/map-A.md',
+      'issues/chart/ch/slots/map-merged.md',
+    ]) {
       const ignored: Result = await run(['git', 'check-ignore', '--no-index', path], f.root);
       expect(ignored.code, `${path} must be ignored`).toBe(0);
     }
-    const visible: Result = await run(['git', 'check-ignore', '--no-index', 'issues/open/g/l/brief.md'], f.root);
-    expect(visible.code, 'issues/open/g/l/brief.md must not be ignored').toBe(1);
+    for (const path of [
+      'issues/open/g/l/brief.md',
+      'issues/chart/ch/slots/keys/map.b64',
+      'issues/chart/ch/slots/merged/map.md',
+    ]) {
+      const visible: Result = await run(['git', 'check-ignore', '--no-index', path], f.root);
+      expect(visible.code, `${path} must not be ignored`).toBe(1);
+    }
   } finally {
     f.clean();
   }
