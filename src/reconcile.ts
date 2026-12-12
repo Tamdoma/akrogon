@@ -1056,7 +1056,7 @@ export async function reconcile(
         keep(path, 'live owner inside', 'removed once contained owners clear');
       return;
     }
-    if (underRoot(path) && holdKeep(path)) return;
+    if (underRoot(path) && lstatSync(path, { throwIfNoEntry: false })?.isDirectory() && holdKeep(path)) return;
     drop(path);
   };
   const repoRunning: boolean =
