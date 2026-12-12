@@ -310,7 +310,37 @@ foreclosed alternatives>
 
 ## Held disagreements
 
-<present only when needed; each entry opens "not a decision, the decision stands" and names what it is against, the fact, evidence, consequence, who raised it named by chart, batch and label or by seat letter for a skipped batch, and its state: kept by the operator on <date>, unanswered, overruled by A at leaf review on <date> with A's reason, found at the last check on <date> and agreed by A and not fixed, or dropped or decided by A under autopilot on <date>, with A's ground>
+<present only when needed; each entry opens "not a decision, the decision stands" and names what it is against, the fact, evidence, consequence, who raised it named by chart, batch and label or by seat letter for a skipped batch, and its state: kept by the operator on <date>, unanswered, overruled by A at leaf review on <date> with A's reason, found at the last check on <date> and agreed by A and not fixed, dropped or decided by A under autopilot on <date> with A's ground, or set to the tie test in this leaf (the report resolves it)>
+
+## Tie block
+
+<present only when a tie needs settling by a test in this leaf. The defended option gets a `## Held disagreements` entry in the state "set to the tie test in this leaf", which the report resolves, and the design is not edited. The door judges eligibility at charting: one small differing part behind a named shared boundary, the differing part in one leaf, and an existing quick local check that is not paid or live>
+
+- Options: <the two options by defining mechanism>
+- Shared boundary: <where they diverge and the one small part that differs>
+- Outcome both owe: <the outcome both options owe>
+- Deciding property: <the property with its one-right-answer source, a realistic input plus the contract or priority that fixes the right answer>
+- Deciding check: <the existing quick local check that measures it, not paid or live. Timing only as a bound with a named source>
+- Preferred option: <the one the standing values favour>
+- Build order: <written out for this tie by "build the other option's slice only when its result can still change the winner". For a pass-or-fail check, preferred first and the other only if it fails. For an amount comparison, both slices>
+- Winner rule: <complete, written out for this tie. A sole passing option wins, equal or non-separating results keep the preferred option, and both failing ends the pass under the existing `failed` stop. For an amount comparison it names its direction (more or fewer wins), passing means meeting the outcome both owe, and equal means the same exact count or, for a timing bound, inside its named margin>
+- Brief criterion: <one done-criterion in the brief, that the kept option is the one this rule picks>
+- Freeze: <the planner froze an option-neutral deciding check before any variant exists, a committed test or the recorded-run script's content hash in `plan.md`, in the normal proof order. No option-specific test is planned>
+
+Builder steps:
+
+- Commit the common work and run the frozen check there as baseline evidence only. The winner rule reads the built slices only.
+- Build each slice as its own commit on the common commit and repair only inside the slice's named mechanism.
+- Apply the winner rule to the built slices only and keep the winner on the common commit. For a pass-or-fail check, build the other slice only when the preferred one fails with a wrong product result, and switch only then, writing one line in the report on why no repair inside the mechanism turns it green. For an amount comparison, build both slices and the better passing amount in the named direction wins, with equal results keeping the preferred option.
+- If a later change to the common work or the check's inputs voids the comparison, the seat that made the change reruns the rule before its next phase move, except a `check.repair` change by B goes to A under `check.fix` for the rerun. A land-time rebase changes inputs with no seat present and is a stated limit, not a rerun trigger, so the evidence stays bound to the last seat-reviewed inputs.
+
+Report evidence, for each built slice only:
+
+- The dropped slice's hash, the kept slice's commit subject and decisive lines, and one line on any switch. A skipped slice is recorded as not built and not disproved and never given a hash. The report resolves the held disagreement.
+
+Reviewing seat checks:
+
+- Read each built slice, the dropped by hash and the kept by subject, and check the same frozen check and inputs ran on every built slice, each slice implements its named mechanism, the rule yields the kept option, and the final diff holds the winner only. A wrong switch is a Fix.
 
 ## Leaf architecture
 
