@@ -12,4 +12,4 @@ Door transcript of the red run (`issues/open/autopilot-lean/exchange-runner/impl
 
 A `queued_command` attachment's timestamp is its arrival, but the line is appended only when Claude absorbs the queue, after the running tool call ends. A reader that must see input during a call reads the `queue-operation` `enqueue` record, whose `content` is the typed text or the `<hc from=...>` message.
 
-Applied 2026-12-12 by skills/chart-issues/scripts/input-records.ts:22 (commit e7891cc0): the shared claude input schema, the only claude input-record reader (exchange.ts and door-reset.ts), counts the enqueue record; the green live run of exchange-runner criterion 7 returned the collect call 0.39 s after the keys.
+Applied 2026-12-12 by skills/chart-issues/scripts/input-records.ts:22 (commit c869d299): the shared claude input schema, the only claude input-record reader (exchange.ts and door-reset.ts), counts the enqueue record; the green live run of exchange-runner criterion 7 returned the collect call 0.39 s after the keys.
