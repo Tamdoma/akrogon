@@ -1,0 +1,80 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: the leaf's seats on this host (uid 1000)
+    account: the logged-in codex harness account
+    credential:
+      name: harness logins
+      holder: machine
+    targets: [paid codex sessions started by the leaf's real-codex placement check (done-criterion 7), by the implementing and checking seats, retries under the lifecycle paid-launch rule]
+    fixtures: []
+    operations: [start codex with akrogon's template plus -C <dir> in an hc terminal at another folder, answer codex's folder-trust dialog, send one prompt, read its placement, stop it, run through akrogon run-check]
+    effects: paid model sessions on the logged-in codex account; codex's own session records and thread locks for those sessions; codex's folder-trust entries for the check's throwaway folders (answerTrust); the check's throwaway folders under the run's temp root; results under the leaf's implementation/ folder
+    bounds: none
+    stop_line: no writes beyond the run's temp root, the tier's own paths that `stopTier` removes, codex's own session records and folder-trust entries for those folders, and the leaf's implementation/ folder; a process or folder left after the check is reported with its pid or path
+retained: []
+proofs:
+  - operation: codex thread-writer lock to thread id to rollout
+    command: grep " <pid> " /proc/locks; stat -c %i ~/.codex/thread-writer-locks/*.lock; ls ~/.codex/sessions/2026/12/*/ | grep <thread-id>
+    identity: uid 1000 (operator login), read-only
+    target: codex-cli 0.177.1 pids 2853866 and 4049486 on this host
+    version: codex-cli 0.177.1, kernel 7.3.6-10-omarchy
+    date: '2026-12-12'
+    result: each pid holds one FLOCK WRITE whose inode equals one <thread-id>.lock; the matching rollout exists; its first session_meta payload.cwd equals the seat folder
+    cleanup: none needed (read only)
+    limits: two steady processes; no sub-threads, other homes, resume or -C observed
+    record: issues/chart/codex-transcript/forks/codex-route.md
+  - operation: codex lock at start and after /new
+    command: akrogon run-check --name new-probe --holder issues/chart/codex-transcript/direct -- new-probe.sh --turns 2 t64v <pid>
+    identity: uid 1000, logged-in codex account
+    target: a throwaway codex-cli 0.177.1 TUI in hc terminal t64v
+    version: codex-cli 0.177.1
+    date: '2026-12-12'
+    result: lock held at start before any prompt, rollout written only at the first message; after /new the old lock is released and a new thread's lock is held
+    cleanup: terminal killed and removed; the two probe rollouts stay in codex's own records
+    limits: one process, one /new; resume and fork not observed
+    record: issues/chart/codex-transcript/forks/codex-route.md
+  - operation: same-user /proc reads of a hardened codex seat
+    command: readlink /proc/<pid>/cwd; ls /proc/<pid>/fd; cat /proc/<pid>/{cmdline,comm,stat,status}
+    identity: uid 1000 (operator login), read-only
+    target: codex-cli 0.177.1 pids 2853866 and 4049486 on this host
+    version: codex-cli 0.177.1, kernel 7.3.6-10-omarchy, ptrace_scope 1
+    date: '2026-12-12'
+    result: cwd, fd and environ refused (EACCES); cmdline, comm, stat, status readable; children node_repl and codex-code-mode-host readable with cwd equal to the seat folder
+    cleanup: none needed (read only)
+    limits: two steady seats
+    record: issues/chart/codex-worktree-guard/forks/unknown-process.md
+  - operation: fresh codex --no-daemon refusal
+    command: setsid script -qc 'codex --no-daemon ...' in a scratch folder, readlink /proc/<pid>/cwd and ls /proc/<pid>/fd, then kill
+    identity: uid 1000, no prompt sent
+    target: codex-cli 0.177.3
+    version: codex-cli 0.177.3
+    date: '2026-12-12'
+    result: cwd and fd refused within seconds of start; no child at 3 s; an interactive codex with no arguments was readable
+    cleanup: process killed, scratch folder removed
+    limits: no lock or rollout check in that run
+    record: issues/chart/codex-worktree-guard/forks/unknown-process.md
+  - operation: refused same-uid pids by errno
+    command: python os.readlink over every same-uid /proc/<pid>/cwd, recording errno and state
+    identity: uid 1000, read-only
+    target: this host
+    version: kernel 7.3.6-10-omarchy
+    date: '2026-12-12'
+    result: 4 live refusals (user systemd and sd-pam in init.scope, 2 codex seats in one hc unit); 15 zombies answer ENOENT
+    cleanup: none needed
+    limits: one sample
+    record: issues/chart/codex-worktree-guard/slots/merged/map.md
+  - operation: codex rollout cwd records and lock file times
+    command: python over ~/.codex/sessions/**/rollout-*-01a26724-*.jsonl records with payload.cwd; stat ~/.codex/thread-writer-locks/01a26724-*.lock
+    identity: uid 1000, read-only
+    target: codex-cli 0.177.1 seat thread 01a26724
+    version: codex-cli 0.177.1
+    date: '2026-12-12'
+    result: session_meta (timestamp, cwd, no pid) plus 2 turn_context records with cwd; lock file birth, modify and change times equal the thread creation time
+    cleanup: none needed
+    limits: one thread; resume and -C not observed
+    record: issues/chart/codex-worktree-guard/forks/unknown-process.md
