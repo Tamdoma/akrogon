@@ -331,7 +331,7 @@ function sessionCreatedMs(path: string): number | null {
 
 const cwdRecord = z.object({
   type: z.union([z.literal('session_meta'), z.literal('turn_context')]),
-  payload: z.unknown(),
+  payload: z.unknown().optional(),
 });
 const cwdPayload = z.object({ cwd: z.string() }).passthrough();
 
