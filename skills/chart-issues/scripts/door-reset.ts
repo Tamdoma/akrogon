@@ -23,40 +23,12 @@ import {
   type Kind,
   type TranscriptRecord,
 } from '../../../src/transcript';
+import { inputSchema } from './input-records';
 
 const env = z
   .object({ DOOR_RESET_TURN_BOUND_MS: z.coerce.number().int().positive().default(600_000) })
   .parse(process.env);
 const resetWord: Record<Kind, string> = { claude: 'clear', codex: 'new', pi: 'new', agy: 'clear' };
-
-// Operator input is a record the harness writes when the operator submits or queues a prompt:
-// claude user/queued_command entries with a human origin, codex task_started and user messages,
-// pi user messages, agy user-input steps (type 14). Tool results, notifications and other record types
-// never parse as input.
-const inputSchema: Record<Kind, z.ZodType> = {
-  claude: z
-    .object({
-      type: z.string(),
-      origin: z.object({ kind: z.string() }).optional(),
-      attachment: z.object({ type: z.string(), origin: z.object({ kind: z.string() }).optional() }).optional(),
-    })
-    .refine(
-      (e) =>
-        (e.type === 'user' && e.origin?.kind === 'human') ||
-        (e.type === 'attachment' && e.attachment?.type === 'queued_command' && e.attachment.origin?.kind === 'human'),
-    ),
-  codex: z
-    .object({ type: z.string(), payload: z.object({ type: z.string(), role: z.string().optional() }).optional() })
-    .refine(
-      (e) =>
-        (e.type === 'event_msg' && e.payload?.type === 'task_started') ||
-        (e.type === 'response_item' && e.payload?.type === 'message' && e.payload.role === 'user'),
-    ),
-  pi: z
-    .object({ type: z.string(), message: z.object({ role: z.string() }).optional() })
-    .refine((e) => e.type === 'message' && e.message?.role === 'user'),
-  agy: z.object({ step_type: z.literal(14) }),
-};
 
 const [a, log, start]: [string, string, string] = z
   .tuple([z.string().min(1), z.string().min(1), z.string().min(1)])
