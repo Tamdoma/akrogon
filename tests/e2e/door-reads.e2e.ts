@@ -9,7 +9,8 @@
 //      bun test --timeout=2400000 ./tests/e2e/door-reads.e2e.ts
 // Planned sessions: the door and at most one consultant it starts.
 import { test, expect } from 'bun:test';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { once } from 'node:events';
+import { mkdirSync, readFileSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { globalSchema, type GlobalConfig } from '../../src/config';
@@ -47,7 +48,9 @@ const record = z.looseObject({
 type Step = { kind: 'use'; name: string; input: Record<string, unknown> } | { kind: 'result'; text: string };
 
 function steps(path: string): Step[] {
-  return readFileSync(path, 'utf8')
+  const text: string = readFileSync(path, 'utf8');
+  return text
+    .slice(0, text.lastIndexOf('\n') + 1)
     .split('\n')
     .filter((line: string) => line.trim() !== '')
     .flatMap((line: string): Step[] => {
@@ -73,6 +76,22 @@ function firstAsk(all: Step[]): number {
       step.name === 'Bash' &&
       /akrogon\s+seat\s+--slot|hc\s+send\s+--json\s+\S+\s+["']You are slot/.test(z.string().parse(step.input.command)),
   );
+}
+
+// The child can start before Claude flushes the Bash call to the door transcript.
+async function throughAsk(path: string): Promise<Step[]> {
+  const changes: FSWatcher = watch(path);
+  const signal: AbortSignal = AbortSignal.timeout(60_000);
+  try {
+    let all: Step[] = steps(path);
+    while (firstAsk(all) === -1) {
+      await once(changes, 'change', { signal });
+      all = steps(path);
+    }
+    return all;
+  } finally {
+    changes.close();
+  }
 }
 
 // Every line the door's tools returned, a Read tool's line numbers removed.
@@ -194,13 +213,13 @@ test(
         events.stop();
       }
       tier.record('door-screen.txt', (await tier.hc(['read', address])).stdout);
-      const all: Step[] = steps(transcript);
-      tier.record('steps.json', all);
-      const at: number = firstAsk(all);
-      expect(at, 'the door asked its consultant').toBeGreaterThan(-1);
       const child: Seen | undefined = delivered(seats, address);
       expect(child, 'the consultant started its first task').toBeDefined();
       tier.record('delivery.json', child);
+      const all: Step[] = await throughAsk(transcript);
+      tier.record('steps.json', all);
+      const at: number = firstAsk(all);
+      expect(at, 'the door asked its consultant').toBeGreaterThan(-1);
       tier.record('first-ask.json', all[at]);
       const lines: Set<string> = returnedLines(all.slice(0, at));
       const own: Map<string, string[]> = ownHeadings();
