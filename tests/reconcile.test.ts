@@ -5,14 +5,17 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
+  readlinkSync,
   renameSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { basename, dirname, resolve } from 'node:path';
 import {
   fixture,
@@ -1382,6 +1385,473 @@ test('stuck agent branch ref reports the delete error; failed unlock leaves the 
     expect((await worktreeList(f)).split('\n\n').some((s) => s.startsWith(`worktree ${partial}`))).toBe(false);
     expect(keptReport(f).some((entry) => entry.path === partial)).toBe(true);
   } finally {
+    await f.clean();
+  }
+});
+
+// Hidden-process hold: a non-dumpable stand-in (prctl PR_SET_DUMPABLE 0 and PR_SET_NAME, execed
+// through a symlink named for its identity) whose cwd and fd reads refuse same-uid reads, scanned
+// through a fixture proc root holding only symlinks to its real /proc/<pid> plus the real locks and
+// uptime, so no other host process can enter the scan. `hold`-marker is written after every flock.
+const hiddenStandinSource: string = `
+import ctypes, fcntl, os, sys, time
+ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)
+ctypes.CDLL(None).prctl(15, sys.argv[2].encode(), 0, 0, 0)
+held = []
+for path in sys.argv[4:]:
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    fd = open(path, 'a+')
+    if sys.argv[3] == 'lock':
+        fcntl.flock(fd, fcntl.LOCK_EX)
+    held.append(fd)
+with open(sys.argv[1], 'w') as marker:
+    marker.write(str(os.getpid()))
+while True:
+    time.sleep(3600)
+`;
+
+function writeHiddenStandin(f: Fixture): string {
+  const path: string = resolve(f.home, 'hidden-standin.py');
+  if (!existsSync(path)) writeFileSync(path, hiddenStandinSource);
+  return path;
+}
+
+async function spawnHidden(
+  f: Fixture,
+  name: string,
+  cwd: string,
+  kind: 'lock' | 'none',
+  paths: string[],
+): Promise<{ proc: Bun.Subprocess; pid: number }> {
+  const bin: string = resolve(f.home, 'hidden-bin');
+  mkdirSync(bin, { recursive: true });
+  const exe: string = resolve(bin, name);
+  if (!existsSync(exe)) symlinkSync(z.string().parse(Bun.which('python3')), exe);
+  const marker: string = resolve(f.home, `hidden-ready-${name}-${randomUUID()}`);
+  const proc: Bun.Subprocess = Bun.spawn([exe, writeHiddenStandin(f), marker, name, kind, ...paths], {
+    cwd,
+    stdout: 'ignore',
+    stderr: 'ignore',
+  });
+  const pid: number = z.number().parse(parseInt((await readMarker(marker)).trim()));
+  expect(proc.pid).toBe(pid);
+  expect(readFileSync(`/proc/${pid}/comm`, 'utf8').trim()).toBe(name);
+  for (const read of [(): string => readlinkSync(`/proc/${pid}/cwd`), (): string[] => readdirSync(`/proc/${pid}/fd`)]) {
+    try {
+      read();
+      throw new Error(`stand-in ${pid} read succeeded`);
+    } catch (error) {
+      expect(['EACCES', 'EPERM']).toContain((error as NodeJS.ErrnoException).code);
+    }
+  }
+  return { proc, pid };
+}
+
+function hiddenProcRoot(f: Fixture, pids: number[]): string {
+  const root: string = procRoot(f);
+  mkdirSync(root, { recursive: true });
+  for (const entry of readdirSync(root)) rmSync(resolve(root, entry), { recursive: true, force: true });
+  symlinkSync('/proc/locks', resolve(root, 'locks'));
+  symlinkSync('/proc/uptime', resolve(root, 'uptime'));
+  for (const pid of pids) symlinkSync(`/proc/${pid}`, resolve(root, String(pid)));
+  return root;
+}
+
+function hiddenEnv(f: DispatchFixture, codexHome: string): NodeJS.ProcessEnv {
+  return { ...f.env, AKROGON_PROC_ROOT: procRoot(f), CODEX_HOME: codexHome };
+}
+
+function procStartMs(pid: number): number {
+  const stat: string = readFileSync(`/proc/${pid}/stat`, 'utf8');
+  const ticks: number = Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19]);
+  const uptimeSec: number = Number(readFileSync('/proc/uptime', 'utf8').split(' ')[0]);
+  return Date.now() - uptimeSec * 1000 + ticks * 10;
+}
+
+const iso = (ms: number): string => new Date(ms).toISOString();
+
+function metaRecord(
+  thread: string,
+  payloadTsMs: number,
+  cwd: string,
+  id: string = thread,
+  recordTsMs?: number,
+): object {
+  return {
+    type: 'session_meta',
+    timestamp: iso(recordTsMs ?? payloadTsMs),
+    payload: { id, timestamp: iso(payloadTsMs), cwd },
+  };
+}
+
+function contextRecord(payload: unknown, tsMs: number): object {
+  return { type: 'turn_context', timestamp: iso(tsMs), payload };
+}
+
+function writeRolloutRecords(home: string, thread: string, records: object[]): string {
+  const dir: string = resolve(home, 'sessions', '2026', '12', '12');
+  mkdirSync(dir, { recursive: true });
+  const path: string = resolve(dir, `rollout-20261212T000000-${thread}.jsonl`);
+  writeFileSync(path, records.map((record: object): string => JSON.stringify(record)).join('\n') + '\n');
+  return path;
+}
+
+const lockPath = (home: string, thread: string): string => resolve(home, 'thread-writer-locks', `${thread}.lock`);
+
+async function mergedCandidate(f: DispatchFixture, slug: string): Promise<string> {
+  const path: string = await dispatchLeaf(f, slug);
+  const worktree: string = readState(path).worktree!;
+  await closeTab(f, readState(path).tab!);
+  saveState(path, { ...readState(path), phase: 'merged' });
+  return worktree;
+}
+
+function keptReason(f: DispatchFixture, path: string): string | undefined {
+  return keptReport(f).find((entry) => entry.path === path)?.reason;
+}
+
+test('hidden codex with no held thread lock keeps a clean merged worktree unreadable', async () => {
+  const f: DispatchFixture = await dispatchFixture();
+  let standin: Bun.Subprocess | undefined;
+  try {
+    const worktree: string = await mergedCandidate(f, 'hidden-leaf');
+    const home: string = resolve(f.home, 'codex');
+    mkdirSync(home, { recursive: true });
+    standin = (await spawnHidden(f, 'codex', worktree, 'none', [resolve(f.home, 'dummy')])).proc;
+    const pid: number = standin.pid;
+    hiddenProcRoot(f, [pid]);
+    expect(outcome(await next(f, ['--all'], hiddenEnv(f, home)))).toEqual({ code: 0, stderr: '' });
+    expect(existsSync(worktree)).toBe(true);
+    expect(keptReason(f, worktree)).toBe(`process ${pid} (codex) unreadable`);
+  } finally {
+    standin?.kill('SIGKILL');
+    if (standin !== undefined) await standin.exited;
+    await f.clean();
+  }
+});
+
+test('hidden stand-in with a non-harness name does not hold a clean merged worktree', async () => {
+  const f: DispatchFixture = await dispatchFixture();
+  let standin: Bun.Subprocess | undefined;
+  try {
+    const worktree: string = await mergedCandidate(f, 'twin-leaf');
+    const home: string = resolve(f.home, 'codex');
+    mkdirSync(home, { recursive: true });
+    standin = (await spawnHidden(f, 'standin', worktree, 'none', [resolve(f.home, 'dummy')])).proc;
+    hiddenProcRoot(f, [standin.pid]);
+    expect(outcome(await next(f, ['--all'], hiddenEnv(f, home)))).toEqual({ code: 0, stderr: '' });
+    expect(existsSync(worktree)).toBe(false);
+    expect(keptReason(f, worktree)).toBeUndefined();
+  } finally {
+    standin?.kill('SIGKILL');
+    if (standin !== undefined) await standin.exited;
+    await f.clean();
+  }
+});
+
+test('an unplaced hidden codex holds every store worktree pass and spares temp and host sweeps', async () => {
+  const f: DispatchFixture = await dispatchFixture();
+  let standin: Bun.Subprocess | undefined;
+  try {
+    const worktree: string = await mergedCandidate(f, 'held-leaf');
+    leaf(f, 'gone-leaf', 'merged');
+    const home: string = resolve(f.home, 'codex');
+    mkdirSync(home, { recursive: true });
+    standin = (await spawnHidden(f, 'codex', f.root, 'none', [resolve(f.home, 'dummy')])).proc;
+    const pid: number = standin.pid;
+    hiddenProcRoot(f, [pid]);
+    const reason: string = `process ${pid} (codex) unreadable`;
+    const store: string = storeDir(f);
+    const storeJunk: string = resolve(store, 'junk-held');
+    mkdirSync(storeJunk, { recursive: true });
+    writeFileSync(resolve(storeJunk, 'file'), 'x');
+    const oldJunk: string = resolve(f.root, 'issues/worktrees/old-junk');
+    mkdirSync(oldJunk, { recursive: true });
+    writeFileSync(resolve(oldJunk, 'file'), 'x');
+    const verifyCopy: string = resolve(store, 'verify-held');
+    await command(['git', 'worktree', 'add', '--detach', verifyCopy], f.root);
+    const temp: string = resolve(repoTempDir(f), 'gone-leaf-tmp');
+    mkdirSync(temp, { recursive: true });
+    writeFileSync(resolve(temp, 'file'), 'x');
+    const verifyPass: string = resolve(f.home, 'verify-passes', 'old-pass');
+    mkdirSync(verifyPass, { recursive: true });
+    const old: Date = new Date(Date.now() - 2 * 3_600_000);
+    utimesSync(verifyPass, old, old);
+    const retiredLock: string = resolve(f.home, '.akrogon', 'run.lock');
+    mkdirSync(dirname(retiredLock), { recursive: true });
+    writeFileSync(retiredLock, '');
+    expect(outcome(await next(f, ['--all'], hiddenEnv(f, home)))).toEqual({ code: 0, stderr: '' });
+    for (const path of [worktree, verifyCopy, storeJunk, oldJunk]) {
+      expect(existsSync(path), path).toBe(true);
+      expect(keptReason(f, path), path).toBe(reason);
+    }
+    expect(existsSync(temp)).toBe(false);
+    expect(existsSync(verifyPass)).toBe(false);
+    expect(existsSync(retiredLock)).toBe(false);
+  } finally {
+    standin?.kill('SIGKILL');
+    if (standin !== undefined) await standin.exited;
+    await f.clean();
+  }
+});
+
+test('a placed hidden codex counts inside its newest rollout folder only', async () => {
+  const f: DispatchFixture = await dispatchFixture();
+  let standin: Bun.Subprocess | undefined;
+  try {
+    leaf(f, 'gone-leaf', 'merged');
+    const home: string = resolve(f.home, 'codex');
+    const thread: string = randomUUID();
+    const store: string = storeDir(f);
+    const folder: string = resolve(store, 'placed');
+    const olderA: string = resolve(store, 'older-a');
+    const olderB: string = resolve(store, 'older-b');
+    for (const dir of [folder, olderA, olderB]) {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(resolve(dir, 'file'), 'x');
+    }
+    const beside: string = resolve(store, 'verify-beside');
+    await command(['git', 'worktree', 'add', '--detach', beside], f.root);
+    const under: string = resolve(folder, 'verify-under');
+    await command(['git', 'worktree', 'add', '--detach', under], f.root);
+    standin = (await spawnHidden(f, 'codex', f.root, 'lock', [lockPath(home, thread)])).proc;
+    const pid: number = standin.pid;
+    const start: number = procStartMs(pid);
+    writeRolloutRecords(home, thread, [
+      metaRecord(thread, start + 1200, olderA),
+      contextRecord({ cwd: olderB }, start + 1300),
+      contextRecord({ cwd: folder }, start + 1400),
+    ]);
+    hiddenProcRoot(f, [pid]);
+    expect(outcome(await next(f, ['--all'], hiddenEnv(f, home)))).toEqual({ code: 0, stderr: '' });
+    expect(existsSync(folder)).toBe(true);
+    expect(keptReason(f, folder)).toBe(`process ${pid} inside`);
+    for (const path of [olderA, olderB, beside, under]) expect(existsSync(path), path).toBe(false);
+  } finally {
+    standin?.kill('SIGKILL');
+    if (standin !== undefined) await standin.exited;
+    await f.clean();
+  }
+});
+
+test('a placed hidden codex counts inside folders containing each of its thread folders', async () => {
+  const f: DispatchFixture = await dispatchFixture();
+  let standin: Bun.Subprocess | undefined;
+  try {
+    leaf(f, 'gone-leaf', 'merged');
+    const home: string = resolve(f.home, 'codex');
+    const store: string = storeDir(f);
+    const containing: string = resolve(store, 'placed-a');
+    const folderA: string = resolve(containing, 'sub');
+    const folderB: string = resolve(store, 'placed-b');
+    const beside: string = resolve(store, 'beside');
+    for (const dir of [folderA, folderB, beside]) {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(resolve(dir, 'file'), 'x');
+    }
+    const threads: string[] = [randomUUID(), randomUUID()];
+    standin = (
+      await spawnHidden(
+        f,
+        'codex',
+        f.root,
+        'lock',
+        threads.map((thread: string) => lockPath(home, thread)),
+      )
+    ).proc;
+    const pid: number = standin.pid;
+    const start: number = procStartMs(pid);
+    writeRolloutRecords(home, threads[0], [metaRecord(threads[0], start + 1200, folderA)]);
+    writeRolloutRecords(home, threads[1], [metaRecord(threads[1], start + 1200, folderB)]);
+    hiddenProcRoot(f, [pid]);
+    expect(outcome(await next(f, ['--all'], hiddenEnv(f, home)))).toEqual({ code: 0, stderr: '' });
+    for (const path of [containing, folderB]) {
+      expect(existsSync(path), path).toBe(true);
+      expect(keptReason(f, path), path).toBe(`process ${pid} inside`);
+    }
+    expect(existsSync(beside)).toBe(false);
+  } finally {
+    standin?.kill('SIGKILL');
+    if (standin !== undefined) await standin.exited;
+    await f.clean();
+  }
+});
+
+test('each placement doubt leaves a hidden codex unplaced until it clears', async () => {
+  const f: DispatchFixture = await dispatchFixture();
+  let standin: Bun.Subprocess | undefined;
+  try {
+    const worktree: string = await mergedCandidate(f, 'series-leaf');
+    const home: string = resolve(f.home, 'codex');
+    const threads: string[] = [randomUUID(), randomUUID()];
+    standin = (
+      await spawnHidden(
+        f,
+        'codex',
+        f.root,
+        'lock',
+        threads.map((thread: string) => lockPath(home, thread)),
+      )
+    ).proc;
+    const pid: number = standin.pid;
+    const start: number = procStartMs(pid);
+    const unreadable: string = `process ${pid} (codex) unreadable`;
+    const inside: string = `process ${pid} inside`;
+    const qualifying = (thread: string, records?: object[]): string =>
+      writeRolloutRecords(
+        home,
+        thread,
+        records ?? [metaRecord(thread, start + 1200, worktree), contextRecord({ cwd: worktree }, start + 1300)],
+      );
+    const pass = async (): Promise<string | undefined> => {
+      expect(outcome(await next(f, ['--all'], hiddenEnv(f, home)))).toEqual({ code: 0, stderr: '' });
+      expect(existsSync(worktree)).toBe(true);
+      return keptReason(f, worktree);
+    };
+    hiddenProcRoot(f, [pid]);
+    qualifying(threads[0]);
+    const rolloutB: string = qualifying(threads[1]);
+    expect(await pass()).toBe(inside);
+    rmSync(rolloutB);
+    expect(await pass()).toBe(unreadable);
+    qualifying(threads[1], [
+      metaRecord(threads[1], start - 60_000, worktree, threads[1], start + 60_000),
+      contextRecord({ cwd: worktree }, start + 1300),
+    ]);
+    expect(await pass()).toBe(unreadable);
+    qualifying(threads[1], [
+      metaRecord(threads[1], start + 1200, worktree),
+      contextRecord({ cwd: 'relative/path' }, start + 1300),
+    ]);
+    expect(await pass()).toBe(unreadable);
+    qualifying(threads[1], [metaRecord(threads[1], start + 1200, worktree), contextRecord({}, start + 1300)]);
+    expect(await pass()).toBe(unreadable);
+    qualifying(threads[1], [metaRecord(threads[1], start + 1200, worktree), contextRecord('changed', start + 1300)]);
+    expect(await pass()).toBe(unreadable);
+    qualifying(threads[1]);
+    qualifying(threads[0], [
+      metaRecord(threads[0], start + 1200, worktree, randomUUID()),
+      contextRecord({ cwd: worktree }, start + 1300),
+    ]);
+    expect(await pass()).toBe(unreadable);
+    qualifying(threads[0]);
+    const dangling: string = resolve(home, 'thread-writer-locks', 'dangling.lock');
+    symlinkSync(resolve(f.home, 'missing-target'), dangling);
+    expect(await pass()).toBe(unreadable);
+    rmSync(dangling);
+    expect(await pass()).toBe(inside);
+  } finally {
+    standin?.kill('SIGKILL');
+    if (standin !== undefined) await standin.exited;
+    await f.clean();
+  }
+});
+
+test('a held-lock set changed after the rollout read leaves a hidden codex unplaced', async () => {
+  const f: DispatchFixture = await dispatchFixture();
+  const writers: Bun.Subprocess[] = [];
+  let standin: Bun.Subprocess | undefined;
+  try {
+    const worktree: string = await mergedCandidate(f, 'lockchange-leaf');
+    const home: string = resolve(f.home, 'codex');
+    const thread: string = randomUUID();
+    standin = (await spawnHidden(f, 'codex', f.root, 'lock', [lockPath(home, thread)])).proc;
+    const pid: number = standin.pid;
+    const start: number = procStartMs(pid);
+    const rollout: string = writeRolloutRecords(home, thread, [
+      metaRecord(thread, start + 1200, worktree),
+      contextRecord({ cwd: worktree }, start + 1300),
+    ]);
+    utimesSync(rollout, new Date(0), new Date());
+    const holderLine: string =
+      readFileSync('/proc/locks', 'utf8')
+        .split('\n')
+        .filter((line: string): boolean => line.includes(` ${pid} `) && !line.includes('->'))
+        .join('\n') + '\n';
+    expect(holderLine).toContain(pid.toString());
+    const root: string = procRoot(f);
+    mkdirSync(root, { recursive: true });
+    for (const entry of readdirSync(root)) rmSync(resolve(root, entry), { recursive: true, force: true });
+    symlinkSync('/proc/uptime', resolve(root, 'uptime'));
+    symlinkSync(`/proc/${pid}`, resolve(root, String(pid)));
+    const locksFifo: string = resolve(root, 'locks');
+    const made: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync(['mkfifo', locksFifo]);
+    expect(made.exitCode).toBe(0);
+    const writerSource = (body: string): string => {
+      const path: string = resolve(f.home, `fifo-${randomUUID()}.py`);
+      writeFileSync(path, body);
+      return path;
+    };
+    const readyA: string = resolve(f.home, 'fifo-a-ready');
+    const writerA: Bun.Subprocess = Bun.spawn(
+      [
+        z.string().parse(Bun.which('python3')),
+        writerSource(
+          `import os,sys\nopen(sys.argv[2],'w').write('ready')\nfd=os.open(sys.argv[1],os.O_WRONLY)\nos.write(fd,sys.argv[3].encode())\nos.close(fd)\n`,
+        ),
+        locksFifo,
+        readyA,
+        holderLine,
+      ],
+      { stdout: 'ignore', stderr: 'inherit' },
+    );
+    writers.push(writerA);
+    await readMarker(readyA);
+    const readyB: string = resolve(f.home, 'fifo-b-ready');
+    const doneB: string = resolve(f.home, 'fifo-b-done');
+    const watcher: Bun.Subprocess = Bun.spawn(
+      [
+        z.string().parse(Bun.which('python3')),
+        writerSource(
+          `import os,sys,time\nopen(sys.argv[3],'w').write('ready')\nwhile os.stat(sys.argv[2]).st_atime==0:\n    time.sleep(0.005)\nfd=os.open(sys.argv[1],os.O_WRONLY)\nos.write(fd,b'')\nos.close(fd)\nopen(sys.argv[4],'w').write('done')\n`,
+        ),
+        locksFifo,
+        rollout,
+        readyB,
+        doneB,
+      ],
+      { stdout: 'ignore', stderr: 'inherit' },
+    );
+    writers.push(watcher);
+    await readMarker(readyB);
+    expect(outcome(await next(f, ['--all'], hiddenEnv(f, home)))).toEqual({ code: 0, stderr: '' });
+    expect(existsSync(worktree)).toBe(true);
+    expect(keptReason(f, worktree)).toBe(`process ${pid} (codex) unreadable`);
+    await readMarker(doneB);
+    await writerA.exited;
+    await watcher.exited;
+  } finally {
+    for (const writer of writers) writer.kill('SIGKILL');
+    for (const writer of writers) await writer.exited;
+    standin?.kill('SIGKILL');
+    if (standin !== undefined) await standin.exited;
+    await f.clean();
+  }
+});
+
+test('candidates held by a hidden codex are removed after it exits', async () => {
+  const f: DispatchFixture = await dispatchFixture();
+  let standin: Bun.Subprocess | undefined;
+  try {
+    const worktree: string = await mergedCandidate(f, 'exit-leaf');
+    const home: string = resolve(f.home, 'codex');
+    mkdirSync(home, { recursive: true });
+    standin = (await spawnHidden(f, 'codex', worktree, 'none', [resolve(f.home, 'dummy')])).proc;
+    const pid: number = standin.pid;
+    hiddenProcRoot(f, [pid]);
+    expect(outcome(await next(f, ['--all'], hiddenEnv(f, home)))).toEqual({ code: 0, stderr: '' });
+    expect(existsSync(worktree)).toBe(true);
+    expect(keptReason(f, worktree)).toBe(`process ${pid} (codex) unreadable`);
+    standin.kill('SIGKILL');
+    await standin.exited;
+    standin = undefined;
+    expect(outcome(await next(f, ['--all'], hiddenEnv(f, home)))).toEqual({ code: 0, stderr: '' });
+    expect(existsSync(worktree)).toBe(false);
+  } finally {
+    standin?.kill('SIGKILL');
+    if (standin !== undefined) await standin.exited;
     await f.clean();
   }
 });
