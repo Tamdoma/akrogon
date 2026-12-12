@@ -54,6 +54,17 @@ async function seatA(core: HcCore, slug: string): Promise<Terminal> {
   return found[0];
 }
 
+// The address of A's reopened terminal after the implement reset replaced the original one.
+async function reopenedA(core: HcCore, slug: string, notAddress: string): Promise<string> {
+  for (let attempt = 0; attempt < 150; attempt++) {
+    const found: Terminal[] = await core.terminals({ 'akrogon.leaf': slug, 'akrogon.seat': 'a' }, false);
+    const alt: Terminal | undefined = found.find((t) => t.address !== notAddress);
+    if (alt !== undefined) return alt.address;
+    await Bun.sleep(200);
+  }
+  throw new Error(`no reopened A terminal for ${slug}`);
+}
+
 async function seatB(core: HcCore, slug: string): Promise<Terminal> {
   const found: Terminal[] = await core.terminals({ 'akrogon.leaf': slug, 'akrogon.seat': 'b' }, false);
   expect(found).toHaveLength(1);
@@ -82,14 +93,13 @@ test('a phase run during the turn and the turn-end pass prompt the next idle tur
     // The implement turn is held working as well: a turn the stand-in ends without reporting is a silent
     // stop that D13 re-prompts, so the second pass must run while the prompted turn is still open.
     Bun.spawnSync(['mkfifo', gate]);
-    // C4.1: two passes over the same idle turn send one task.
+    // C4.1: two passes over the same idle turn send one task. The move's reset reopens A (the fake
+    // harness resets by reopening), so the implement task goes to the fresh terminal, once.
     expect((await cli(f, ['next', 'hd-turn'], f.root, core.env)).code).toBe(0);
     expect((await cli(f, ['next', 'hd-turn'], f.root, core.env)).code).toBe(0);
-    expect(core.tasks(seat.address)).toEqual([
-      `plan-issue hd-turn slot=A phase=plan.synthesis leaf=${path}`,
-      `implement-issue hd-turn slot=A phase=implement leaf=${path}`,
-    ]);
-    expect(readState(path).prompted.A).toMatchObject({ address: seat.address });
+    const reopened: string = await reopenedA(core, 'hd-turn', seat.address);
+    expect(core.tasks(reopened)).toEqual([`implement-issue hd-turn slot=A phase=implement leaf=${path}`]);
+    expect(readState(path).prompted.A).toMatchObject({ address: reopened });
     writeFileSync(gate, 'go\n');
   } finally {
     await teardown(f, core, 'hd-turn');
