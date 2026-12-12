@@ -1,0 +1,68 @@
+slug: one-implement-mode
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by:
+  - tie-test
+sources:
+  - "Tamdoma/akrogon#201"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak0c83ff6c89e7875fd994dfd5cc841f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t64h
+  B:
+    session: infra
+    address: t64p
+prompted:
+  B:
+    turn: 2
+    address: t64p
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T14:38:11.297Z
+broadcast:
+  kind: issue
+  name: inline-everywhere
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/inline-everywhere
+  pushed: d96a0f82a937824cf33866a477d7471d4fac8bc5
+  sources:
+    - "Tamdoma/akrogon#201"
+frozen:
+  tests/config.test.ts: 3cd9185c7d03cf7fc4e02b9f6cef7b1c319ee46e
+  tests/direct-timing.test.ts: 03daa176380189aa2c61fd3ea48534413a18647e
+  tests/e2e/brake.e2e.ts: 32a3f092f2b7b90d35e4f332d4b78277b3afebc7
+  tests/e2e/seat-reset.e2e.ts: 78d25868750d2964903442f590c5acd44550d4b9
+  tests/hc-delivery.test.ts: 71e41ef7c7448d667cb2b2b6f1927d8f009baf19
+  tests/init.test.ts: 5eb9ea11ebe87776cd20b1f267573dc64a442ae0
+  tests/keep-rule.test.ts: da3aeb3562f8ce7447b90dee4dab56336364267f
+  tests/next.test.ts: ee5ed7bc92374418e66fe7dc13738bae230a37c8
+  tests/phase.test.ts: 5b08e4ed28e28e8414bd1c2c9c15bfc74bd81fd8
+  tests/reconcile.test.ts: 5ee788bf44ab530495047fe93d276fba38555ffd
+  tests/retired-debate.test.ts: a6408284e368663254626753610023989308e36f
+  tests/review-seats.test.ts: 15ab59a5c5e02892a1fb538bfc14fba8891666ab
+  tests/run-check.test.ts: 88a24bb8c0a99fdd32017309ca73c2e3a0aa7b36
+  tests/run-units.test.ts: b41143b00e3b85b2889cab55922ee3b33e4bb973
+  tests/seat-reset.test.ts: 9e7613c084ff6d7e19de35084afc6d434e6d07ed
+  tests/status-json.test.ts: 2e0a477a405a5a0906a3dce331fd5a61be58429f
+  tests/timing-report.test.ts: 122bc1b0184e03101029f7ce1ea978e15efbf930
+  tests/timing.test.ts: cb4914c5b350ff0ba6946acd24c9bac666cd9aa3
+frozen_cited: []

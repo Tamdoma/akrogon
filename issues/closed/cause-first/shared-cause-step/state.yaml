@@ -1,0 +1,38 @@
+slug: shared-cause-step
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akae88a73cee97fbf4b270c98b92d6ac
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t64m
+  B:
+    session: infra
+    address: t64q
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T14:15:33.880Z
+frozen: {}
+frozen_cited: []

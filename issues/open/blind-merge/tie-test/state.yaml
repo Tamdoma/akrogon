@@ -1,8 +1,0 @@
-slug: tie-test
-phase: plan.synthesis
-created: '2026-12-12'
-repo: akrogon
-blocked-by:
-  - relabel-returns
-sources:
-  - Tamdoma/akrogon#204

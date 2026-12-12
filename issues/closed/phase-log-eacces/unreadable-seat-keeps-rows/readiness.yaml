@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: same-user /proc reads of a non-dumpable process
+    command: akrogon run-check --holder issues/chart/phase-log-eacces/direct --name unreadable-proc -- probe.sh (python3 child calls prctl(PR_SET_DUMPABLE,0); bun reads /proc/<pid>/cmdline, stat, environ and lists fd)
+    identity: uid 1000 (operator login)
+    target: this host's /proc
+    version: bun 1.4.5, kernel 7.3.6-10-omarchy, ptrace_scope 1
+    date: '2026-12-12'
+    result: cmdline ok, stat ok, environ EACCES, fd EACCES; entries owned by uid 0
+    cleanup: child killed and confirmed gone
+    limits: this host and kernel only; does not show EPERM paths or other hosts
+    record: issues/chart/phase-log-eacces/forks/unreadable-process.md
+  - operation: live codex process /proc reads
+    command: stat and cat /proc/<pid>/environ for running codex pids 2853866 and 4049486
+    identity: uid 1000 (operator login)
+    target: codex-cli 0.177.1 processes on this host
+    version: codex-cli 0.177.1
+    date: '2026-12-12'
+    result: environ owned by root, read refused; cmdline readable
+    cleanup: none needed (read only)
+    limits: shows the trigger exists; the leaf's own proof uses a test seat, not codex
+    record: issues/chart/phase-log-eacces/forks/unreadable-process.md
+  - operation: a Bun program making itself non-dumpable
+    command: akrogon run-check --holder issues/chart/phase-log-eacces/direct --name bun-nondumpable -- bunprobe.sh (bun program calls prctl(4,0,...) through bun:ffi dlopen libc.so.6 and waits; the shell reads /proc/<pid>/cmdline and environ and lists fd)
+    identity: uid 1000 (operator login)
+    target: this host's /proc
+    version: bun 1.4.5, kernel 7.3.6-10-omarchy
+    date: '2026-12-12'
+    result: prctl returned 0; cmdline ok, environ refused, fd refused
+    cleanup: child killed and confirmed stopped
+    limits: does not show the program running as an hc seat or taking a prompt
+    record: issues/chart/phase-log-eacces/forks/unreadable-process.md

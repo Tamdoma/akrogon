@@ -1,0 +1,40 @@
+slug: relabel-returns
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#204"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akc45a517383b18e09bc2e5dd984e348
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t63x
+  B:
+    session: infra
+    address: t641
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T13:03:27.109Z
+frozen:
+  tests/record-allowlist.test.ts: ac1171d099bb3498b1afd0b158b689ea47e08041
+frozen_cited: []

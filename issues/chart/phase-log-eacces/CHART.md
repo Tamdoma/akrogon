@@ -39,6 +39,13 @@ none
 
 - signposts: operator 2026-12-12, original in issues/chart/blind-merge/forks/signposts.md
 
+- handed off: unreadable-seat-keeps-rows (issues/open/phase-log-eacces), 2026-12-12
+- leaf review: three checks of the exact files with B, C, D, each fresh; 17 findings fixed after check 1, 4 after check 2; at check 3, 4 agreed and 1 overruled, all written under design.md ## Held disagreements
+- filed: Tamdoma/akrogon#205 (codex transcript discovery and e2e codex expectations), under signpost 4a
+- consultant: B pi openai/gpt-6.3-astra high, C claude claude-fable-5-2 medium, D pi meta/muse-wonder-full-1.0 high; none dropped
+- closed: none
+- usage: chart phase-log-eacces - operator wait 26.4 min, operator turns 5; A=65580, B=14611, C=67200, D=76150 output; outcome done
+
 ## Mode record
 
 - mode 2026-12-12T09:57:44Z t57w /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/2a8dd559-524f-4483-9435-9e56ddb32a0a.jsonl: on semi-autopilot; handed inline-everywhere (Tamdoma/akrogon#201), phase-log-eacces (Tamdoma/akrogon#203); consultants B, C, D door-created, not yet started
@@ -46,3 +53,7 @@ none
 - mode 2026-12-12T10:13:12Z t57w /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/2a8dd559-524f-4483-9435-9e56ddb32a0a.jsonl: changed list; handed phase-log-eacces (Tamdoma/akrogon#203), inline-everywhere (Tamdoma/akrogon#201), cause-first (operator signposts answer 4, 2026-12-12) on semi-autopilot; blind-merge stays no autopilot; consultants B t62s, C t62t, D t62v
 
 ## Left open
+
+- none
+
+Handed off 2026-12-12

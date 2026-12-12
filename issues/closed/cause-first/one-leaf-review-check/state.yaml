@@ -1,0 +1,47 @@
+slug: one-leaf-review-check
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akb5ff13a1f5c38767c88f0cdd8520dc
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t64n
+  B:
+    session: infra
+    address: t64r
+prompted:
+  B:
+    turn: 1
+    address: t64r
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T14:18:16.013Z
+broadcast:
+  kind: issue
+  name: cause-first
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/cause-first
+  pushed: 1296f62155bfc0b366207d35d535cf3769448541
+  sources: []
+frozen: {}
+frozen_cited: []

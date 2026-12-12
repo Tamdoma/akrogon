@@ -33,6 +33,8 @@ Route: direct
 
 - After the next release link, door: the first chart run with consultants is read against the new `## Handoff` text (#202 Done when, second clause), with its consultant count and which slots were fresh. Done when the reading is recorded here and, if the run followed the text, Tamdoma/akrogon#202 is closed with `akrogon close`. #202 is withheld from the leaf's sources for this.
 
+  Reading 2026-12-12 (door t57w, release 93d774e1): chart issues/chart/phase-log-eacces ran with 3 door-created consultants (B pi gpt-6.3-astra, C claude fable-5-2, D pi muse-wonder-full-1.0), each restarted fresh before each check. They checked the exact handed-off files in three checks, every brief carried only the implementer reading quoted whole with no cap, A checked each finding against the whole task, and findings at the last check went to `## Held disagreements`. The run followed the new `## Handoff` text, so Tamdoma/akrogon#202 is closed.
+
 ## Mode record
 
 - mode 2026-12-11T16:57:41Z t57w /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/7656772f-04ea-4e90-b365-d7b255779e83.jsonl: on semi-autopilot; handed final-contract-check (Tamdoma/akrogon#198, Tamdoma/akrogon#200); consultants B t5z6, C t5z7, D t5z8, E t5z9 (operator-supplied, kept as they are)

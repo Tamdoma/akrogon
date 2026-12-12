@@ -1,0 +1,50 @@
+slug: tie-test
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by:
+  - relabel-returns
+sources:
+  - "Tamdoma/akrogon#204"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akaeb6b9a6357058f60106708731966a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t648
+  B:
+    session: infra
+    address: t64g
+prompted:
+  B:
+    turn: 2
+    address: t64g
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T13:26:11.691Z
+broadcast:
+  kind: issue
+  name: blind-merge
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/blind-merge
+  pushed: 1139d21ef513916998ba7cf85df9c8e1d5a932be
+  sources:
+    - "Tamdoma/akrogon#204"
+frozen: {}
+frozen_cited: []
