@@ -131,6 +131,25 @@ test('real same-slot races record once and refuse stale moves unchanged', async 
   }
 });
 
+function expectMoveLogKeys(row: object): void {
+  expect(Object.keys(row).sort()).toEqual(
+    [
+      'ts',
+      'repo',
+      'slug',
+      'from',
+      'to',
+      'slot',
+      'attempts',
+      'fix_rounds',
+      'verdict',
+      'head',
+      'diff',
+      'session',
+    ].sort(),
+  );
+}
+
 test('review fix routes to check.repair, B hands to A past the configured count, rechecks only B, permits operator restart', async () => {
   const f: Fixture = await fixture();
   try {
@@ -179,22 +198,7 @@ test('review fix routes to check.repair, B hands to A past the configured count,
       fix_rounds: 0,
       session: null,
     });
-    expect(Object.keys(log).sort()).toEqual(
-      [
-        'ts',
-        'repo',
-        'slug',
-        'from',
-        'to',
-        'slot',
-        'attempts',
-        'fix_rounds',
-        'verdict',
-        'head',
-        'diff',
-        'session',
-      ].sort(),
-    );
+    expectMoveLogKeys(log);
   } finally {
     f.clean();
   }
@@ -1131,17 +1135,17 @@ test('B repair moves to merge and check.fix succeed without a count, including -
     expect((await cli(f, ['phase', 'nocount-merge', 'merge', '--slot', 'B'])).stdout).toBe('moved merge');
     expect(readState(mergePath)).toMatchObject({ phase: 'merge', fix_rounds: 0 });
     expect(lastLogRow(f)).toMatchObject({ slug: 'nocount-merge', from: 'check.repair', to: 'merge', slot: 'B' });
-    expect(lastLogRow(f)).not.toHaveProperty('pairs');
+    expectMoveLogKeys(lastLogRow(f));
     const fixPath: string = leaf(f, 'nocount-fix', 'check.repair');
     expect((await cli(f, ['phase', 'nocount-fix', 'check.fix', '--slot', 'B'])).stdout).toBe('moved check.fix');
     expect(readState(fixPath)).toMatchObject({ phase: 'check.fix', fix_rounds: 1 });
     expect(lastLogRow(f)).toMatchObject({ slug: 'nocount-fix', from: 'check.repair', to: 'check.fix', slot: 'B' });
-    expect(lastLogRow(f)).not.toHaveProperty('pairs');
+    expectMoveLogKeys(lastLogRow(f));
     leaf(f, 'nocount-red', 'check.repair', {
       merge_exit: { reason: 'red', top: 'deadbeef' },
     });
     expect((await cli(f, ['phase', 'nocount-red', 'merge', '--slot', 'B'])).stdout).toBe('moved merge');
-    expect(lastLogRow(f)).not.toHaveProperty('pairs');
+    expectMoveLogKeys(lastLogRow(f));
   } finally {
     f.clean();
   }
@@ -1187,19 +1191,19 @@ test('a direct leaf merges from check.repair and slotless recovery moves keep wo
     const directPath: string = leaf(f, 'dx-plain', 'check.repair', { direct: true });
     expect((await cli(f, ['phase', 'dx-plain', 'check.fix', '--slot', 'A'])).stdout).toBe('moved check.fix');
     expect(lastLogRow(f)).toMatchObject({ slug: 'dx-plain', slot: 'A' });
-    expect(lastLogRow(f)).not.toHaveProperty('pairs');
+    expectMoveLogKeys(lastLogRow(f));
     expect(readState(directPath).phase).toBe('check.fix');
     const stuckRepair: string = leaf(f, 'rec-repair', 'failed', {
       failure: { cause: 'blocked', phase: 'check.repair', slot: 'B', reason: 'paused work' },
     });
     expect((await cli(f, ['phase', 'rec-repair', 'check.repair'])).stdout).toBe('moved check.repair');
-    expect(lastLogRow(f)).not.toHaveProperty('pairs');
+    expectMoveLogKeys(lastLogRow(f));
     expect(readState(stuckRepair).phase).toBe('check.repair');
     const stuckFix: string = leaf(f, 'rec-fix', 'failed', {
       failure: { cause: 'blocked', phase: 'check.fix', slot: 'A', reason: 'paused work' },
     });
     expect((await cli(f, ['phase', 'rec-fix', 'check.fix'])).stdout).toBe('moved check.fix');
-    expect(lastLogRow(f)).not.toHaveProperty('pairs');
+    expectMoveLogKeys(lastLogRow(f));
     expect(readState(stuckFix).phase).toBe('check.fix');
   } finally {
     f.clean();
@@ -1249,7 +1253,7 @@ test('legacy log rows still parse in the move path and fix_rounds increments unc
     expect(readState(path)).toMatchObject({ phase: 'check.fix', fix_rounds: 3 });
     const row: Record<string, unknown> = lastLogRow(f);
     expect(row).toMatchObject({ slug: 'legacy-count', from: 'check.repair', to: 'check.fix', fix_rounds: 3 });
-    expect(row).not.toHaveProperty('pairs');
+    expectMoveLogKeys(row);
     expect(readFileSync(history, 'utf8').startsWith(seeded)).toBe(true);
     expect((await cli(f, ['status', 'legacy-count'], f.root)).code).toBe(0);
   } finally {
