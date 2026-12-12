@@ -1,0 +1,51 @@
+slug: waiting-steps
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#206"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak5f74a03d3e3d416aec41407012f569
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t65g
+  B:
+    session: infra
+    address: t65h
+prompted:
+  B:
+    turn: 2
+    address: t65h
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T17:35:18.167Z
+broadcast:
+  kind: issue
+  name: deferred-triggers
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/deferred-triggers
+  pushed: ed7742670fc252c3d1640a1163e58407b5c808e0
+  sources:
+    - "Tamdoma/akrogon#206"
+frozen:
+  tests/prune.test.ts: db69705717b9675dd90930827775b94d8cc9a2c3
+  tests/status.test.ts: abe0503b308338fb9e0ea36968f1250d729ddfdf
+frozen_cited: []

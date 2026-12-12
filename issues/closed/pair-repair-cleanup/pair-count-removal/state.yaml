@@ -1,0 +1,50 @@
+slug: pair-count-removal
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akac28c7cc376c64630650cca8242cf4
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t654
+  B:
+    session: infra
+    address: t65c
+prompted:
+  B:
+    turn: 2
+    address: t65c
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T17:16:39.421Z
+broadcast:
+  kind: issue
+  name: pair-repair-cleanup
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/pair-repair-cleanup
+  pushed: a5a07e73ccf59364e53f4624d35c7336b5966987
+  sources: []
+frozen:
+  tests/command-reference.test.ts: 578a6e5f0d01d0a702df080e01abd1f0cdd6905d
+  tests/phase.test.ts: 2ca8ce998aaae5c795870d847c62ff022bf68fbe
+  tests/scoreboard.test.ts: d90829e43a0054fb3f82ee7880606152dd7e3dda
+frozen_cited: []
