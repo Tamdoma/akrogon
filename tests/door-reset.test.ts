@@ -853,7 +853,7 @@ test('lock route: a refused seat blocked on another process lock names nothing',
     const id: string = randomUUID();
     codexRollout(home, id);
     mkdirSync(resolve(home, 'thread-writer-locks'), { recursive: true });
-    holder = Bun.spawn([z.string().parse(Bun.which('flock')), '-x', lockFile(home, id), 'sleep', '300'], {
+    holder = Bun.spawn([z.string().parse(Bun.which('flock')), '-xF', lockFile(home, id), 'sleep', '300'], {
       stdout: 'ignore',
       stderr: 'ignore',
     });
