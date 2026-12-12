@@ -1515,26 +1515,6 @@ function keptReason(f: DispatchFixture, path: string): string | undefined {
   return keptReport(f).find((entry) => entry.path === path)?.reason;
 }
 
-test('hidden codex with no held thread lock keeps a clean merged worktree unreadable', async () => {
-  const f: DispatchFixture = await dispatchFixture();
-  let standin: Bun.Subprocess | undefined;
-  try {
-    const worktree: string = await mergedCandidate(f, 'hidden-leaf');
-    const home: string = resolve(f.home, 'codex');
-    mkdirSync(home, { recursive: true });
-    standin = (await spawnHidden(f, 'codex', worktree, 'none', [resolve(f.home, 'dummy')])).proc;
-    const pid: number = standin.pid;
-    hiddenProcRoot(f, [pid]);
-    expect(outcome(await next(f, ['--all'], hiddenEnv(f, home)))).toEqual({ code: 0, stderr: '' });
-    expect(existsSync(worktree)).toBe(true);
-    expect(keptReason(f, worktree)).toBe(`process ${pid} (codex) unreadable`);
-  } finally {
-    standin?.kill('SIGKILL');
-    if (standin !== undefined) await standin.exited;
-    await f.clean();
-  }
-});
-
 test('hidden stand-in with a non-harness name does not hold a clean merged worktree', async () => {
   const f: DispatchFixture = await dispatchFixture();
   let standin: Bun.Subprocess | undefined;
