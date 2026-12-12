@@ -373,16 +373,18 @@ async function nextAt(f: Fixture & { env: NodeJS.ProcessEnv }, slug: string, now
 test('busy seats persist, warn strictly after an hour, retry a failed notice and clear on an idle turn', async () => {
   const f: HcFixture = await hcFixture();
   try {
-    const path: string = leaf(f, 'busy', 'check.review');
+    const path: string = leaf(f, 'busy', 'implement');
     const now: number = Date.parse('2026-09-11T12:00:00Z');
     const at = (minutes: number): string => new Date(now + minutes * 60000).toISOString();
     const shown = () => noticeFiles(f.core).map(({ title, body, attention }) => ({ title, body, attention }));
     const release: () => void = holdTurns(f);
     expect((await nextAt(f, 'busy', now)).code).toBe(0);
-    expect(await seatTerminals(f, 'busy')).toHaveLength(1);
+    saveState(path, { ...readState(path), phase: 'check.review', prompted: {} });
+    expect((await nextAt(f, 'busy', now)).code).toBe(0);
+    expect(await seatTerminals(f, 'busy')).toHaveLength(2);
     expect((await nextAt(f, 'busy', now)).code).toBe(0);
     const started: State = readState(path);
-    expect(started.busy_since).toEqual({ B: at(0) });
+    expect(started.busy_since).toEqual({ A: at(0), B: at(0) });
     for (const minutes of [59, 60]) expect((await nextAt(f, 'busy', now + minutes * 60000)).code).toBe(0);
     expect(noticeFiles(f.core)).toHaveLength(0);
     // A failed write records nothing, so the next pass writes again.
@@ -395,21 +397,24 @@ test('busy seats persist, warn strictly after an hour, retry a failed notice and
     unblock();
     for (const minutes of [61, 62]) expect((await nextAt(f, 'busy', now + minutes * 60000)).code).toBe(0);
     // One silent notice per seat, written once and kept pending while its file waits.
-    expect(shown()).toEqual([{ title: `Busy leaf: ${f.repo}/busy seat B 1h01m`, body: '', attention: false }]);
+    expect(shown()).toEqual([
+      { title: `Busy leaf: ${f.repo}/busy seat A 1h01m`, body: '', attention: false },
+      { title: `Busy leaf: ${f.repo}/busy seat B 1h01m`, body: '', attention: false },
+    ]);
     expect(readState(path)).toMatchObject({
       phase: started.phase,
       seat: started.seat,
       attempts: started.attempts,
       busy_since: started.busy_since,
-      busy_notified: { B: 'pending' },
+      busy_notified: { A: 'pending', B: 'pending' },
     });
-    expect(await allTasks(f)).toHaveLength(1);
-    // The handler shows B's notice (deletes its file): the next pass reads it as shown and writes no other.
-    const seatB = noticeFiles(f.core).find((n) => n.title.includes('seat B'));
-    rmSync(seatB!.path);
+    expect(await allTasks(f)).toHaveLength(2);
+    // The handler shows A's notice (deletes its file): the next pass reads it as shown and writes no other.
+    const seatA = noticeFiles(f.core).find((n) => n.title.includes('seat A'));
+    rmSync(seatA!.path);
     expect((await nextAt(f, 'busy', now + 62 * 60000)).code).toBe(0);
-    expect(readState(path).busy_notified).toEqual({ B: 'shown' });
-    expect(shown()).toEqual([]);
+    expect(readState(path).busy_notified).toEqual({ A: 'shown', B: 'pending' });
+    expect(shown()).toEqual([{ title: `Busy leaf: ${f.repo}/busy seat B 1h01m`, body: '', attention: false }]);
     // Both turns end: the idle observation clears each episode and removes B's notice before it shows.
     release();
     for (const seat of await seatTerminals(f, 'busy')) await seatIdle(f, seat.address, 1);
@@ -418,9 +423,8 @@ test('busy seats persist, warn strictly after an hour, retry a failed notice and
     expect(readState(path).busy_since).toEqual({});
     expect(readState(path).busy_notified).toEqual({});
     expect(noticeFiles(f.core)).toHaveLength(0);
-    // The re-prompted turns open a new episode, which notices again after its own hour.
-    for (const seat of await seatTerminals(f, 'busy'))
-      await f.core.waitFor(seat.address, (t: Terminal) => t.status?.state === 'working');
+    // Only B is prompted again during review.
+    await f.core.waitFor(started.seat.B!.address, (t: Terminal) => t.status?.state === 'working');
     expect((await nextAt(f, 'busy', now + 64 * 60000)).code).toBe(0);
     expect(readState(path).busy_since).toEqual({ B: at(64) });
     expect((await nextAt(f, 'busy', now + 125 * 60000)).code).toBe(0);
