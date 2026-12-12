@@ -121,24 +121,27 @@ test('silent stops are re-prompted, the third fails the leaf, and a phase move r
       expect(readState(path).attempts).toEqual({ A: turn, B: 0 });
     }
     expect(core.tasks(address)).toHaveLength(3);
-    // C4.2: a phase move resets the count, so implement gets its own three prompts.
+    // C4.2: a phase move resets the count, so implement gets its own three prompts. The move's
+    // reset reopens A (the fake harness resets by reopening), so implement runs on a fresh
+    // terminal whose turns restart at 1.
     await core.waitFor(address, idleAfter(3));
     expect((await cli(f, ['phase', 'hd-silent', 'implement', '--slot', 'A'], f.root, core.env)).code).toBe(0);
     expect(readState(path).attempts).toEqual({ A: 0, B: 0 });
-    expect(core.tasks(address)).toHaveLength(4);
-    for (const turn of [4, 5]) {
-      await core.waitFor(address, idleAfter(turn));
+    const reopened: string = await reopenedA(core, 'hd-silent', address);
+    expect(core.tasks(reopened)).toHaveLength(1);
+    for (const turn of [1, 2]) {
+      await core.waitFor(reopened, idleAfter(turn));
       expect((await cli(f, ['next', 'hd-silent'], f.root, core.env)).code).toBe(0);
       expect(readState(path).phase).toBe('implement');
-      expect(readState(path).attempts).toEqual({ A: turn - 3, B: 0 });
+      expect(readState(path).attempts).toEqual({ A: turn, B: 0 });
     }
-    expect(core.tasks(address)).toHaveLength(6);
-    await core.waitFor(address, idleAfter(6));
+    expect(core.tasks(reopened)).toHaveLength(3);
+    await core.waitFor(reopened, idleAfter(3));
     await cli(f, ['next', 'hd-silent'], f.root, core.env);
     const failed = readState(path);
     expect(failed.phase).toBe('failed');
     expect(failed.failure?.reason).toBe('seat A ended 3 turns without reporting');
-    expect(core.tasks(address)).toHaveLength(6);
+    expect(core.tasks(reopened)).toHaveLength(3);
   } finally {
     await teardown(f, core, 'hd-silent');
   }
