@@ -136,14 +136,17 @@ function update(letter: string, change: Partial<Seat>): void {
 // The single exit with a receipt: everything it names is already on disk.
 type Input = { from: string; text: string };
 let stopWait: (() => void) | null = null;
-function finishWith(outcome: string, extra: Record<string, unknown> = {}): never {
+function finishWith(outcome: string, extra: Record<string, unknown> = {}, checkIn?: Seat): never {
   stopWait?.();
-  const seats = batch.seats.map((s: Seat) => ({
-    letter: s.letter,
-    address: s.address,
-    state: unknown.has(s.letter) && inFlight(s) ? 'unknown' : s.state,
-    reason: s.reason,
-  }));
+  const seats = batch.seats.map((record: Seat) => {
+    const s: Seat = checkIn?.letter === record.letter ? checkIn : record;
+    return {
+      letter: s.letter,
+      address: s.address,
+      state: unknown.has(s.letter) && inFlight(s) ? 'unknown' : s.state,
+      reason: s.reason,
+    };
+  });
   process.stdout.write(
     `${JSON.stringify({ form, outcome, ...(outcome === 'collected' ? {} : { seats }), ...extra })}\n`,
   );
@@ -512,8 +515,8 @@ async function news(seat: Seat, status: string | null, turn: number | undefined)
   if (status === 'working') return;
   const hit: SeatState = status === 'blocked' ? 'blocked' : status === 'error' ? 'errored' : 'exited';
   if (opts.mode === 'no') {
-    update(seat.letter, { state: hit, reason: `${hit} (status ${status})` });
-    finishWith('check-in');
+    // A check-in describes the stop. Keep the delivery (including any nudge) on disk.
+    finishWith('check-in', {}, { ...seat, state: hit, reason: `${hit} (status ${status})` });
   }
   update(seat.letter, { state: 'dropped', reason: `${hit} (status ${status})` });
 }
