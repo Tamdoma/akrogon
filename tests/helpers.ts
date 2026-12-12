@@ -129,6 +129,7 @@ export async function cli(
       HOME: f.home,
       AKROGON_RETIRED_TEMP_ROOT: resolve(f.home, 'retired-temp'),
       ...withDefault,
+      ...('AKROGON_PROC_ROOT' in env ? {} : { AKROGON_PROC_ROOT: procRoot(f) }),
       ...('AKROGON_RUN' in env ? {} : { AKROGON_RUN: '' }),
       PATH: `${unitBin(f)}:${env.PATH ?? process.env.PATH}`,
     },

@@ -854,12 +854,15 @@ while (true) {
       ],
       { cwd: copy, stdin: 'ignore', stdout: 'pipe', stderr: 'inherit' },
     );
+    // The scan sees only the child's real pid dir through the fixture root: real fd churn,
+    // no other host process (criterion 8, a live hardened codex would otherwise hold the copy).
+    symlinkSync(`/proc/${child.pid}`, resolve(procRoot(f), String(child.pid)));
     try {
       const output: ReadableStreamDefaultReader<Uint8Array> = child.stdout.getReader();
       expect(new TextDecoder().decode((await output.read()).value)).toContain('ready');
       output.releaseLock();
       for (let pass: number = 0; pass < 10; pass++) {
-        expect(outcome(await next(f, ['--all'], { AKROGON_PROC_ROOT: '/proc' }))).toEqual({ code: 0, stderr: '' });
+        expect(outcome(await next(f, ['--all']))).toEqual({ code: 0, stderr: '' });
         expect(existsSync(copy)).toBe(true);
         const out: Result = await cli(f, ['leftovers'], f.root, f.env);
         expect(out.stdout).toContain(`process ${child.pid} inside`);
@@ -868,7 +871,7 @@ while (true) {
       child.kill('SIGKILL');
       await child.exited;
     }
-    expect(outcome(await next(f, ['--all'], { AKROGON_PROC_ROOT: '/proc' }))).toEqual({ code: 0, stderr: '' });
+    expect(outcome(await next(f, ['--all']))).toEqual({ code: 0, stderr: '' });
     expect(existsSync(copy)).toBe(false);
   } finally {
     await f.clean();
@@ -1443,7 +1446,7 @@ async function spawnHidden(
       read();
       throw new Error(`stand-in ${pid} read succeeded`);
     } catch (error) {
-      expect(['EACCES', 'EPERM']).toContain((error as NodeJS.ErrnoException).code);
+      expect(['EACCES', 'EPERM']).toContain(z.string().parse((error as NodeJS.ErrnoException).code));
     }
   }
   return { proc, pid };

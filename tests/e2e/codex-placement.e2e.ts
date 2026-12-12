@@ -148,7 +148,8 @@ test('real codex at -C places its own pid at that folder and not at the terminal
       Bun.YAML.stringify({ slug, phase: 'plan.synthesis', created: '2026-11-07', repo: 'akre2e', 'blocked-by': [] }),
     );
     const starting = tier.akrogon(['seat', slug, 'A', '--task', prompt]);
-    await answerTrust(tier, 'codex', () => liveSeat(tier, slug), 'Trust and continue', starting);
+    const liveTier: Tier = tier;
+    await answerTrust(liveTier, 'codex', () => liveSeat(liveTier, slug), 'Trust and continue', starting);
     const started = await starting;
     tier.record('codex-start.txt', `${started.stdout}\n${started.stderr}`);
     expect(started.code).toBe(0);
