@@ -29,7 +29,7 @@ The opening paragraph says what the round sets, how many charts it covers, what 
 
 Once answered, the charting agent prints one short account stating what the session will prioritize and what it will give up, and saves the record in `forks/signposts.md`. The original lives in the chart where the round ran, and every other chart in the same session receives a verbatim copy naming the original. If you later correct a signpost, the charting agent appends your dated correction to the original and re-copies it to every open chart in the session.
 
-The round's long text is not carried into the map. Once every question is recorded and the account is printed, the charting agent hands over to a fresh conversation on the same chart, in every Charting mode, using the same handover it uses between charts. The fresh conversation reads your answers and the needs rows, not the round itself, and starts the territory map. Anything you type while that handover is starting cancels it, and the charting agent continues in the same conversation.
+The round's long text is not carried into the map. Once every question is recorded and the account is printed, the charting agent hands over to a fresh conversation on the same chart, in every Charting mode, using the same handover it uses between charts. The fresh conversation reads your answers and the needs rows, not the round itself, and starts the territory map. The agent continues in the same conversation if the reset helper sees a submitted message between its start and its one input check at turn end. A message outside that window cannot cancel the reset. Text you have typed but not submitted can be lost when the conversation clears.
 
 ## Who answers signposts in each Charting mode
 
