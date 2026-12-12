@@ -148,16 +148,6 @@ export const verifyRunSchema = z.looseObject({
   test_files: z.number().int().nonnegative().optional(),
   test_lines: z.number().int().nonnegative().optional(),
   commands: z.array(commandRowSchema),
-  slow: z
-    .looseObject({
-      ms: z.number().int(),
-      normal_ms: z.number().int(),
-      first: z.looseObject({ run: z.string(), leaf: z.string() }).optional(),
-      close: z.enum(['recovered', 'accepted']).optional(),
-      notice: z.string().optional(),
-      accepted_notice: z.string().optional(),
-    })
-    .optional(),
   start: z.string(),
   end: z.string().optional(),
 });
@@ -275,40 +265,6 @@ function greenRun(repo: Repo, tree: string, expected: readonly NamedCommand[]): 
       sameCommands(run.commands, expected) &&
       run.commands.every((item) => item.exit === 0),
   );
-}
-
-// A completed merge head run is checked against the normal; base comparisons
-// and unfinished passes never are. A run with any deadline-stopped leg — setup,
-// a final leg or a first leg kept in rerun — never is either: its wall time says
-// nothing about the machine and it gets no slow-merge stamp.
-function slowChecked(run: VerifyRun): boolean {
-  return (
-    run.scope === 'merge' &&
-    run.compares === undefined &&
-    run.end !== undefined &&
-    run.setup_deadline_ms === undefined &&
-    run.commands.every((item) => item.deadline_ms === undefined && item.rerun?.deadline_ms === undefined)
-  );
-}
-
-// Only a fully executed green-setup run enters the normal: reused and blocked
-// entries say nothing about the machine's real wall time.
-function slowEligible(run: VerifyRun): boolean {
-  return (
-    slowChecked(run) &&
-    run.setup === 0 &&
-    run.commands.every((item) => item.reused === undefined && item.blocked === undefined && item.rerun === undefined)
-  );
-}
-
-function median(values: number[]): number {
-  const sorted: number[] = [...values].sort((a, b) => a - b);
-  const mid: number = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
-}
-
-function minutes(ms: number): number {
-  return Math.round(ms / 60000);
 }
 
 // One eligible head row passes when it holds at least one red entry and every red entry's failed
@@ -519,21 +475,6 @@ function foldShown(runs: VerifyRun[], folder: string | null): VerifyRun[] {
     ...(run.notice === 'pending' && noticeState(folder, noticeId(run.repo, 'main-red', run.run)) === 'shown'
       ? { notice: 'shown' }
       : {}),
-    ...(run.slow === undefined || (run.slow.notice !== 'pending' && run.slow.accepted_notice !== 'pending')
-      ? {}
-      : {
-          slow: {
-            ...run.slow,
-            ...(run.slow.notice === 'pending' &&
-            noticeState(folder, noticeId(run.repo, 'merge-slow', run.slow.first!.run)) === 'shown'
-              ? { notice: 'shown' }
-              : {}),
-            ...(run.slow.accepted_notice === 'pending' &&
-            noticeState(folder, noticeId(run.repo, 'merge-slow-accepted', run.slow.first!.run)) === 'shown'
-              ? { accepted_notice: 'shown' }
-              : {}),
-          },
-        }),
   }));
 }
 
@@ -582,134 +523,6 @@ async function newRedUnits(repo: Repo, me: VerifyRun, runs: VerifyRun[], folder:
     if (!covered) fresh.push(unit.test);
   }
   return [...new Set(fresh)];
-}
-
-type SlowDecision = { slow: NonNullable<VerifyRun['slow']>; print?: string; send?: string; sendAccepted?: string };
-
-// The episode's last 20 eligible in-episode rows ending at index; the index row
-// counts by identity so a decision can see the run it is still stamping.
-function episodeWindow(runs: VerifyRun[], index: number, first: string): VerifyRun[] {
-  return runs
-    .filter(
-      (run, i) => i <= index && slowEligible(run) && (run.run === runs[index].run || run.slow?.first?.run === first),
-    )
-    .slice(-20);
-}
-
-// The accepted notice names the old normal, the episode window's median as the
-// new normal, and the episode's first sighting.
-function acceptedBody(first: { run: string; leaf: string }, oldNormal: number, window: VerifyRun[]): string {
-  const newNormal: number = median(window.map((run) => Date.parse(run.end!) - Date.parse(run.start)));
-  return (
-    'merge slow accepted: ' +
-    minutes(newNormal) +
-    'm is the new normal (was ' +
-    minutes(oldNormal) +
-    'm); first seen at ' +
-    first.leaf +
-    ' ' +
-    first.run
-  );
-}
-
-// Decided once inside the run's locked final rewrite over earlier ledger rows
-// only. An open episode pins its pre-jump
-// normal; outside one the stored normal carries forward, lowered to the
-// rolling last-20-eligible median when that median exists and is lower, with an
-// accepted close resetting the baseline to that median outright. The bare
-// median rule still stands when no row carries a stored normal.
-function decideSlow(runs: VerifyRun[], index: number, folder: string | null): SlowDecision | undefined {
-  const me: VerifyRun = runs[index];
-  if (!slowChecked(me)) return undefined;
-  const ms: number = Date.parse(me.end!) - Date.parse(me.start);
-  const earlier: VerifyRun[] = runs.slice(0, index);
-  const latest: VerifyRun | undefined = earlier.findLast((run) => run.slow !== undefined);
-  const open: NonNullable<VerifyRun['slow']> | undefined =
-    latest !== undefined && latest.slow!.first !== undefined && latest.slow!.close === undefined
-      ? latest.slow!
-      : undefined;
-  let normal: number;
-  if (open !== undefined) {
-    normal = open.normal_ms;
-  } else {
-    const eligible: VerifyRun[] = earlier.filter(slowEligible).slice(-20);
-    const rolling: number | undefined =
-      eligible.length < 5 ? undefined : median(eligible.map((run) => Date.parse(run.end!) - Date.parse(run.start)));
-    if (latest !== undefined && latest.slow!.close === 'accepted') {
-      if (rolling === undefined) return undefined;
-      normal = rolling;
-    } else if (latest !== undefined) {
-      normal = rolling === undefined ? latest.slow!.normal_ms : Math.min(latest.slow!.normal_ms, rolling);
-    } else {
-      if (rolling === undefined) return undefined;
-      normal = rolling;
-    }
-  }
-  const flagged: boolean = ms > 1.5 * normal && ms - normal >= 120000;
-  const first: { run: string; leaf: string } | undefined = flagged
-    ? (open?.first ?? { run: me.run, leaf: me.leaf })
-    : open?.first;
-  let close: 'recovered' | 'accepted' | undefined;
-  let sendAccepted: string | undefined;
-  if (open !== undefined) {
-    const window: VerifyRun[] = [...earlier, me].filter(slowEligible).slice(-20);
-    const episode: VerifyRun[] = episodeWindow(runs, index, open.first!.run);
-    const m: number = median(episode.map((run) => Date.parse(run.end!) - Date.parse(run.start)));
-    const firstRow: VerifyRun | undefined = earlier.find((run) => run.run === open.first!.run);
-    if (!flagged && slowEligible(me) && episode.length >= 5 && !(m > 1.5 * normal && m - normal >= 120000))
-      close = 'recovered';
-    else if (
-      window.length === 20 &&
-      window.every((run) => run.run === me.run || run.slow?.first?.run === open.first!.run) &&
-      firstRow !== undefined &&
-      Date.parse(me.end!) - Date.parse(firstRow.end!) >= 14 * 24 * 60 * 60 * 1000
-    ) {
-      close = 'accepted';
-      sendAccepted = acceptedBody(open.first!, normal, episode);
-    }
-  }
-  const send: boolean =
-    first !== undefined &&
-    !earlier.some(
-      (row) =>
-        row.slow?.first?.run === first.run &&
-        noticeCovers(row.slow!.notice, folder, noticeId(me.repo, 'merge-slow', first.run)),
-    );
-  const print: string | undefined =
-    flagged || close === 'accepted'
-      ? 'verify slow: ' +
-        minutes(ms) +
-        'm measured vs ' +
-        minutes(normal) +
-        'm normal; first seen at ' +
-        first!.leaf +
-        ' ' +
-        first!.run +
-        (close === 'accepted' ? '; accepted as new normal' : '')
-      : undefined;
-  return {
-    slow: {
-      ms,
-      normal_ms: normal,
-      ...(first === undefined ? {} : { first }),
-      ...(close === undefined ? {} : { close }),
-    },
-    ...(print === undefined ? {} : { print }),
-    ...(sendAccepted === undefined ? {} : { sendAccepted }),
-    ...(send
-      ? {
-          send:
-            'merge verify ' +
-            minutes(ms) +
-            'm vs ' +
-            minutes(normal) +
-            'm normal; first seen at ' +
-            first!.leaf +
-            ' ' +
-            first!.run,
-        }
-      : {}),
-  };
 }
 
 export async function requireGreenReceipt(
@@ -1018,7 +831,6 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
   let setupExit: number | undefined;
   let setupDeadlineMs: number | undefined;
   let end: string | undefined;
-  let slowPrint: string | undefined;
   // Legs of a land attempt's merge pass arm one deadline per leg: setup, each
   // check command, each parallel member and each rerun leg, of base-compare
   // passes too. Seat run-checks and leaf-scope verifies never arm. The bounds
@@ -1158,7 +970,7 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
     }
     end = new Date().toISOString();
   } finally {
-    // Only base runs and merge runs reach the main-red or merge-slow logic.
+    // Only base runs and merge runs reach the main-red logic.
     const notices: NoticeTarget =
       compares !== undefined || scope === 'merge'
         ? await noticeTarget(repo)
@@ -1177,16 +989,6 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
       };
       const inherited: string | undefined = await inheritedPatchId(repo, finished, runs);
       runs[index] = inherited === undefined ? finished : { ...finished, patch_id: inherited };
-      const checked: boolean = slowChecked(runs[index]);
-      if (checked) {
-        // A late completion belongs after prior decisions so their windows stay fixed.
-        const latest: number = runs.findLastIndex(slowChecked);
-        if (latest > index) {
-          const [row]: VerifyRun[] = runs.splice(index, 1);
-          runs.splice(latest, 0, row);
-          index = latest;
-        }
-      }
       if (compares !== undefined && completed(runs[index])) {
         const names: string[] = await newRedUnits(repo, runs[index], runs, notices.folder);
         if (names.length > 0)
@@ -1199,52 +1001,10 @@ async function runOnce(repo: Repo, record: PassRecord): Promise<VerifyRun> {
             }),
           };
       }
-      const decision: SlowDecision | undefined = decideSlow(runs, index, notices.folder);
-      if (decision !== undefined) {
-        runs[index] = {
-          ...runs[index],
-          slow:
-            decision.send === undefined
-              ? decision.slow
-              : {
-                  ...decision.slow,
-                  notice: recordNotice(notices, noticeId(repo.name, 'merge-slow', decision.slow.first!.run), {
-                    title: `${repo.name} merge slow`,
-                    body: decision.send,
-                    attention: false,
-                  }),
-                },
-        };
-        slowPrint = decision.print;
-      }
-      const accepted: number = checked ? runs.findLastIndex((run) => run.slow?.close === 'accepted') : -1;
-      if (accepted !== -1) {
-        const slow: NonNullable<VerifyRun['slow']> = runs[accepted].slow!;
-        // foldShown handles consumption. A pending send already succeeded.
-        if (slow.accepted_notice === undefined || slow.accepted_notice === 'error') {
-          const acceptedId: string = noticeId(repo.name, 'merge-slow-accepted', slow.first!.run);
-          const body: string =
-            accepted === index && decision !== undefined && decision.sendAccepted !== undefined
-              ? decision.sendAccepted
-              : acceptedBody(slow.first!, slow.normal_ms, episodeWindow(runs, accepted, slow.first!.run));
-          runs[accepted] = {
-            ...runs[accepted],
-            slow: {
-              ...slow,
-              accepted_notice: recordNotice(notices, acceptedId, {
-                title: `${repo.name} merge slow accepted`,
-                body,
-                attention: false,
-              }),
-            },
-          };
-        }
-      }
       const temporary: string = `${file}.${process.pid}.tmp`;
       writeFileSync(temporary, runs.map((run) => JSON.stringify(run)).join('\n') + '\n');
       renameSync(temporary, file);
     });
-    if (slowPrint !== undefined) process.stdout.write(slowPrint + '\n');
     if (existsSync(target))
       await withLock(await worktreeLock(repo.root), () =>
         command(['git', 'worktree', 'remove', '--force', target], repo.root),

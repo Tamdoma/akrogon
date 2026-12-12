@@ -44,7 +44,6 @@ import { currentLink, currentReleaseCommit, deployRecordPath, readDeployRecord }
 import { landAlive, landUnit } from './land';
 import { leafRoute, requiredSlots } from './routing';
 import { lineRuns, type RunRecord } from './admission';
-import { readVerifyRuns, type VerifyRun } from './verify';
 import { docGet, repoSpace, type SpaceResolution } from './hc';
 import { expectedTabName } from './seat';
 import { sessionBusEnv } from './scope';
@@ -67,7 +66,6 @@ type Scan =
       timings: TimingEvent[];
       queue: QueueEntry[];
       failures: LeafFailure[];
-      slow: VerifyRun | undefined;
     }
   | { ok: false; repo: string; path: string; root: string; error: string };
 
@@ -118,8 +116,6 @@ function scanRepo(name: string, registeredPath: string, global: GlobalConfig): S
     const log: LogRecord[] = readLog(repo.root);
     const queue: QueueEntry[] = mergeQueue(global, repo, inventory.leaves, () => log);
     const timings: TimingEvent[] = readTimings(repo.root);
-    path = resolve(repo.root, 'issues/verify-runs.jsonl');
-    const slow: VerifyRun | undefined = readVerifyRuns(repo).findLast((run) => run.slow !== undefined);
     return {
       ok: true,
       repo,
@@ -130,7 +126,6 @@ function scanRepo(name: string, registeredPath: string, global: GlobalConfig): S
       timings,
       queue,
       failures,
-      slow,
     };
   } catch (error) {
     if (error instanceof SeatIndexError) path = error.file;
@@ -601,7 +596,6 @@ type JsonRepo = {
   paused: boolean;
   error: string | null;
   unreadable: LeafFailure[];
-  slow: { leaf: string; run: string; ms: number; normal_ms: number } | null;
   closing: Closing[];
   queue: { slug: string; place: number; no_record: boolean }[];
   kept: { path: string; reason: string }[];
@@ -744,7 +738,6 @@ async function jsonRepo(
       paused: paused.has(scan.repo),
       error: scan.error,
       unreadable: [{ path: scan.path, error: scan.error }],
-      slow: null,
       closing: [],
       queue: [],
       kept: [],
@@ -755,22 +748,12 @@ async function jsonRepo(
   }
   const store: string = worktreeStore(scan.repo);
   const started: Map<string, number> = starts(scan.timings);
-  const slow: JsonRepo['slow'] =
-    scan.slow?.slow?.first !== undefined && scan.slow.slow.close === undefined
-      ? {
-          leaf: scan.slow.slow.first.leaf,
-          run: scan.slow.slow.first.run,
-          ms: scan.slow.slow.ms,
-          normal_ms: scan.slow.slow.normal_ms,
-        }
-      : null;
   return {
     name: scan.repo.name,
     root: scan.repo.root,
     paused: paused.has(scan.repo.name),
     error: null,
     unreadable: scan.failures,
-    slow,
     closing: closingEntries(scan.repo.root),
     queue: scan.queue.map((entry) => ({
       slug: entry.leaf.state.slug,
@@ -984,20 +967,6 @@ export async function statusCommand(
     if (scan.ok)
       for (const entry of closingEntries(scan.repo.root))
         console.log(`Closing: ${entry.path}${entry.command === null ? '' : `: run ${entry.command}`}`);
-    if (scan.ok && scan.slow?.slow?.first !== undefined && scan.slow.slow.close === undefined)
-      console.log(
-        'Slow merge: ' +
-          scan.repo.name +
-          ' first seen at ' +
-          scan.slow.slow.first.leaf +
-          ' ' +
-          scan.slow.slow.first.run +
-          ', last ' +
-          Math.round(scan.slow.slow.ms / 60000) +
-          'm vs normal ' +
-          Math.round(scan.slow.slow.normal_ms / 60000) +
-          'm',
-      );
   }
   console.log(await listenerLine());
   for (const { name, path, scan } of boards) {
