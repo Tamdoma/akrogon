@@ -22,6 +22,8 @@ none
 
 ## Pending steps
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 - Operator: `akrogon start watch-timer`; after seat A takes failed, `akrogon phase watch-timer plan.synthesis`.
 
 ## Mode record

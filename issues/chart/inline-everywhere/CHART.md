@@ -31,6 +31,8 @@ slots/map-merged.md (A, B, C, D, 2026-12-12). Carry from blind-merge leaf review
 
 ## Pending steps
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 - After one-implement-mode lands: the door confirms `~/.akrogon/deploy.yaml` records a successful deploy whose active commit contains the leaf's merge (a failed deploy is reported to the operator and this step waits), then in every registered repo from `akrogon config` lists open non-direct leaves (phase, fix_rounds, done) and `git worktree list` paths ending `-u<N>`, reporting any found to the operator with repo, slug, phase and paths, and for a leaf past or in round-0 check.review whose folder holds a slot A review file, that the file may hold an unread Fix (no client state or worktree edits), then removes the exact `implement:` line from each repo's `issues/config.yaml` on main in its own commit staging only that line (other uncommitted edits stay; framework, mdcny-ghl-data-pulls and clinique-la-roya had some on 2026-12-12), akrogon included; akrogon's self-update pushes the issues-only commits. Owner: the door (N1, signpost 3b). Waits on: the leaf's merge and its deploy. Done when: every registered repo's `issues/config.yaml` on main has no `implement:` line, `akrogon config` loads in each, and the cutover date is recorded here.
 
 ## Autopilot

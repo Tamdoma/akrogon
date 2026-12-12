@@ -24,6 +24,8 @@ Route: lifecycle
 
 ## Pending steps
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 - After framework suite-lanes lands: N2 two-suite load probe (signposts N2, approved 2026-11-21); if it passes, speculative depth-2 testing is new intake for its own chart (map-merged 2a). Owner: the door; check: wall times and failures of both runs recorded in a merge-lanes fork.
 - After the waiting-seats change lands: read `akrogon.slice` MemoryPeak and memory.events high and per-repo merge depth; reopen per forks/waiting-seats.md Taken 4. Owner: the door; check: the readings recorded in a merge-lanes fork.
 

@@ -43,6 +43,8 @@ none
 
 ## Pending steps
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 Operator steps (owner: operator), in order; each stays pending until its done check is recorded here.
 - N1a before handoff: `~/.akrogon/config.yaml` `harnesses.codex` gains `--no-daemon`; `harnesses.agy` is `agy --model {model} --effort {effort} --mode auto`. Done: `akrogon config` shows both. Status: done 2026-11-07 (door A edit, operator "1a 2a").
 - N1b after deploy-listener-ready deploys, before engine-on-hc merges: top-level `prefixes:` with one two-letter prefix per registered repo. Done: `akrogon config` shows every repo's prefix. Status: done 2026-11-07 (door A edit, operator "1a | 2a | 3a | 4a | 5a | 6a" 5a).

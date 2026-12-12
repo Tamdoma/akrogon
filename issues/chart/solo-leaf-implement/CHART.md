@@ -26,6 +26,8 @@ none
 
 ## Off route
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 - A sandbox per leaf so a seat cannot read sibling leaves' plans and code: the trials saw seats search sibling repos for example plans (forks/trial.md, forks/lifecycle-speed.md leak scans); a seed after this lands.
 - B writing the criterion tests in parallel while A implements (lifecycle-speed W2): needs dispatch code to start B during implement; tried after this lands.
 - Slot A effort settings (Q16): dropped, the model sets its own depth (operator correction in forks/lifecycle-speed.md).

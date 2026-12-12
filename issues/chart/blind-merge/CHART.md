@@ -33,6 +33,8 @@ slots/map-merged.md (A, B, C, D, 2026-12-12). Settled there: R2 (only D1 skips w
 
 ## Pending steps
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 - After the leaf lands: the door runs the paid swapped-label replay as a dated reading with a "reason rule only" arm (signpost 5a), rebuilding packs read-only from the tamdoma-framework charts the intake names. Owner: door. Waits on: the leaf's merge. Done when: the reading is recorded in this chart with its date and window.
 
 ## Mode record

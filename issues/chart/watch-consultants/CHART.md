@@ -23,6 +23,8 @@ none
 
 ## Pending steps
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 - After watch-consults lands on main: the door adds `slots.consultant: {harness: agy, model: neon, effort: high}` to the real `~/.akrogon/config.yaml` (signposts N2), runs `akrogon config` to verify it, and records the result here. Tamdoma/akrogon#146 closes on the code's delivery; this default is the operator's setting, not part of the report (A's reading).
 
 ## Mode record

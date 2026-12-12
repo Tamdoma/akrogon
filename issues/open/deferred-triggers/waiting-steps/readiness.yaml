@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: src/status.ts section() on Waiting steps samples
+    command: bun probe.ts (verbatim copy of section() at 92d8b127 run on six sample sections; scratch deleted)
+    identity: door shell, no credentials
+    target: local code copy
+    version: akrogon 92d8b127
+    date: '2026-12-12'
+    result: '- Owner: bullet 1; - none 0; empty 0; prose 0; numbered 0; text only under Pending steps 0'
+    cleanup: scratch folder removed
+    limits: proves the helper's current rule only; not the new status line or prune condition
+    record: issues/chart/deferred-triggers/forks/deferral-carrier.md
+  - operation: akrogon prune dry run
+    command: akrogon prune akrogon
+    identity: door shell, no credentials
+    target: akrogon registered root
+    version: akrogon release 92d8b127
+    date: '2026-12-12'
+    result: 45 ended akrogon charts listed for whole deletion, lesson-guards, merge-covers and realistic-fix-bar among them
+    cleanup: none needed, dry run writes nothing
+    limits: does not run --apply; shows today's chartCuts behaviour only
+    record: issues/chart/deferred-triggers/forks/deferral-carrier.md

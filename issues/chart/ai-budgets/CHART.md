@@ -21,6 +21,8 @@ Route: lifecycle
 
 ## Pending steps
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 - After session-ceiling lands: the operator adds `paid_budget: {sessions_per_day, session_minutes, approved: {date, answer}}` to `~/.akrogon/config.yaml` (Needs N1, N2; A's proposal 20 sessions per day, 15 minutes); owner operator; check: `akrogon config` prints it.
 
 ## Mode record

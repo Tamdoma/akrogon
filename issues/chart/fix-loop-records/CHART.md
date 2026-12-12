@@ -26,6 +26,8 @@ Route: lifecycle
 
 ## Off route
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 - Seed 179 (duplicate attempt rows): its own seed, not in this chart's intake (B,C,D).
 - `cover_run` on covered merged attempt rows (C): not asked by any report.
 - The framework's non-satellite slice and a ± range in the report: no generic rule reproduces it (forks/fix-loop-report.md); the framework keeps its own cut if it wants one.

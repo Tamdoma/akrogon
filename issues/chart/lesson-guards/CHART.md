@@ -21,6 +21,8 @@ None.
 - Tamdoma/akrogon#63 and #69: left open on GitHub per the merge-throughput Off route; separate charts later, pending operator confirmation.
 
 ## Operator steps (not blocking)
+
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
 - Run /learn-issues once in akrogon and once in framework, then run the printed /seed-issue lines you want. Owner: operator. Pending.
 
 Route: lifecycle (debate no)

@@ -11,6 +11,8 @@ A repo can name which `checks` its `merge_checks` already cover, so merge runs t
 ## Fog
 
 ## Off route
+
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
 - `merge_checks` replacing `checks` whenever defined: rejected, changes every repo that sets `merge_checks`.
 - Adding `merge_covers` to framework `issues/config.yaml`: operator step on framework main after this leaf lands.
 

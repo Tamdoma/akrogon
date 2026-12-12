@@ -30,6 +30,8 @@ Route: lifecycle
 
 ## Pending steps
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 - Count step (signpost 6a, forks/count-step.md): owner the chart door. After the test-keep-reason leaf lands, once ten akrogon leaves whose plan.synthesis (or direct start, issues/timings.jsonl `visit_start`) began after the release carrying it have merged, read per leaf from issues/merge-attempts.jsonl `built_on..tested_top` over files whose name matches `*.test.*`, `*.spec.*`, `*.e2e.*` or `*_test.*` (src/test-files.ts `basenames`): cases and lines added and deleted, zeros included, trailers spot-read; leaves landed meanwhile that planned under the old text listed separately and labelled. Compare with the baseline (ten leaves keyring-launch-rule to suite-guard: cases +39/-3, test lines +1,784/-66, taken 2026-12-07). Done when the table is written here for the operator. Evidence only, never a gate.
 
 ## Mode record

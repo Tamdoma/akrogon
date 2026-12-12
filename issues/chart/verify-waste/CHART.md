@@ -22,6 +22,8 @@ none
 
 ## Pending steps
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 - framework members (step on main, owner: this door, waits on akrogon leaf member-receipts merged and installed). Edit /home/ivan/Work/infra/tamdoma/framework/issues/config.yaml: replace `merge_checks: {verify: bun run framework:verify}` with one entry per member of `framework:verify:core` (FW package.json:177), each `bun .claude/hooks/scripts/run-with-root-state-guard.ts -- bun run <member>`, and drop `merge_covers: [cheap]` so `checks.cheap` runs as the first stage. Done check: `akrogon config` at the framework root prints 14 merge checks and no merge_covers, and the next framework merge receipt lists cheap plus 14 members. Then measure: rerun the journal join (run scopes, CPU per landed leaf) for the 7 days after against 2026-10-14..24 and record both in this chart.
 
 ## Mode record

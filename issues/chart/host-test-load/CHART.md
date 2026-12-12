@@ -30,6 +30,8 @@ Route: lifecycle (debate no)
 - Wave size and leaves-as-chunks: settled in chart leaf-speed.
 
 ## Pending steps
+
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
 - Human-only, owner operator: run `gh auth login -h github.com -p https -w --insecure-storage` in a normal terminal so gh keeps its token in ~/.config/gh/hosts.yml instead of the keyring. Needed before L2 ships, because boxed seats cannot reach the keyring. Check: `gh auth status` no longer says (keyring), and T1 rerun passes gh and private git under the bus cut. Done 2026-10-13 (proofs.md T1 rerun).
 - Human-only, owner operator: when the seat-containment leaf merges, close every running akrogon leaf tab once so new tabs start boxed. Check: `akrogon status` dispatches only into newly created tabs. Pending.
 - Framework `issues/config.yaml`: remove the `flock /home/ivan/.akrogon/framework-tests.lock` prefixes from test_changed, cheap and merge verify. Owner: door. Waits on the akrogon permit leaf merging. Check: `akrogon config` at the framework root shows the commands without flock.

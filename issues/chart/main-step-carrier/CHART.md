@@ -15,6 +15,8 @@ Route: lifecycle (debate no)
 None.
 
 ## Pending operator steps
+
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
 - Run `akrogon sync` in framework (owner: operator) so the `test_changed` switch in framework's registered root reaches origin. Check: `git show origin/main:issues/config.yaml` in framework shows `test_changed: bun run test:changed`. Pending.
 
 ## Fog

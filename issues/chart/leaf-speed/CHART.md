@@ -25,6 +25,8 @@ Work: timing record and `akrogon timing`, chained-unit policy.
 - Framework test selection and test health: framework chart `issues/chart/leaf-speed` at the framework root.
 
 ## Pending steps
+
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
 - Cohort marker: after timing-events (akrogon), test-changed-shared-files and flaky-test-fixes (framework) merge, record the latest of their merge times here as `<iso>` for `akrogon timing --cohort --since <iso>` in framework. Owner: door. Check: the marker line exists with the three merge commits cited.
 - Observe the first framework leaf after serial-plan-solo merges whose plan has only single-unit waves: its timing record shows no `worker` scope checks. Owner: door. Check: `akrogon timing <slug>` output cited here.
 

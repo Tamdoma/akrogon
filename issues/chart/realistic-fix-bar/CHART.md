@@ -14,6 +14,8 @@ A review Fix blocks only when the reviewer names a realistic source of the faili
 ## Fog
 
 ## Off route
+
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
 - The follow-up measurement itself (success-measure 2a) runs at a later attended chart door, not in a leaf.
 - Model or effort choice for slot B, `fix_rounds` cap, routing and state schema.
 - The framework parser and the running `offer-join-deploy` leaf. Changing that leaf is an operator action there.

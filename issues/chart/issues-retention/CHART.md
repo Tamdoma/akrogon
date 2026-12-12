@@ -30,6 +30,8 @@ Route: lifecycle
 
 ## Pending steps
 
+- 2026-12-12: owed steps here were moved to issues/chart/deferred-triggers/CHART.md `## Waiting steps` (or recorded under its `## Done steps`); this section is history.
+
 - P1 After every leaf lands and akrogon deploys: operator runs `/prune-issues` in akrogon, then framework (N8 decides mining first). Check: dry run lists, apply commits and pushes the untrack commit.
 - P2 One-time delete of the 41 `~/.akrogon/scratch-*` folders after N7, each checked for a process cwd inside and symlinks into live worktrees. Owner: door at the operator's word. Check: `ls -d ~/.akrogon/scratch-*` empty.
 - P3 After P1, at the N5 quiet moment with N1-N4 done: the one rewrite per repo, framework first, per forks/one-rewrite.md (rehearsal in a mirror, bundle restore proof, `release-branch.yml` disabled, rebuild `release` with release-only-history's entry point and commit its map on main, in-place reset of every checkout, verify ledger archived, fresh verify baseline, akrogon redeploy). Owner: operator with the door. Check: fresh full clone pack size and known bulk blob IDs absent from every retained ref.
