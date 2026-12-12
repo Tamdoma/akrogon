@@ -19,7 +19,14 @@ import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { readGlobal, requireRepo, type GlobalConfig, type Repo, type SlotConfig } from '../../../src/config';
-import { end as endTerminal, repoSpace, send as hcSend, terminal, type SpaceResolution } from '../../../src/hc';
+import {
+  end as endTerminal,
+  repoSpace,
+  send as hcSend,
+  terminal,
+  terminalIfPresent,
+  type SpaceResolution,
+} from '../../../src/hc';
 import { startConsultant, type Place, type Started } from '../../../src/seat';
 import { spawnCaptured, type SpawnResult } from '../../../src/shell';
 import {
@@ -81,6 +88,8 @@ const prompt = (x: string): string => `You are slot ${x}. Read and follow ${brie
 const seatState = z.enum([
   'briefed',
   'busy',
+  'removing',
+  'removed',
   'starting',
   'sending',
   'sent',
@@ -110,11 +119,17 @@ const seatSchema = z.object({
   reason: z.string().nullable(),
 });
 type Seat = z.infer<typeof seatSchema>;
-const batchSchema = z.object({ transcript: z.string(), boundary: z.number().int(), seats: z.array(seatSchema) });
+const batchSchema = z.object({
+  transcript: z.string(),
+  boundary: z.number().int(),
+  seats: z.array(seatSchema),
+  column: z.enum(['plain', 'restart']).optional(),
+});
 type Batch = z.infer<typeof batchSchema>;
 
 const inFlight = (s: Seat): boolean => ['starting', 'sending', 'nudging'].includes(s.state);
 const settled = (s: Seat): boolean => s.state === 'reported' || s.state === 'dropped';
+const unsent = (s: Seat): boolean => ['briefed', 'busy', 'removing', 'removed'].includes(s.state);
 const prompted = (s: Seat): boolean => ['starting', 'sending', 'sent', 'nudging', 'nudged'].includes(s.state);
 
 let batch: Batch = existsSync(statePath)
@@ -355,6 +370,12 @@ const createdAddresses = (): string[] =>
     .sort((a: Seat, b: Seat) => a.letter.localeCompare(b.letter))
     .map((s: Seat) => z.string().parse(s.address));
 
+async function finishColumn(): Promise<void> {
+  if (batch.column === undefined) return;
+  await column([...(batch.column === 'restart' ? ['--restart'] : []), door, ...createdAddresses()]);
+  save({ ...batch, column: undefined });
+}
+
 async function start(letter: string, recipe: SlotConfig): Promise<void> {
   update(letter, { state: 'starting', address: null });
   const started: Started | null = await startConsultant(
@@ -413,7 +434,7 @@ async function send(): Promise<string> {
   });
   const open = (letter: string): boolean => {
     const s: Seat | undefined = batch.seats.find((x: Seat) => x.letter === letter);
-    return s === undefined || s.state === 'briefed' || s.state === 'busy';
+    return s === undefined || unsent(s);
   };
   const todo = specs.filter((s) => open(s.letter));
   const busy: string[] = [];
@@ -451,6 +472,7 @@ async function send(): Promise<string> {
   checkDeadline();
   for (const s of todo) writeFileSync(briefPath(s.letter), brief(s.letter, seatOf(s).fresh, task, rule));
   save({
+    ...batch,
     transcript: batch.transcript === '' ? aTranscript : batch.transcript,
     boundary: batch.transcript === '' ? position : batch.boundary,
     seats: [...batch.seats.filter((s: Seat) => !todo.some((t) => t.letter === s.letter)), ...todo.map(seatOf)].sort(
@@ -458,17 +480,26 @@ async function send(): Promise<string> {
     ),
   });
   if (busy.length > 0) return 'check-in';
-  const restarts = todo.flatMap((s) => (s.spec.kind === 'restart' ? [s.spec.old] : []));
-  if (restarts.length > 0) {
+  const restarts = todo.flatMap(({ letter, spec }) => (spec.kind === 'restart' ? [{ letter, old: spec.old }] : []));
+  const resuming: boolean = batch.column === 'restart';
+  if (restarts.length > 0 && !resuming) {
     await column(['--save', door, ...createdAddresses()]);
-    for (const old of restarts) await endTerminal(place.session, old);
+    save({ ...batch, column: 'restart' });
+  } else if (batch.column === undefined && todo.some((s) => s.spec.kind === 'start')) {
+    save({ ...batch, column: 'plain' });
+  }
+  for (const { letter, old } of restarts) {
+    checkDeadline();
+    update(letter, { state: 'removing' });
+    // An interruption can land between hc rm and recording its success.
+    if (!resuming || (await terminalIfPresent(place.session, old)) !== null) await endTerminal(place.session, old);
+    update(letter, { state: 'removed', address: null });
   }
   checkDeadline();
   await Promise.all(
     todo.map((s) => (s.spec.kind === 'ask' ? ask(s.letter, s.spec.address) : start(s.letter, s.spec.recipe))),
   );
-  if (todo.some((s) => s.spec.kind !== 'ask'))
-    await column([...(restarts.length > 0 ? ['--restart'] : []), door, ...createdAddresses()]);
+  await finishColumn();
   const seats: Seat[] = batch.seats;
   if (seats.some(inFlight)) {
     unknown = new Set(seats.filter(inFlight).map((s: Seat) => s.letter));
@@ -536,6 +567,8 @@ async function collect(): Promise<never> {
   if (batch.transcript === aTranscript) scan(batch.transcript, batch.boundary, true);
   unknown = new Set(batch.seats.filter(inFlight).map((s: Seat) => s.letter));
   if (unknown.size > 0) finishWith('unknown');
+  if (batch.seats.some(unsent)) finishWith('check-in');
+  await finishColumn();
   await supplied();
   while (!batch.seats.every(settled)) {
     const abort: AbortController = new AbortController();
