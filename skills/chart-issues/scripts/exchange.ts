@@ -31,7 +31,7 @@ import {
   type SpaceResolution,
 } from '../../../src/hc';
 import { startConsultant, type Place, type Started } from '../../../src/seat';
-import { spawnCaptured, writeYaml, type SpawnResult } from '../../../src/shell';
+import { quote, spawnCaptured, writeYaml, type SpawnResult } from '../../../src/shell';
 import {
   transcriptEnd,
   transcriptKind,
@@ -332,7 +332,7 @@ function brief(letter: string, fresh: boolean, task: string, rule: string): stri
       `Return: write your whole return to ${returnPath(letter)}, the exact return path for this task.`,
       'The body of your return names no seat letter, model or harness of its writer.',
       rule,
-      `Report: once the return file is written, create its marker with \`touch ${markerPath(letter)}\` as your last step, and send no hc message.`,
+      `Report: once the return file is written, create its marker with \`touch ${quote(markerPath(letter))}\` as your last step, and send no hc message.`,
     ].join('\n\n') + '\n'
   );
 }
@@ -524,7 +524,7 @@ async function news(seat: Seat, status: string | null, turn: number | undefined)
     const sent = await hcSend(
       place.session,
       z.string().parse(seat.address),
-      `You are slot ${seat.letter}. ${missing.join(' and ')}: write the return, then run \`touch ${marker}\` as your last step, and send no hc message.`,
+      `You are slot ${seat.letter}. ${missing.join(' and ')}: write the return, then run \`touch ${quote(marker)}\` as your last step, and send no hc message.`,
     );
     return update(seat.letter, { state: 'nudged', turn: sent.turn });
   }
