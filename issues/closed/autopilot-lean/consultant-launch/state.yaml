@@ -1,0 +1,41 @@
+slug: consultant-launch
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akec57be25dd3a53b08faec377230885
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t66j
+  B:
+    session: infra
+    address: t66p
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T22:53:01.455Z
+frozen:
+  tests/e2e/consultant-launch.e2e.ts: fd52937054ad9b69f414b3acf766a174d90694a3
+  tests/hc-start.test.ts: 48098e25f1ff8d9d8d60db1e2300fab81acba5e2
+  tests/watch-consult.test.ts: dfa103680a6fc630ade3fc3906b11c8971bb7a74
+frozen_cited: []

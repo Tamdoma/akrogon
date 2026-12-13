@@ -30,5 +30,30 @@ seats:
       model: neon
       effort: xhigh
     session: /home/ivan/.gemini/antigravity-cli/conversations/c6fd6963-2840-4da2-8588-5015a2b0bcd6.db
+  - seat: B
+    address: t667
+    name: ak-slot-b-t65r
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/82f9a140-c4a9-4937-b4e8-79223c5e0c65.jsonl
+  - seat: C
+    address: t666
+    name: ak-slot-c-t65r
+    recipe:
+      harness: pi
+      model: openai/gpt-6.2-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-12T20-29-16-901Z_1e5b2ea5-f853-4078-abdc-0f198911eec7.jsonl
+  - seat: D
+    address: t665
+    name: ak-slot-d-t65r
+    recipe:
+      harness: agy
+      model: neon
+      effort: xhigh
+    session: /home/ivan/.gemini/antigravity-cli/conversations/964c6902-cdbf-4131-b82a-0191194501f7.db
 spans:
   - from: '2026-12-12T18:29:29Z'
+    to: '2026-12-12T20:45:34Z'

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: claude subagent transcript location
+    command: ls of the door session folder 8e37947e and grep for isSidechain in its session file and its subagent file
+    identity: the operator's local user
+    target: Claude Code transcript files
+    version: Claude Code on this machine, 2026-12-12
+    date: '2026-12-12'
+    result: <session>/subagents/agent-*.jsonl with agent-*.meta.json beside it; 0 isSidechain records in the session file; every assistant record in the subagent file carries isSidechain true
+    cleanup: none, read only
+    limits: claude only; codex, pi and agy subagent storage not observed
+    record: issues/chart/autopilot-lean/forks/split.md

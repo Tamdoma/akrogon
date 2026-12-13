@@ -12,3 +12,11 @@ watcher-on-hc's readiness grants[0] (approved 2026-11-07) allows codex stop chec
 ## Learning
 
 A paid live run that starts Claude Code or codex in a folder they have not trusted shows a trust dialog. Answering it leaves a harness config entry behind. A grant for such a run needs that entry declared as retained, or the run needs an already-trusted folder. Otherwise the seat reaches an operator-blocker stop at launch.
+
+## Case 2026-12-12: clean-start
+
+autopilot-lean/clean-start readiness.yaml `grants[0]` (by standing, 2026-11-23) covers a paid claude door in the tier session with the stop line "no write outside the scratch akrogon home and repo except the harnesses' own transcript records" and `retained: []`. The plan placed the tier root under `/tmp`, which `~/.claude.json` lists with `hasTrustDialogAccepted: true`, expecting no dialog. The criteria-red run's door stopped at "Quick safety check: Is this a project you created or one you trust?" in `/tmp/akr-cs-5ZYR/akr-e2e-clean-start-fresh-root` until the 40-minute bound (clean-start plan.md `## Red run`, `criteria-red/fresh-round-screen.txt`). So a trusted parent folder does not count as "an already-trusted folder": only the exact folder does. The seat took the operator-blocker stop.
+
+## Case 2026-12-12: autopilot-record
+
+autopilot-lean/autopilot-record readiness.yaml `grants[0]` (by standing, 2026-11-23) has the same stop line ("no write outside the scratch akrogon home and repo except the harnesses' own transcript records") and no trust entry, written by the same chart before clean-start's stop widened its own grant. The plan copied clean-start's first-pass belief that `/tmp` trust covers a tier root below it. The criteria-red door (`/tmp/akr-ar-CfZo/akr-e2e-autopilot-record-door-root`) sat at "Quick safety check: Is this a project you created or one you trust? ❯ No, exit" until the 60-minute fork gate (autopilot-record plan.md `## Red run`, `criteria-red-trust-stop/fork-taken-screen.txt`). No model turn ran. A chart that writes one standing grant per live leaf repeats the miss in every claude leaf unless each grant names the folder-trust entry.

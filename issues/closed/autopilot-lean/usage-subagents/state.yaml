@@ -1,0 +1,44 @@
+slug: usage-subagents
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak8185e1263edfa07fe96363cd95b006
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t66k
+  B:
+    session: infra
+    address: t66m
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T22:04:30.750Z
+frozen:
+  tests/chart-usage.test.ts: e5ab8351697ca012c4c119e8cc246ec7fcd3874b
+  tests/fixtures/chart-usage/README.md: a5044d0921327b62ac1dfc55f7d89e9a41a3333c
+  tests/fixtures/chart-usage/claude/subagents/agent-a.jsonl: 61da5ff25911eebca5e7798ec77371cd0bafc695
+  tests/fixtures/chart-usage/claude/subagents/agent-b.jsonl: 8ec4e73ce19c1c555564baaac8915d701c945c05
+  tests/fixtures/chart-usage/claude/subagents/agent-b.meta.json: c436e2cccf22fb29620e09d82d91980fd35024b8
+frozen_cited:
+  - "tests/fixtures/chart-usage/README.md documents the new claude/subagents fixture folder; documentation only, no test or expectation changed."

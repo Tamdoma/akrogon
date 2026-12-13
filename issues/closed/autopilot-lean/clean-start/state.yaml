@@ -1,0 +1,48 @@
+slug: clean-start
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak293416c201bd97a32da50ab51e2fd7
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t66d
+  B:
+    session: infra
+    address: t66s
+prompted:
+  B:
+    turn: 2
+    address: t66s
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-13T00:05:23.386Z
+broadcast:
+  kind: issue
+  name: autopilot-lean
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/autopilot-lean
+  pushed: 926521fa1ab6497fc0a041d3fb94db9b064a3fc2
+  sources: []
+frozen:
+  tests/e2e/clean-start.e2e.ts: 393129321324245ac273ffce590fc1e8207ad0e1
+frozen_cited: []

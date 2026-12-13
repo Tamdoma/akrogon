@@ -49,3 +49,11 @@ Binding decisions:
 - Merge gate: one narrow live check on a real interactive consultant: its second call carries at least 10,000 fewer tokens than the unflagged recipe in the same repo (measured 15,419), and in a repo with a non-empty `.mcp.json` its servers are listed; a test shows a lifecycle seat's argv unchanged.
 
 Reason: 15,419 fewer tokens on every call after the first, with only unused global tools lost. Foreclosed: disabling skills (breaks the direct-route review), the machine-line edit (reaches every Claude seat), no change. Fresh consultant per fork: outside this chart, offered to the operator for later.
+
+Third probe, 2026-12-12, after leaf-review-1 (findings on an unproven `--mcp-config` project file). One interactive session; reason: observe that an explicitly passed project MCP config loads under `--strict-mcp-config` without a prompt. Standing grant 3b.
+
+- Fixture: a stdio stub MCP server (bun script answering initialize, tools/list with one tool `probe_ping`, tools/call returning `pong`) and a `.mcp.json` naming it, both in A's scratchpad; nothing outside it.
+- Command: `hc run --bg --no-parent --cwd /home/ivan/Work/infra/akrogon -- claude --model claude-fable-5-2 --effort high --settings '<machine env plus denyInsteadOfPrompting>' --dangerously-skip-permissions --disallowedTools=AskUserQuestion --strict-mcp-config --mcp-config <scratchpad>/.mcp.json --no-chrome "<call probe_ping, reply its output> [probe mcp]"`, transcript 276866e3.
+- Result: ToolSearch returned `mcp__probestub__probe_ping`; the call returned `pong`; no trust or approval prompt; context 45,921 at call 1 and 46,750 at call 2 (against 43,924 / 44,011 without the config).
+- Cleanup: terminal t668 killed and removed (`hc rm` answered removed); the fixture stays in the scratchpad only.
+- Limits: a config passed as `--mcp-config <file>` followed by another option; a real project server with credentials not exercised; an empty or invalid `.mcp.json` not exercised.

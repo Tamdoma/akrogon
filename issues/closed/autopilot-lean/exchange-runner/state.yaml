@@ -1,0 +1,39 @@
+slug: exchange-runner
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akc999bea8e8079b0e34ab9923947183
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t669
+  B:
+    session: infra
+    address: t66n
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T22:18:39.414Z
+frozen:
+  tests/door-exchange.test.ts: 6fbff2a3157f2302a7cb6c9800a289fd7d9568c3
+frozen_cited: []

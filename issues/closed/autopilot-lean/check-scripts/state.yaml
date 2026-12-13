@@ -1,0 +1,39 @@
+slug: check-scripts
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak0c5ebfeee289430e8978da17a2d6e7
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t66c
+  B:
+    session: infra
+    address: t66f
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T21:21:33.472Z
+frozen:
+  tests/door-open.test.ts: bbd6d3953d98959182d9b07373dc05c50c7f69bf
+frozen_cited: []

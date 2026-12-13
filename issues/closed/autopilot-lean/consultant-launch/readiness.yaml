@@ -1,0 +1,40 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: the leaf's implementing seat
+    account: the operator's logged-in harness accounts on this machine
+    credential:
+      name: harness login
+      holder: machine
+    targets: [harness sessions started by the leaf's live check]
+    fixtures: []
+    operations: ['the live runs in done-criterion 2: short consultant sessions in the tier session']
+    effects: 'paid model sessions on the logged-in accounts; the tier''s own local state, which `tests/e2e/tier.ts` creates and `stopTier` removes (its hc session under ~/.config/herdr-app-sessions, ~/.local/state/herdr-core and /run/user/1000/herdr-core); the harnesses'' folder-trust entries for the tier''s throwaway repos (answerTrust); results under the leaf''s implementation/ folder'
+    bounds: none
+    stop_line: 'no session outside the tier session of the live check; no writes beyond the tier''s temp root and scratch akrogon home and repo, the tier session''s own paths named in effects, the harnesses'' session records and folder-trust entries for the tier''s repos, and the leaf''s implementation/ folder; a tier path left after stopTier is reported with its path'
+retained: []
+proofs:
+  - operation: claude interactive launch with --strict-mcp-config --no-chrome
+    command: hc run --bg --no-parent --cwd /home/ivan/Work/infra/akrogon -- claude --model claude-fable-5-2 --effort high --settings <machine env plus denyInsteadOfPrompting> --dangerously-skip-permissions --disallowedTools=AskUserQuestion [flags] "<run true, reply ok>"
+    identity: operator's logged-in claude account
+    target: Claude Code on this machine
+    version: Claude Code installed 2026-12-12
+    date: '2026-12-12'
+    result: call 1 / call 2 context 49,068 / 59,430 without flags, 43,924 / 44,011 with flags
+    cleanup: probe terminals t663 and t664 killed and removed
+    limits: one task in the akrogon repo
+    record: issues/chart/autopilot-lean/forks/consultant-launch.md
+  - operation: claude --strict-mcp-config --mcp-config <file> --no-chrome with a stdio MCP server
+    command: same launch with --strict-mcp-config --mcp-config <scratchpad>/.mcp.json --no-chrome and a stub server answering probe_ping
+    identity: operator's logged-in claude account
+    target: Claude Code on this machine
+    version: Claude Code installed 2026-12-12
+    date: '2026-12-12'
+    result: ToolSearch found mcp__probestub__probe_ping, the call returned pong, no trust or approval prompt; context 45,921 / 46,750
+    cleanup: terminal t668 killed and removed; fixture in the scratchpad only
+    limits: --mcp-config followed by another option; an empty or invalid .mcp.json and a credentialed server not exercised
+    record: issues/chart/autopilot-lean/forks/consultant-launch.md

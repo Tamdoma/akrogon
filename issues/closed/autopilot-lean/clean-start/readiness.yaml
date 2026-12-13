@@ -1,0 +1,20 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: the leaf's implementing seat
+    account: the operator's logged-in harness accounts on this machine
+    credential:
+      name: harness login
+      holder: machine
+    targets: [harness sessions started by the leaf's live check]
+    fixtures: []
+    operations: ['the live runs in done-criterion 3: door sessions, their reset sessions and consultant sessions in the tier session']
+    effects: 'paid model sessions on the logged-in accounts; the tier''s own local state, which `tests/e2e/tier.ts` creates and `stopTier` removes (its hc session under ~/.config/herdr-app-sessions, ~/.local/state/herdr-core and /run/user/1000/herdr-core); the harnesses'' folder-trust entries for the tier''s throwaway repos (answerTrust); results under the leaf''s implementation/ folder'
+    bounds: none
+    stop_line: 'no session outside the tier session of the live check; no writes beyond the tier''s temp root and scratch akrogon home and repo, the tier session''s own paths named in effects, the harnesses'' session records and folder-trust entries for the tier''s repos, and the leaf''s implementation/ folder; a tier path left after stopTier is reported with its path'
+retained: []
+proofs: []

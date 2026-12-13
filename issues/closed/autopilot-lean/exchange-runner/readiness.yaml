@@ -1,0 +1,40 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: the leaf's implementing seat
+    account: the operator's logged-in harness accounts on this machine
+    credential:
+      name: harness login
+      holder: machine
+    targets: [harness sessions started by the leaf's live check]
+    fixtures: []
+    operations: ['the live run in done-criterion 7: one door session and its consultant sessions in the tier session']
+    effects: 'paid model sessions on the logged-in accounts; the tier''s own local state, which `tests/e2e/tier.ts` creates and `stopTier` removes (its hc session under ~/.config/herdr-app-sessions, ~/.local/state/herdr-core and /run/user/1000/herdr-core); the harnesses'' folder-trust entries for the tier''s throwaway repos (answerTrust); results under the leaf''s implementation/ folder'
+    bounds: none
+    stop_line: 'no session outside the tier session of the live check; no writes beyond the tier''s temp root and scratch akrogon home and repo, the tier session''s own paths named in effects, the harnesses'' session records and folder-trust entries for the tier''s repos, and the leaf''s implementation/ folder; a tier path left after stopTier is reported with its path'
+retained: []
+proofs:
+  - operation: hc wait --children any --json wake with sender
+    command: bun test tests/door-exchange.test.ts (existing test 'a re-armed wait ignores the report it already woke on and ends on the next consultant news')
+    identity: fixture hc core, stand-in consultants
+    target: hc on this machine
+    version: checkout 6ffd8fba
+    date: '2026-12-12'
+    result: the wait ends with reason message and from the reporter's address; news landing before a re-armed wait starts is not news to it
+    cleanup: fixture core stopped by the test
+    limits: two reports arriving together and an operator message are not in that test; the leaf's own tests add them
+    record: issues/chart/autopilot-lean/forks/exchange-home.md
+  - operation: claude queued_command transcript records during a running tool call
+    command: read of the door transcript 8e37947e (attachment records of type queued_command)
+    identity: operator's claude account, this door session
+    target: Claude Code transcript files
+    version: Claude Code on this machine, 2026-12-12
+    date: '2026-12-12'
+    result: 37 queued_command records; hc reports carry origin.kind human and a prompt starting <hc from="<address> <name>">, written at arrival
+    cleanup: none, read only
+    limits: keyboard input typed during a running call not observed (criterion 7 observes it); codex, pi and agy input records taken from door-reset.ts inputSchema, not re-observed
+    record: issues/chart/autopilot-lean/forks/exchange-home.md

@@ -1,0 +1,41 @@
+slug: rule-split
+phase: merged
+created: 2026-12-12
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akf596578a5fa5bbaa062fefc3e9fab0
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t66b
+  B:
+    session: infra
+    address: t66h
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-12T21:49:43.035Z
+frozen:
+  tests/chart-shapes.test.ts: 6ecd4c45eb2f375f6259ebb971bcd096f50fd725
+  tests/docs-links.test.ts: 6e8bc72fbd74c97a86357cc1795bfbc010f337cf
+  tests/e2e/door-reads.e2e.ts: a3496fa928718b1d4cd7df3416c830a0926324b7
+frozen_cited: []

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: akrogon config, flaky, status, preflight
+    command: each run at /home/ivan/Work/infra/akrogon
+    identity: the operator's local user
+    target: akrogon on this machine
+    version: HEAD 6ffd8fba, installed release dd0cafc9
+    date: '2026-12-12'
+    result: each exits 0; akrogon pull ran at this session's open and before the handoff review, exit 0
+    cleanup: none, read only
+    limits: exit codes on a registered GitHub repo only; an unregistered repo and a failing pull not observed (the leaf's own tests cover them on fixtures)
+    record: issues/chart/autopilot-lean/forks/split.md
