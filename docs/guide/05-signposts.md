@@ -29,8 +29,6 @@ The opening paragraph says what the round sets, how many charts it covers, what 
 
 Once answered, the charting agent prints one short account stating what the session will prioritize and what it will give up, and saves the record in `forks/signposts.md`. The original lives in the chart where the round ran, and every other chart in the same session receives a verbatim copy naming the original. If you later correct a signpost, the charting agent appends your dated correction to the original and re-copies it to every open chart in the session.
 
-The round's long text is not carried into the map. Once every question is recorded and the account is printed, the charting agent hands over to a fresh conversation on the same chart, in every Charting mode, using the same handover it uses between charts. The fresh conversation reads your answers and the needs rows, not the round itself, and starts the territory map. The agent continues in the same conversation if the reset helper sees a submitted message between its start and its one input check at turn end. A message outside that window cannot cancel the reset. Text you have typed but not submitted can be lost when the conversation clears.
-
 ## Who answers signposts in each Charting mode
 
 Who answers the signposts round depends on your [Charting mode](06-charting-mode.md):
@@ -124,6 +122,6 @@ You reply:
 1a 2a 3a 4a. Approved row 2 for staging-reports@agency.example only. I'll add the Postmark key and verify DNS before hand-off.
 ```
 
-The charting agent prints a two-sentence account: *"This session ships the weekly client report export as CSV first, with the branded PDF layout as a later chart, and the answers on the paid-services limit, the client timezone and the chart order apply as printed in the round. The CRM sync fix and the logo tweak follow in the order you picked."* It then records your answers and the three needs rows in `forks/signposts.md`, and hands over to a fresh conversation on the same chart, which starts the territory map while rows 1 and 3 stay `pending`.
+The charting agent prints a two-sentence account: *"This session ships the weekly client report export as CSV first, with the branded PDF layout as a later chart, and the answers on the paid-services limit, the client timezone and the chart order apply as printed in the round. The CRM sync fix and the logo tweak follow in the order you picked."* It then records your answers and the three needs rows in `forks/signposts.md`, and moves straight into the territory map while rows 1 and 3 stay `pending`.
 
 Previous: [A charting session](04-a-charting-session.md) · Next: [Charting mode](06-charting-mode.md)

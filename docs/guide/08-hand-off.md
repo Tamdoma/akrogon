@@ -80,6 +80,6 @@ As soon as one chart hands off, closes, holds, or waits on a pending need or app
 
 ![When chart 1 hands off, closes, holds or waits, a handover logs the remaining list, active consultants and signposts path, starts a fresh conversation, and chart 2 begins with the same signposts.](../pictures/next-chart.svg)
 
-On supported agent tools inside herdr (Claude, agy, Codex, and pi), switching to the next chart triggers a **handover**: the charting agent logs the remaining list, active consultants, and signposts path, resets its own terminal into a fresh conversation, and resumes on the next chart with the same session signposts intact. The same handover also runs once per session right after the answered signposts round, on the same chart, so the territory map starts without the round's text in the conversation.
+On supported agent tools inside herdr (Claude, agy, Codex, and pi), switching to the next chart triggers a **handover**: the charting agent logs the remaining list, active consultants, and signposts path, resets its own terminal into a fresh conversation, and resumes on the next chart with the same session signposts intact.
 
 Previous: [Build route](07-build-route.md) · Next: [Lifecycle](09-lifecycle.md)

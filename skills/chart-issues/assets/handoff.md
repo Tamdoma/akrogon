@@ -18,7 +18,7 @@ Leaf review writes one line per finding with its outcome in its merged file, `sl
 
 Audit the proposed contracts as an implementer and the Take operation-proof rule, and run the preflight in this file before writing, refusing collisions by naming the conflicting destination and missing dependencies before any handoff write; the handoff.md audit also refuses a leaf owning a lesson-traced complete stop without a retirement criterion naming that history path.
 
-Before any handoff write, run this presence check verbatim per draft leaf folder from the akrogon root resolved by `readlink -f $(command -v akrogon)`, printing names only, never values:
+Before any handoff write, run this presence check verbatim per draft leaf folder from the akrogon root two levels above `<skill-folder>`, the real path of the chart-issues skill folder as the exchange paragraph of [questions.md](questions.md) defines it, printing names only, never values:
 
 ```bash
 bun -e "import {readGlobal} from './src/config.ts'; import {readReadiness, gaps} from './src/readiness.ts'; console.log(JSON.stringify(gaps(readGlobal(), readReadiness('<draft folder>')!)))"
