@@ -68,7 +68,7 @@ function steps(path: string): Step[] {
 }
 
 // The first consultant exchange starts with the first ask: a door-created consultant's start verb or the
-// pointer sent to a supplied one. A brief's report line (`hc send <door> "done ..."`) is not an ask.
+// pointer sent to a supplied one. A brief's marker step (`touch <return path>.done`) is not an ask.
 function firstAsk(all: Step[]): number {
   return all.findIndex(
     (step: Step) =>

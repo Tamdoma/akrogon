@@ -14,6 +14,7 @@ issues/chart/<chart-slug>/
   forks/signposts.md            # the session's signposts record (original in one chart, verbatim copy elsewhere)
   forks/<fork-slug>.md
   slots/<batch>-<X>.md           # peer returns before relabelling; briefs are <batch>-brief-<X>.md
+  slots/<batch>-<X>.md.done      # a seat's marker after its return; exchange.ts removes it before each delivery and at collect's end
   slots/<batch>-task.md          # the batch's shared task exchange.ts stamps each brief from
   slots/<batch>-exchange.json    # exchange.ts batch state: seats and deliveries, never committed
   slots/<batch>-<label>.md       # relabelled returns A reads
