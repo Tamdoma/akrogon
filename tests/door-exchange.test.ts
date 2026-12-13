@@ -20,7 +20,7 @@ import { basename, resolve } from 'node:path';
 import { z } from 'zod';
 import { cli, fixture, WAIT_MS, type Fixture } from './helpers';
 import { hcCore, type HcCore, type Terminal, stopCoresAfterFile } from './hc-fixture';
-import { spawnCaptured, type SpawnResult } from '../src/shell';
+import { spawnCaptured, writeYaml, type SpawnResult } from '../src/shell';
 import { hcReader } from '../src/hc';
 
 stopCoresAfterFile();
@@ -311,15 +311,11 @@ if [ "$turn" = 1 ] && [ -p "$dir/go-$letter" ]; then read _ < "$dir/go-$letter";
 action=$(cat "$dir/plan$turn-$letter" 2>/dev/null || echo stop)
 door=$(cat "$dir/door")
 ret=$(cat "$dir/return-$letter")
-say() {
-  printf '{"type":"attachment","attachment":{"type":"queued_command","prompt":"<hc from=\\\\"%s slot\\\\">%s</hc>","origin":{"kind":"human"}}}\\n' "$t" "$1" >> "$(cat "$dir/a-transcript")"
-  hc send "$door" "$1"
-}
 case "$action" in
-report) printf 'notes %s\\n' "$letter" > "$ret"; say "done $letter: $ret" ;;
+report) printf 'notes %s\\n' "$letter" > "$ret"; : > "$ret.done" ;;
+marked) printf 'notes %s\\n' "$letter" > "$ret"; : > "$ret.done"; hold ;;
 early) printf 'notes %s\\n' "$letter" > "$ret"; hold ;;
-ask) say "question from $letter: which intake?"; hold ;;
-late) say "done $letter: $dir/other-$letter.md"; hold ;;
+message) hc send "$door" "question from $letter: which intake?"; hold ;;
 block) printf '\\033]7501;state=blocked:kind=permission:msg=Allow?\\007'; hold ;;
 error) printf '\\033]7501;state=error\\007'; hold ;;
 exit) kill -9 "$PPID" ;;
@@ -441,16 +437,16 @@ async function exchangeChart(name: string, letters: string[], extraSeats: SeatEn
   const slots: string = resolve(chart, 'slots');
   mkdirSync(slots, { recursive: true });
   const batch: string = 'map';
-  writeFileSync(
-    resolve(chart, 'seats.yaml'),
-    Bun.YAML.stringify({
-      opened: new Date().toISOString(),
-      seats: [
-        { seat: 'A', address: door.address, name: null, recipe: { harness: 'claude' }, session: transcript },
-        ...extraSeats,
-      ],
-    }),
-  );
+  const opened: string = new Date().toISOString();
+  // The door writes seats.yaml in block style with its open span, as a door does at chart entry.
+  writeYaml(resolve(chart, 'seats.yaml'), {
+    opened,
+    spans: [{ from: opened }],
+    seats: [
+      { seat: 'A', address: door.address, name: null, recipe: { harness: 'claude' }, session: transcript },
+      ...extraSeats,
+    ],
+  });
   const task: string = resolve(slots, `${batch}-task.md`);
   writeFileSync(task, 'Map the intake at /intake.md and return your territory map.\n');
   writeFileSync(resolve(core.standin, 'door'), door.address);
@@ -558,6 +554,12 @@ async function labelTranscripts(c: Chart, receipt: Receipt, letters: string[]): 
   return paths;
 }
 
+// hc's own record of the launch's --no-notify flag.
+async function notifies(c: Chart, address: string): Promise<boolean> {
+  const got: SpawnResult = await c.core.hc(['get', '--json', address]);
+  return z.object({ notify: z.boolean() }).parse(JSON.parse(got.stdout)).notify;
+}
+
 async function teardown(c: Chart): Promise<void> {
   await c.core.stop();
   c.f.clean();
@@ -603,8 +605,9 @@ test('send stamps every brief from the shared task, starts the consultants as do
       const ret: string = resolve(c.slots, `${c.batch}-${x}.md`);
       expect(brief).toContain(task.trim());
       expect(brief).toContain(ret);
-      expect(brief).toContain(`done ${x}: ${ret}`);
-      expect(brief).toContain(c.door.address);
+      // The report step is the marker, created after the return; no hc message to the door.
+      expect(brief).toContain(`${ret}.done`);
+      expect(brief).not.toContain(`hc send ${c.door.address}`);
       expect(brief).toContain(readingRule());
       expect(brief).not.toContain(resolve(c.slots, `${c.batch}-${x === 'B' ? 'C' : 'B'}.md`));
       await c.core.waitFor(address, (t: Terminal) => t.status?.state === 'idle');
@@ -690,6 +693,10 @@ test('send restarts a door-created consultant with its recorded recipe inside th
     expect(c.core.tasks(b)[1]).toBe(`You are slot B. Read and follow ${resolve(c.slots, `${c.batch}-brief-B.md`)}`);
     const calls: string[] = columnCalls(c);
     expect(calls).toEqual([`--save ${c.door.address} ${oldC.address}`, `--restart ${c.door.address} ${newC}`]);
+    // exchange-fixes criterion 1: hc typed no exit note for the removed consultant into the door (a claude door
+    // records it as input), and the new consultant is launched with --no-notify as well.
+    expect((await c.core.hc(['read', c.door.address])).stdout).not.toContain(`<hc>${oldC.address} `);
+    expect(await notifies(c, newC)).toBe(false);
   } finally {
     await teardown(c);
   }
@@ -697,36 +704,50 @@ test('send restarts a door-created consultant with its recorded recipe inside th
 
 // Criterion 2. Keep: a later change could drop the idle check, and a prompt typed into a working supplied
 // consultant glues to the operator's own turn there. No kept test reaches this check.
-test('send does not ask a supplied consultant that is still working and returns to A naming it', async () => {
-  const c: Chart = await exchangeChart('ex-busy', ['B']);
-  try {
-    const supplied: SpawnResult = await c.core.hc([
-      'run',
-      '--bg',
-      '--json',
-      '--no-parent',
-      '--name',
-      `${c.f.prefix}-busy`,
-      '--cwd',
-      c.f.root,
-      '--',
-      'fake',
-      '--model',
-      'work',
-      '--effort',
-      'low',
-      'busy',
-    ]);
-    const b: string = z.object({ address: z.string() }).parse(JSON.parse(supplied.stdout)).address;
-    await c.core.waitFor(b, (t: Terminal) => t.status?.state === 'working');
-    const receipt: Receipt = await exchangeRun(c, 1, sendArgs(c, 'send', [`B=${b}`]));
-    expect(receipt.outcome).toBe('check-in');
-    expect(seat(receipt, 'B').state).toBe('busy');
-    expect(c.core.tasks(b)).toEqual(['busy']);
-  } finally {
-    await teardown(c);
-  }
-});
+// The finished row (exchange-fixes criterion 1). Keep: a later change to the status read could again call a
+// finished terminal busy; A then waits on or retries a consultant that is gone instead of restarting it. The
+// working row stays green under that change.
+test.each([
+  ['working', 'busy', 'busy'],
+  ['finished', 'warmup', 'exited'],
+])(
+  'send does not ask a supplied consultant whose terminal is %s and returns to A naming it',
+  async (row: string, task: string, state: string) => {
+    const c: Chart = await exchangeChart(`ex-${row}`, ['B']);
+    try {
+      const supplied: SpawnResult = await c.core.hc([
+        'run',
+        '--bg',
+        '--json',
+        '--no-parent',
+        '--name',
+        `${c.f.prefix}-${row}`,
+        '--cwd',
+        c.f.root,
+        '--',
+        'fake',
+        '--model',
+        'work',
+        '--effort',
+        'low',
+        task,
+      ]);
+      const b: string = z.object({ address: z.string() }).parse(JSON.parse(supplied.stdout)).address;
+      if (row === 'working') await c.core.waitFor(b, (t: Terminal) => t.status?.state === 'working');
+      else {
+        await c.core.waitFor(b, (t: Terminal) => t.status?.state === 'idle' && t.turn > 0);
+        expect((await c.core.hc(['kill', b])).code).toBe(0);
+        await c.core.waitFor(b, (t: Terminal) => t.state === 'finished');
+      }
+      const receipt: Receipt = await exchangeRun(c, 1, sendArgs(c, 'send', [`B=${b}`]));
+      expect(receipt.outcome).toBe('check-in');
+      expect(seat(receipt, 'B').state).toBe(state);
+      expect(c.core.tasks(b)).toEqual([task]);
+    } finally {
+      await teardown(c);
+    }
+  },
+);
 
 // Criterion 3. Keep: a later change to counting, the post-collection lookups or the relabel step could miss
 // one of two reports landing together, record an unchanged seat again, or hand A an unrelabelled return; the
@@ -742,6 +763,12 @@ test('collect counts two reports landing together, records changed seats only, a
     const paths: Record<string, string> = await labelTranscripts(c, sent, ['B', 'C']);
     const note: string = resolve(c.slots, `${c.batch}-A.md`);
     writeFileSync(note, 'A notes\n');
+    const seatsPath: string = resolve(c.chart, 'seats.yaml');
+    const spanLine: string = z.string().parse(
+      readFileSync(seatsPath, 'utf8')
+        .split('\n')
+        .find((l: string) => l.trimStart().startsWith('- from: ')),
+    );
     const collecting = await start(c, 2, collectArgs(c, 'full', 90, note));
     await foreground(c.core, c.door, (argv) => argv !== null && argv.includes('collect'));
     await open(c, ['B', 'C']);
@@ -767,6 +794,19 @@ test('collect counts two reports landing together, records changed seats only, a
       expect(entries[0].recipe).toEqual({ harness: 'fake', model: 'work', effort: 'low' });
       expect(entries[0].session).toBe(paths[x]);
     }
+    // exchange-fixes criteria 2 and 3: no marker beside the relabelled returns; seats.yaml stays block style
+    // with the door's open span line as written, so the door's text edit still closes it.
+    expect(readdirSync(c.slots).filter((name: string) => name.endsWith('.done'))).toEqual([]);
+    const after: string = readFileSync(seatsPath, 'utf8');
+    expect(after.split('\n').filter((l: string) => /[{}[\]]/.test(l))).toEqual([]);
+    expect(after).toContain(`${spanLine}\n`);
+    const closedAt: string = new Date().toISOString();
+    const to: string = `${' '.repeat(spanLine.indexOf('-') + 2)}to: ${closedAt}`;
+    const closed = z
+      .object({ spans: z.array(z.object({ from: z.string(), to: z.string().optional() })) })
+      .passthrough()
+      .parse(Bun.YAML.parse(after.replace(`${spanLine}\n`, `${spanLine}\n${to}\n`)));
+    expect(closed.spans).toEqual([{ from: spanLine.split('- from: ')[1], to: closedAt }]);
   } finally {
     await teardown(c);
   }
@@ -796,12 +836,18 @@ test('collect nudges a seat that stopped without its return and report once, the
     plan(c, 'B', 1, 'stop');
     plan(c, 'B', 2, 'stop');
     plan(c, 'C', 1, 'report');
+    // exchange-fixes criterion 2: a return and marker left by an earlier ask of B. The marker is removed
+    // before the delivery, so B's stop does not count it, and the nudge names the missing marker.
+    const staleB: string = resolve(c.slots, `${c.batch}-B.md`);
+    writeFileSync(staleB, 'notes from an earlier ask\n');
+    writeFileSync(`${staleB}.done`, '');
     const receipt: Receipt = await exchangeRun(c, 1, sendArgs(c, 'run', [`B=${RECIPE}`, `C=${RECIPE}`]));
     expect(receipt.outcome).toBe('collected');
     const sentB: string = z
       .string()
       .parse((await consultants(c)).find((t: Terminal) => t.labels['akrogon.seat'] === 'b')?.address);
     expect(c.core.tasks(sentB).length).toBe(2);
+    expect(c.core.tasks(sentB)[1]).toContain(`${staleB}.done`);
     expect(receipt.dropped?.map((d) => [d.letter, d.address])).toEqual([['B', sentB]]);
     expect(receipt.returns).toEqual([resolve(c.slots, `${c.batch}-C.md`)]);
   } finally {
@@ -844,22 +890,28 @@ test('under No autopilot a blocked seat returns control to A at once', async () 
 // Criterion 4. Keep: a later change to the input test could count a non-report as a report, wait through an
 // operator message, or count a return written before its report; the operator then cannot stop the door,
 // or A merges a half-written return. No kept test reaches collect's input handling.
-test.each([['stranger'], ['question'], ['late'], ['keys']])(
-  'collect ends at once on %s input with a receipt of what it holds, a return without its report not counted',
+// exchange-fixes criterion 2: the question row is an hc message from prompted seat B with no transcript record,
+// so only the wait's message wake can end collect, and the receipt names B as its sender. Keep: a later change
+// could skip messages from batch seats again (the rule this leaf removes); a question from a consultant then
+// waits unseen until the deadline. The stranger and keys rows stay green under that change. The late row
+// (a report line for another batch) is deleted: report messages no longer exist, and any message from a
+// prompted seat is the question row's case.
+test.each([['stranger'], ['question'], ['keys']])(
+  'collect ends at once on %s input with a receipt of what it holds, a return without its marker not counted',
   async (kind: string) => {
     const c: Chart = await exchangeChart(`ex-in-${kind}`, ['B', 'C']);
     try {
-      plan(c, 'B', 1, kind === 'question' ? 'ask' : kind === 'late' ? 'late' : 'hold');
+      plan(c, 'B', 1, kind === 'question' ? 'message' : 'hold');
       await gate(c, 'B');
       plan(c, 'C', 1, 'early');
       await gate(c, 'C');
-      await exchangeRun(c, 1, sendArgs(c, 'send', [`B=${RECIPE}`, `C=${RECIPE}`]));
+      const sent: Receipt = await exchangeRun(c, 1, sendArgs(c, 'send', [`B=${RECIPE}`, `C=${RECIPE}`]));
       const collecting = await start(c, 2, collectArgs(c));
       await foreground(c.core, c.door, (argv) => argv !== null && argv.includes('collect'));
       await open(c, ['C']);
       await appears(resolve(c.slots, `${c.batch}-C.md`));
       const text: string = 'stop, go back to the map';
-      if (kind === 'question' || kind === 'late') await open(c, ['B']);
+      if (kind === 'question') await open(c, ['B']);
       else if (kind === 'keys') queued(c.transcript, text);
       else {
         const other: SpawnResult = await c.core.hc([
@@ -882,9 +934,8 @@ test.each([['stranger'], ['question'], ['late'], ['keys']])(
       expect(done.code).toBe('0');
       const receipt: Receipt = receiptSchema.parse(JSON.parse(done.stdout));
       expect(receipt.outcome).toBe('input');
-      expect(receipt.input?.text).toContain(
-        kind === 'question' ? 'question from B' : kind === 'late' ? 'done B:' : text,
-      );
+      if (kind === 'question') expect(receipt.input?.from).toBe(z.string().parse(seat(sent, 'B').address));
+      else expect(receipt.input?.text).toContain(text);
       expect(seat(receipt, 'C').state).not.toBe('reported');
       expect(seat(receipt, 'B').state).not.toBe('reported');
     } finally {
@@ -892,6 +943,34 @@ test.each([['stranger'], ['question'], ['late'], ['keys']])(
     }
   },
 );
+
+// exchange-fixes criterion 2. C writes its return and marker and keeps working; B's stop then wakes collect.
+// Keep: a later change could count a seat once its marker and return exist (a watch on the marker, or a check
+// of every seat at any wake); the door then sends its next brief to a consultant still working, which answers
+// busy (the p1 failure). The input rows' C stays green under that change: no wake reaches it.
+test('collect does not count a seat whose marker and return exist while its turn still runs', async () => {
+  const c: Chart = await exchangeChart('ex-turn', ['B', 'C']);
+  try {
+    plan(c, 'B', 1, 'report');
+    await gate(c, 'B');
+    plan(c, 'C', 1, 'marked');
+    await gate(c, 'C');
+    await exchangeRun(c, 1, sendArgs(c, 'send', [`B=${RECIPE}`, `C=${RECIPE}`]));
+    await open(c, ['C']);
+    await appears(`${resolve(c.slots, `${c.batch}-C.md`)}.done`);
+    const collecting = await start(c, 2, collectArgs(c, 'full', 10));
+    await foreground(c.core, c.door, (argv) => argv !== null && argv.includes('collect'));
+    await open(c, ['B']);
+    const done = await collecting.finished;
+    expect(done.code).toBe('0');
+    const receipt: Receipt = receiptSchema.parse(JSON.parse(done.stdout));
+    expect(receipt.outcome).toBe('pending');
+    expect(seat(receipt, 'B').state).toBe('reported');
+    expect(seat(receipt, 'C').state).toBe('sent');
+  } finally {
+    await teardown(c);
+  }
+});
 
 // Criterion 4 and 5, on send. The stand-in reads its start delay from a fifo, so the test learns the moment
 // the consultant process runs. Keep: a later change could let send run on after operator input, or relaunch a
