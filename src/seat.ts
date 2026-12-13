@@ -334,7 +334,7 @@ export async function startSeat(
     const launched: Seen = await run(space.session, {
       name,
       cwd: worktree,
-      parent: a?.state === 'live' ? { address: a.address, outlive: true } : null,
+      parent: a?.state === 'live' ? { address: a.address, outlive: true, notify: false } : null,
       labels: {
         akrogon: '1',
         ...own,
@@ -446,7 +446,7 @@ async function launch(
   repo: Repo,
   space: Place,
   caller: string,
-  spec: { name: string; labels: Record<string, string> },
+  spec: { name: string; labels: Record<string, string>; notify: boolean },
   config: SlotConfig,
   task: string | undefined,
   flags: string[],
@@ -460,7 +460,7 @@ async function launch(
     const launched: Seen = await run(space.session, {
       name: spec.name,
       cwd: process.cwd(),
-      parent: { address: caller, outlive: false },
+      parent: { address: caller, outlive: false, notify: spec.notify },
       labels: {
         akrogon: '1',
         'akrogon.repo': repo.name,
@@ -528,6 +528,9 @@ export async function startConsultant(
     {
       name: consultantName(repoPrefix(global, repo.name), letter, caller),
       labels: { 'akrogon.seat': letter },
+      // hc types no exit note into the door: a restart's own kill or a consultant's exit would reach A as input.
+      // The door's child wait still reports the exit.
+      notify: false,
     },
     config,
     task,
@@ -553,6 +556,7 @@ export async function startWatchConsult(
     {
       name: watchConsultName(repoPrefix(global, repo.name)),
       labels: { 'akrogon.watch-consult': repo.name },
+      notify: true,
     },
     recipe,
     task,

@@ -338,8 +338,9 @@ export async function run(
   spec: {
     name: string;
     cwd: string;
-    // outlive: the child keeps running when its parent ends and hc types no notes about it into the parent.
-    parent: { address: string; outlive: boolean } | null;
+    // outlive: the child keeps running when its parent ends. notify: hc types notes about the child (its exit)
+    // into the parent.
+    parent: { address: string; outlive: boolean; notify: boolean } | null;
     labels: Record<string, string>;
     argv: string[];
   },
@@ -354,7 +355,12 @@ export async function run(
           '--json',
           ...(spec.parent === null
             ? ['--no-parent']
-            : ['--parent', spec.parent.address, ...(spec.parent.outlive ? ['--outlive-parent', '--no-notify'] : [])]),
+            : [
+                '--parent',
+                spec.parent.address,
+                ...(spec.parent.outlive ? ['--outlive-parent'] : []),
+                ...(spec.parent.notify ? [] : ['--no-notify']),
+              ]),
           '--name',
           spec.name,
           '--cwd',

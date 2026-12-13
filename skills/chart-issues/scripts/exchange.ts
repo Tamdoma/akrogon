@@ -6,15 +6,16 @@
 // <spec>: <address> (ask an existing consultant once it is idle), fresh:<address> (the same, its brief says
 // fresh), restart:<address> (door-created: killed and started again with its letter's latest seats.yaml recipe)
 // or start:<harness>,<model>,<effort> (door-created, first start).
-// send stamps each seat's brief from the shared task, then starts, restarts or asks every seat; collect waits
-// for each seat's stamped report and non-empty return, nudges once, drops at a second stop, then runs the
-// transcript lookups, appends changed seats.yaml entries and relabels; run is send then collect.
+// send stamps each seat's brief from the shared task, removes the seat's marker, then starts, restarts or asks
+// every seat; collect counts a seat once its turn has ended with a non-empty return and its marker
+// (<return>.done), nudges once, drops at a second stop, then removes the batch's markers, runs the transcript
+// lookups, appends changed seats.yaml entries and relabels; run is send then collect.
 // stdout carries one JSON receipt and nothing else; launcher output and progress go to stderr. Any input
-// reaching A that is not a counted report (an operator's keys or message, any other hc message, a prompted
-// seat's question or a late report) ends the call at once with the receipt. Every delivery is recorded in
+// reaching A (an operator's keys or message, any hc message, a prompted seat's question included) ends the
+// call at once with the receipt. Every delivery is recorded in
 // slots/<batch>-exchange.json as in flight before it and done after it, so a rerun resumes from disk, repeats
 // nothing delivered and stops on a delivery it cannot know.
-import { existsSync, readFileSync, renameSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
@@ -30,7 +31,7 @@ import {
   type SpaceResolution,
 } from '../../../src/hc';
 import { startConsultant, type Place, type Started } from '../../../src/seat';
-import { spawnCaptured, type SpawnResult } from '../../../src/shell';
+import { spawnCaptured, writeYaml, type SpawnResult } from '../../../src/shell';
 import {
   transcriptEnd,
   transcriptKind,
@@ -83,7 +84,7 @@ const slots: string = resolve(opts.chart, 'slots');
 const statePath: string = resolve(slots, `${opts.batch}-exchange.json`);
 const briefPath = (x: string): string => resolve(slots, `${opts.batch}-brief-${x}.md`);
 const returnPath = (x: string): string => resolve(slots, `${opts.batch}-${x}.md`);
-const reportLine = (x: string): string => `done ${x}: ${returnPath(x)}`;
+const markerPath = (x: string): string => `${returnPath(x)}.done`;
 const prompt = (x: string): string => `You are slot ${x}. Read and follow ${briefPath(x)}`;
 
 // A seat in flight (starting, sending, nudging) has a delivery whose result is not recorded yet.
@@ -123,7 +124,6 @@ const seatSchema = z.object({
 type Seat = z.infer<typeof seatSchema>;
 const batchSchema = z.object({
   transcript: z.string(),
-  boundary: z.number().int(),
   seats: z.array(seatSchema),
   column: z.enum(['plain', 'restart']).optional(),
 });
@@ -131,12 +131,12 @@ type Batch = z.infer<typeof batchSchema>;
 
 const inFlight = (s: Seat): boolean => ['starting', 'sending', 'nudging'].includes(s.state);
 const settled = (s: Seat): boolean => s.state === 'reported' || s.state === 'dropped';
-const unsent = (s: Seat): boolean => ['briefed', 'busy', 'removing', 'removed'].includes(s.state);
+const unsent = (s: Seat): boolean => ['briefed', 'busy', 'exited', 'removing', 'removed'].includes(s.state);
 const prompted = (s: Seat): boolean => ['starting', 'sending', 'sent', 'nudging', 'nudged'].includes(s.state);
 
 let batch: Batch = existsSync(statePath)
   ? batchSchema.parse(JSON.parse(readFileSync(statePath, 'utf8')))
-  : { transcript: '', boundary: 0, seats: [] };
+  : { transcript: '', seats: [] };
 // Seats whose delivery was in flight when this call began: a rerun cannot know whether it landed.
 let unknown: Set<string> = new Set(batch.seats.filter(inFlight).map((s: Seat) => s.letter));
 
@@ -224,26 +224,9 @@ function heard(kind: Kind, record: TranscriptRecord): Input {
 
 const nonEmpty = (path: string): boolean => (statSync(path, { throwIfNoEntry: false })?.size ?? 0) > 0;
 
-// The return path identifies the batch. Only the prompted address identifies its writer.
-function reportOf(input: Input): Seat | undefined {
-  return batch.seats.find(
-    (s: Seat) =>
-      (prompted(s) || s.state === 'reported') &&
-      s.address === input.from &&
-      input.text === reportLine(s.letter) &&
-      nonEmpty(returnPath(s.letter)),
-  );
-}
-
-function count(seat: Seat): void {
-  if (seat.state !== 'reported') update(seat.letter, { state: 'reported', reason: null });
-  unknown.delete(seat.letter);
-}
-
-// Reads A's input records after `position`: a counted report is recorded, anything else ends the call
-// unless `reportsOnly` (records from before this call began, which A has already seen).
+// Reads A's input records after `position`; any input ends the call.
 const timestamp = z.object({ timestamp: z.string() });
-function scan(path: string, from: number | 'startup', reportsOnly: boolean): number {
+function scan(path: string, from: number | 'startup'): number {
   const kind: Kind = z.enum(['claude', 'codex', 'pi', 'agy']).parse(transcriptKind(path));
   const { records, next } = recordsFrom(path, from === 'startup' ? 0 : from);
   for (const record of records) {
@@ -252,10 +235,7 @@ function scan(path: string, from: number | 'startup', reportsOnly: boolean): num
       const time = timestamp.safeParse(record.value);
       if (!time.success || Date.parse(time.data.timestamp) < began) continue;
     }
-    const input: Input = heard(kind, record);
-    const seat: Seat | undefined = reportOf(input);
-    if (seat !== undefined) count(seat);
-    else if (!reportsOnly) finishWith('input', { input });
+    finishWith('input', { input: heard(kind, record) });
   }
   return next;
 }
@@ -273,7 +253,10 @@ const entrySchema = z
   })
   .passthrough();
 type Entry = z.infer<typeof entrySchema>;
-const recordSchema = z.object({ seats: z.array(entrySchema).default([]) }).passthrough();
+// The door's keys keep their order on write, so a span line it wrote stays where it wrote it.
+const recordSchema = z
+  .record(z.string(), z.unknown())
+  .transform((r) => ({ ...r, seats: z.array(entrySchema).default([]).parse(r.seats) }));
 const readRecord = (): z.infer<typeof recordSchema> =>
   recordSchema.parse(Bun.YAML.parse(readFileSync(seatsYaml, 'utf8')));
 const latest = (letter: string): Entry | undefined =>
@@ -290,7 +273,7 @@ let progress: () => void = (): void => {};
 let position: number = 0;
 function watchInput(path: string): FSWatcher {
   return watch(dirname(path), () => {
-    position = scan(path, position, false);
+    position = scan(path, position);
     progress();
   });
 }
@@ -307,9 +290,9 @@ const aTranscript: string = z
 if (early === null || initial !== aTranscript) {
   early?.close();
   watchInput(aTranscript);
-  position = scan(aTranscript, 'startup', false);
+  position = scan(aTranscript, 'startup');
 }
-position = scan(aTranscript, position, false);
+position = scan(aTranscript, position);
 checkDeadline();
 
 // --- send ---
@@ -349,7 +332,7 @@ function brief(letter: string, fresh: boolean, task: string, rule: string): stri
       `Return: write your whole return to ${returnPath(letter)}, the exact return path for this task.`,
       'The body of your return names no seat letter, model or harness of its writer.',
       rule,
-      `Report: once the return file is written, run \`hc send ${door} "${reportLine(letter)}"\` as your last step.`,
+      `Report: once the return file is written, create its marker with \`touch ${markerPath(letter)}\` as your last step, and send no hc message.`,
     ].join('\n\n') + '\n'
   );
 }
@@ -361,10 +344,6 @@ async function column(args: string[]): Promise<void> {
       JSON.stringify({ warning: 'herdr-consultant-column failed', args, code: ran.code, stderr: ran.stderr }),
     );
 }
-
-// A report counted while its delivery was still in flight stays counted.
-const delivered = (letter: string): SeatState =>
-  batch.seats.find((s: Seat) => s.letter === letter)?.state === 'reported' ? 'reported' : 'sent';
 
 const createdAddresses = (): string[] =>
   batch.seats
@@ -378,7 +357,9 @@ async function finishColumn(): Promise<void> {
   save({ ...batch, column: undefined });
 }
 
+// A marker from an earlier ask of the seat never counts for this one.
 async function start(letter: string, recipe: SlotConfig): Promise<void> {
+  rmSync(markerPath(letter), { force: true });
   update(letter, { state: 'starting', address: null });
   const started: Started | null = await startConsultant(
     global,
@@ -391,7 +372,7 @@ async function start(letter: string, recipe: SlotConfig): Promise<void> {
   );
   const seat: Started = z.custom<Started>((v) => v !== null).parse(started);
   if (seat.outcome === 'confirmed')
-    update(letter, { state: delivered(letter), address: seat.seat.address, name: seat.seat.name, turn: seat.turn });
+    update(letter, { state: 'sent', address: seat.seat.address, name: seat.seat.name, turn: seat.turn });
   else if (seat.outcome === 'unconfirmed')
     update(letter, {
       address: seat.seat.address,
@@ -408,6 +389,7 @@ async function start(letter: string, recipe: SlotConfig): Promise<void> {
 }
 
 async function ask(letter: string, address: string): Promise<void> {
+  rmSync(markerPath(letter), { force: true });
   update(letter, { state: 'sending' });
   const sent = await hcSend(place.session, address, prompt(letter));
   if (sent.started === false)
@@ -415,7 +397,7 @@ async function ask(letter: string, address: string): Promise<void> {
       state: opts.mode === 'no' ? 'failed' : 'dropped',
       reason: `send answered started: false (status ${sent.status})`,
     });
-  else update(letter, { state: delivered(letter), turn: sent.turn });
+  else update(letter, { state: 'sent', turn: sent.turn });
 }
 
 async function send(): Promise<string> {
@@ -439,11 +421,14 @@ async function send(): Promise<string> {
     return s === undefined || unsent(s);
   };
   const todo = specs.filter((s) => open(s.letter));
-  const busy: string[] = [];
+  // Asked seats that cannot take the brief now: a finished terminal or one still working.
+  const held: Map<string, { state: SeatState; reason: string }> = new Map();
   for (const s of todo)
     if (s.spec.kind === 'ask') {
-      const state: string | undefined = (await terminal(place.session, s.spec.address)).status?.state;
-      if (state !== 'idle' && state !== 'done') busy.push(s.letter);
+      const t = await terminal(place.session, s.spec.address);
+      if (t.state === 'finished') held.set(s.letter, { state: 'exited', reason: 'terminal finished: nothing sent' });
+      else if (t.status?.state !== 'idle' && t.status?.state !== 'done')
+        held.set(s.letter, { state: 'busy', reason: 'still working: nothing sent' });
     }
   const seatOf = (s: { letter: string; spec: Spec }): Seat => {
     const entry: Entry | undefined = latest(s.letter);
@@ -456,8 +441,8 @@ async function send(): Promise<string> {
           fresh: s.spec.fresh,
           recipe: entry?.recipe ?? null,
           turn: 0,
-          state: busy.includes(s.letter) ? 'busy' : 'briefed',
-          reason: busy.includes(s.letter) ? 'still working: nothing sent' : null,
+          state: held.get(s.letter)?.state ?? 'briefed',
+          reason: held.get(s.letter)?.reason ?? null,
         }
       : {
           letter: s.letter,
@@ -476,12 +461,11 @@ async function send(): Promise<string> {
   save({
     ...batch,
     transcript: batch.transcript === '' ? aTranscript : batch.transcript,
-    boundary: batch.transcript === '' ? position : batch.boundary,
     seats: [...batch.seats.filter((s: Seat) => !todo.some((t) => t.letter === s.letter)), ...todo.map(seatOf)].sort(
       (a: Seat, b: Seat) => a.letter.localeCompare(b.letter),
     ),
   });
-  if (busy.length > 0) return 'check-in';
+  if (held.size > 0) return 'check-in';
   const restarts = todo.flatMap(({ letter, spec }) => (spec.kind === 'restart' ? [{ letter, old: spec.old }] : []));
   const resuming: boolean = batch.column === 'restart';
   if (restarts.length > 0 && !resuming) {
@@ -520,30 +504,29 @@ const wakeSchema = z
   .passthrough();
 type Child = z.infer<typeof childSchema>;
 
-// One seat's news, from the wait (a door child) or hc get (a supplied consultant).
+// One seat's news, from the wait (a door child) or hc get (any seat).
 async function news(seat: Seat, status: string | null, turn: number | undefined): Promise<void> {
   if (settled(seat) || !prompted(seat) || inFlight(seat)) return;
   const stopped: boolean = status === 'idle' || status === 'done';
   if (stopped && turn !== undefined && turn <= seat.turn) return;
   if (stopped) {
-    position = scan(aTranscript, position, false);
-    const now: Seat = z
-      .custom<Seat>((v) => v !== undefined)
-      .parse(batch.seats.find((s: Seat) => s.letter === seat.letter));
-    if (now.state === 'reported') return;
-    if (now.state === 'nudged')
-      return update(seat.letter, { state: 'dropped', reason: 'stopped twice without its return and report' });
     const ret: string = returnPath(seat.letter);
-    const missing: string = nonEmpty(ret)
-      ? `your report has not arrived: run \`hc send ${door} "${reportLine(seat.letter)}"\``
-      : `your return file ${ret} is missing or empty and your report has not arrived: write the return, then run \`hc send ${door} "${reportLine(seat.letter)}"\``;
+    const marker: string = markerPath(seat.letter);
+    const missing: string[] = [
+      ...(nonEmpty(ret) ? [] : [`your return file ${ret} is missing or empty`]),
+      ...(existsSync(marker) ? [] : [`your marker ${marker} does not exist`]),
+    ];
+    if (missing.length === 0) return update(seat.letter, { state: 'reported', reason: null });
+    if (seat.state === 'nudged')
+      return update(seat.letter, { state: 'dropped', reason: 'stopped twice without its return and marker' });
     checkDeadline();
     update(seat.letter, { state: 'nudging' });
-    const sent = await hcSend(place.session, z.string().parse(seat.address), `You are slot ${seat.letter}. ${missing}`);
-    return update(seat.letter, {
-      state: delivered(seat.letter) === 'reported' ? 'reported' : 'nudged',
-      turn: sent.turn,
-    });
+    const sent = await hcSend(
+      place.session,
+      z.string().parse(seat.address),
+      `You are slot ${seat.letter}. ${missing.join(' and ')}: write the return, then run \`touch ${marker}\` as your last step, and send no hc message.`,
+    );
+    return update(seat.letter, { state: 'nudged', turn: sent.turn });
   }
   if (status === 'working') return;
   const hit: SeatState = status === 'blocked' ? 'blocked' : status === 'error' ? 'errored' : 'exited';
@@ -554,8 +537,10 @@ async function news(seat: Seat, status: string | null, turn: number | undefined)
   update(seat.letter, { state: 'dropped', reason: `${hit} (status ${status})` });
 }
 
-async function supplied(): Promise<void> {
-  for (const seat of batch.seats.filter((s: Seat) => !s.created && prompted(s) && !inFlight(s))) {
+// hc get on every unsettled seat: a supplied consultant has no wait, and a door child's stop can land in a
+// wake that names only its sibling.
+async function sweep(): Promise<void> {
+  for (const seat of batch.seats.filter((s: Seat) => prompted(s) && !inFlight(s))) {
     const t = await terminal(place.session, z.string().parse(seat.address));
     const current: Seat = batch.seats.find((s: Seat) => s.letter === seat.letter)!;
     await news(current, t.state === 'finished' ? 'exited' : (t.status?.state ?? null), t.turn);
@@ -571,7 +556,7 @@ async function collectSupplied(): Promise<void> {
       if (!('terminal' in event) || !['status', 'turn', 'finished', 'lost'].includes(event.type)) return;
       if (!batch.seats.some((s: Seat) => !settled(s) && s.address === event.terminal)) return;
     }
-    await supplied();
+    await sweep();
     progress();
   });
   stopWait = stream.stop;
@@ -588,13 +573,11 @@ async function collect(): Promise<never> {
   if (opts.note !== undefined && !nonEmpty(opts.note) && !existsSync(resolve(slots, 'keys', `${opts.batch}.b64`)))
     throw new Error(`exchange.ts: A's note ${opts.note} is missing or empty`);
   if (batch.transcript === '') throw new Error(`exchange.ts: no batch state at ${statePath}; run send first`);
-  // Reports that landed before this call, A's own earlier input aside.
-  if (batch.transcript === aTranscript) scan(batch.transcript, batch.boundary, true);
   unknown = new Set(batch.seats.filter(inFlight).map((s: Seat) => s.letter));
   if (unknown.size > 0) finishWith('unknown');
   if (batch.seats.some(unsent)) finishWith('check-in');
   await finishColumn();
-  await supplied();
+  await sweep();
   while (!batch.seats.every(settled)) {
     if (!batch.seats.some((s: Seat) => s.created && !settled(s))) {
       await collectSupplied();
@@ -616,21 +599,22 @@ async function collect(): Promise<never> {
     abort.abort();
     stopWait = null;
     if (woke === 'done') break;
-    position = scan(aTranscript, position, false);
+    position = scan(aTranscript, position);
     const wake = wakeSchema.parse(JSON.parse(woke.stdout));
     console.error(JSON.stringify({ wake }));
-    if (wake.reason === 'message' && !batch.seats.some((s: Seat) => s.address === wake.from))
-      finishWith('input', { input: { from: wake.from, text: '' } });
+    if (wake.reason === 'message') finishWith('input', { input: { from: wake.from, text: '' } });
     for (const child of wake.children as Child[]) {
       const seat: Seat | undefined = batch.seats.find((s: Seat) => s.address === child.terminal);
       if (seat !== undefined) await news(seat, child.status ?? null, child.turn);
     }
-    await supplied();
+    await sweep();
   }
   return finish();
 }
 
 async function finish(): Promise<never> {
+  // No marker keeps a seat letter or arrival time beside the relabelled returns.
+  for (const s of batch.seats) rmSync(markerPath(s.letter), { force: true });
   const record = readRecord();
   const known: Map<string, string> = new Map();
   const additions: Entry[] = [];
@@ -652,8 +636,7 @@ async function finish(): Promise<never> {
     const recipe: Recipe | null = l.recipe ?? last?.recipe ?? (kind === null ? null : { harness: kind });
     if (recipe !== null) additions.push({ seat: l.letter, address: l.address, name: l.name, recipe, session: path });
   }
-  if (additions.length > 0)
-    writeFileSync(seatsYaml, Bun.YAML.stringify({ ...record, seats: [...record.seats, ...additions] }));
+  if (additions.length > 0) writeYaml(seatsYaml, { ...record, seats: [...record.seats, ...additions] });
   const reported: Seat[] = batch.seats.filter((s: Seat) => s.state === 'reported');
   const dropped = batch.seats
     .filter((s: Seat) => s.state === 'dropped')
