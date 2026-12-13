@@ -538,13 +538,15 @@ async function news(seat: Seat, status: string | null, turn: number | undefined)
 }
 
 // hc get on every unsettled seat: a supplied consultant has no wait, and a door child's stop can land in a
-// wake that names only its sibling.
-async function sweep(): Promise<void> {
+// wake that names only its sibling. A child without a known transcript has no seats.yaml entry.
+async function sweep(): Promise<boolean> {
+  const children: Set<string> = new Set();
   for (const seat of batch.seats.filter((s: Seat) => prompted(s) && !inFlight(s))) {
     const t = await terminal(place.session, z.string().parse(seat.address));
-    const current: Seat = batch.seats.find((s: Seat) => s.letter === seat.letter)!;
-    await news(current, t.state === 'finished' ? 'exited' : (t.status?.state ?? null), t.turn);
+    if (t.parent === door) children.add(seat.letter);
+    await news(seat, t.state === 'finished' ? 'exited' : (t.status?.state ?? null), t.turn);
   }
+  return batch.seats.some((s: Seat) => children.has(s.letter) && !settled(s));
 }
 
 // With no children, hc wait returns immediately. Wake on supplied terminals'
@@ -577,12 +579,7 @@ async function collect(): Promise<never> {
   if (unknown.size > 0) finishWith('unknown');
   if (batch.seats.some(unsent)) finishWith('check-in');
   await finishColumn();
-  await sweep();
-  while (!batch.seats.every(settled)) {
-    if (!batch.seats.some((s: Seat) => s.created && !settled(s))) {
-      await collectSupplied();
-      break;
-    }
+  while (await sweep()) {
     const abort: AbortController = new AbortController();
     stopWait = (): void => abort.abort();
     const all: Promise<'done'> = new Promise((done) => {
@@ -607,8 +604,8 @@ async function collect(): Promise<never> {
       const seat: Seat | undefined = batch.seats.find((s: Seat) => s.address === child.terminal);
       if (seat !== undefined) await news(seat, child.status ?? null, child.turn);
     }
-    await sweep();
   }
+  if (!batch.seats.every(settled)) await collectSupplied();
   return finish();
 }
 
