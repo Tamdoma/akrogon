@@ -845,3 +845,139 @@ test('mixed sessions print calls unavailable; zero calls print n/a; missing pi p
     w.clean();
   }
 });
+
+test('agy bad transcripts are unmeasured, a tokenless record is skipped, and other seats still measure', async (): Promise<void> => {
+  const w: World = setup();
+  try {
+    const root: string = resolve(w.parent, '..', 'agy-home');
+    const putAgy = (id: string, records: Record<string, unknown>[]): string => {
+      const session: string = resolve(root, 'conversations', `${id}.db`);
+      mkdirSync(dirname(session), { recursive: true });
+      writeFileSync(session, '');
+      const dir: string = resolve(root, 'brain', id, '.system_generated', 'logs');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        resolve(dir, 'transcript.jsonl'),
+        records.map((r: Record<string, unknown>) => JSON.stringify(r)).join('\n') + '\n',
+      );
+      return session;
+    };
+    const badShape: string = resolve(root, 'sessions', 'agy-bad-shape.db');
+    mkdirSync(dirname(badShape), { recursive: true });
+    writeFileSync(badShape, '');
+    const missingTranscript: string = resolve(root, 'conversations', 'agy-missing.db');
+    mkdirSync(dirname(missingTranscript), { recursive: true });
+    writeFileSync(missingTranscript, '');
+    w.putSeats(w.chart, [
+      { seat: 'A', harness: 'claude', session: 'claude-A' },
+      {
+        seat: 'D',
+        harness: 'agy',
+        session: putAgy('agy-partial-in', [
+          { type: 'USER_INPUT', created_at: '2026-10-06T17:00:00Z' },
+          {
+            type: 'PLANNER_RESPONSE',
+            created_at: '2026-10-06T17:01:00Z',
+            input_tokens: 100,
+            output_tokens: 30,
+            model: 'fixture-agy',
+          },
+        ]),
+      },
+      {
+        seat: 'E',
+        harness: 'agy',
+        session: putAgy('agy-partial-out', [
+          { type: 'USER_INPUT', created_at: '2026-10-06T17:00:00Z' },
+          {
+            type: 'PLANNER_RESPONSE',
+            created_at: '2026-10-06T17:01:00Z',
+            input_tokens: 100,
+            cache_read_tokens: 200,
+            output_tokens: 30,
+          },
+          { type: 'PLANNER_RESPONSE', created_at: '2026-10-06T21:00:00Z', input_tokens: 100, cache_read_tokens: 200 },
+        ]),
+      },
+      {
+        seat: 'F',
+        harness: 'agy',
+        session: putAgy('agy-bad-created-at', [
+          { type: 'USER_INPUT' },
+          {
+            type: 'PLANNER_RESPONSE',
+            created_at: '2026-10-06T17:01:00Z',
+            input_tokens: 100,
+            cache_read_tokens: 200,
+            output_tokens: 30,
+          },
+        ]),
+      },
+      { seat: 'G', harness: 'agy', session: badShape },
+      { seat: 'H', harness: 'agy', session: missingTranscript },
+      {
+        seat: 'I',
+        harness: 'agy',
+        session: putAgy('agy-valid', [
+          { type: 'USER_INPUT', created_at: '2026-10-06T17:00:00Z' },
+          { type: 'CHECKPOINT', created_at: '2026-10-06T17:00:30Z' },
+          {
+            type: 'PLANNER_RESPONSE',
+            created_at: '2026-10-06T17:01:00Z',
+            input_tokens: 100,
+            cache_read_tokens: 200,
+            output_tokens: 30,
+            model: 'fixture-agy',
+          },
+        ]),
+      },
+      {
+        seat: 'J',
+        harness: 'agy',
+        session: putAgy('agy-non-numeric', [
+          { type: 'USER_INPUT', created_at: '2026-10-06T17:00:00Z' },
+          {
+            type: 'PLANNER_RESPONSE',
+            created_at: '2026-10-06T17:01:00Z',
+            input_tokens: 100,
+            cache_read_tokens: 200,
+            output_tokens: '30',
+          },
+        ]),
+      },
+    ]);
+    w.putTranscript('claude', 'claude-A', 'claude/claude-A.jsonl');
+    const r: RunResult = await w.run(w.chart, until);
+    expect(r.code).toBe(0);
+    expect(r.stdout.trimEnd().split('\n').at(-1)).toBe('outcome partial');
+    const md: string = readFileSync(resolve(w.chart, 'USAGE.md'), 'utf8');
+    const row = (seat: string): string => md.split('\n').find((l: string) => l.includes(`seat ${seat}:`))!;
+    expect(row('D')).toContain('usage unmeasured');
+    expect(row('D')).toContain('cache_read_tokens');
+    expect(row('E')).toContain('usage unmeasured');
+    expect(row('E')).toContain('output_tokens');
+    expect(row('F')).toContain('usage unmeasured');
+    expect(row('F')).toContain('created_at');
+    expect(row('G')).toContain('usage unmeasured');
+    expect(row('G')).toContain(badShape);
+    expect(row('H')).toContain('usage unmeasured');
+    expect(row('H')).toContain(resolve(root, 'brain', 'agy-missing', '.system_generated', 'logs', 'transcript.jsonl'));
+    expect(row('J')).toContain('usage unmeasured');
+    expect(row('J')).toContain('output_tokens');
+    // the claude seat still measures and the valid agy seat measures its one token record:
+    // the tokenless CHECKPOINT is skipped, the turn runs 17:00 to the 17:01 record
+    expect(md).toContain('calls 151');
+    const iSection: string = md.split('\n\n').find((s: string) => s.startsWith('seat I'))!;
+    expect(iSection).toContain('harness agy');
+    expect(iSection).toContain('fixture-agy');
+    expect(iSection).toContain('turns 1');
+    expect(iSection).toContain('calls 1');
+    expect(iSection).toContain('working minutes 1.0');
+    expect(iSection).toContain('input_tokens 100');
+    expect(iSection).toContain('cache_read_input_tokens 200');
+    expect(iSection).toContain('output_tokens 30');
+    expect(iSection).toContain('subagents unmeasured (agy)');
+  } finally {
+    w.clean();
+  }
+});
