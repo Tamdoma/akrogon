@@ -38,11 +38,11 @@ Route: pending
 
 ## Waiting steps
 
-- Owner: the door. Origin: forks/bench.md Taken. Action: after the six product leaves and usage-subagents land, run the free pilot, then the 6 Full autopilot pairs, 2 No autopilot and 1 Semi parity pairs and 2 through-merge pairs as recorded there, and write the result to this chart. Due check: `grep -c '"to":"merged"' issues/log.jsonl` rows for exchange-runner, rule-split, check-scripts, clean-start, autopilot-record, consultant-launch and usage-subagents all present. Done check: a result file in this chart naming each pair's figures, the test outcome and the reviewer's findings. A run whose usage shows a seat with `subagents unmeasured` is incomplete and is rerun on measured seats. Status 2026-12-13 (door t13w): due; intakes named and free pilot passed in both arms (direct/bench/intakes.md, direct/bench/pilot.md); paid runs not started.
+- none
 
 ## Done steps
 
-- none
+- 2026-12-14 bench (forks/bench.md Taken): runs-r2 done and the result recorded under `## Result`; new base tag `lean-base`.
 
 ## Mode record
 

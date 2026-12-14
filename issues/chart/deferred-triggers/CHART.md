@@ -28,10 +28,11 @@ Route: lifecycle
 
 Moved here 2026-12-12 by the sweep (forks/deferral-carrier.md Taken 5); each origin keeps a dated pointer.
 
-- Owner: the door. Origin: issues/chart/merge-lanes/forks/waiting-seats.md Taken 4 (copy: forks/origin-merge-lanes-waiting-seats.md). Action: after the waiting-seats change lands, read `akrogon.slice` MemoryPeak and memory.events high and per-repo merge depth; reopen per that Taken. Due check: `ls -d /home/ivan/Work/infra/akrogon/issues/closed/*/waiting-seats* 2>/dev/null` lists a folder (none on 2026-12-12: not yet due). Done check: the readings recorded under this chart's `## Done steps` line.
+- none
 
 ## Done steps
 
+- 2026-12-14 merge-lanes waiting-seats Taken 4 readings: the change landed 2026-11-21 as leaf merge-lanes/merge-seat-cap (633db0ad; the old due check looked for a `waiting-seats` folder that never existed). `akrogon.slice` MemoryPeak 11.4 GB against MemoryHigh 66.3 GB; memory.events high 0 (oom 0); merge depth 0 in every repo (`akrogon status`: no open leaves). No reopen trigger met; nothing reopened.
 - 2026-12-12 dropped by the operator, verbatim "q1 - delete this, happy with the way merging is right now | q2 - i think this was fixed, also delete | 3a | 4a - not now, and delete this as an issue, it's not an issue. I'll ask what to do when that's needed": the merge-lanes N2 two-suite load probe, the verify-waste per-member merge checks, and issues-retention P3 (history rewrite) and P4 (client cutover) are no longer owed; the operator asks for the rewrite when it is needed.
 - 2026-12-12 inline-everywhere (operator "3a"): `~/.akrogon/deploy.yaml` ok at dd0cafc9, which contains one-implement-mode (9e522766); no `-u<N>` worktree in any registered repo; the only unstarted non-direct leaves were akrogon's seven autopilot-lean leaves at plan.synthesis, which the retired key does not affect. The `implement:` line was removed from `issues/config.yaml` in all 13 registered repos, one pushed commit each ("config: drop the retired implement key"; akrogon 109c8a0d, framework 3a145c8fd0); `akrogon config` loads in each. In mdcny-ghl-data-pulls and clinique-la-roya an unrelated uncommitted `worktree_root` removal was left as it was.
 - 2026-12-12 fix-loop-records: `git ls-tree origin/main issues/chart/lean-scoreboard/baseline/fix-loop.py` in framework prints nothing, so the file is absent on framework origin/main (removed from the index with the record allowlist, 4b886625dd); the local working copy remains as an untracked file.
