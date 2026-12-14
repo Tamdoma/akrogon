@@ -50,9 +50,7 @@ const skill: string = resolve(import.meta.dir, '../../skills/watch-issues');
 const timerScript: string = resolve(skill, 'scripts/timer.ts');
 const hookSource: string = resolve(import.meta.dir, '../fixtures/watch-hook.sh');
 // AKROGON_E2E_ROOT: the run's throwaway root. It must sit under a real /var/tmp-style tmp root
-// (never a fixed path, never operator home): the tier's hc-socket symlink lives at
-// <root>/<name>-rt/herdr-core/akr-e2e-watch.sock and the unix socket path limit is 107 bytes,
-// so a deeply nested TMPDIR (like the suite preload's) would break the run. Unset: a fresh
+// (never a fixed path, never operator home), so tier writes land in temp space. Unset: a fresh
 // mktemp under /var/tmp or TMPDIR, whichever is shorter.
 const leafTemp: string = realpathSync(
   process.env.AKROGON_E2E_ROOT ??
