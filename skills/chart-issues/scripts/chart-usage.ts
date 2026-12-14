@@ -613,12 +613,12 @@ function agyFile(session: string): { file: string } | { detail: string } {
   return existsSync(file) ? { file } : { detail: `${file}: session file missing` };
 }
 
-const HARNESSES: Record<string, Harness> = {
-  claude: { file: sessionFile, read: claudeSession },
-  codex: { file: sessionFile, read: codexSession },
-  pi: { file: sessionFile, read: piSession },
-  agy: { file: agyFile, read: agySession },
-};
+const HARNESSES = new Map<string, Harness>([
+  ['claude', { file: sessionFile, read: claudeSession }],
+  ['codex', { file: sessionFile, read: codexSession }],
+  ['pi', { file: sessionFile, read: piSession }],
+  ['agy', { file: agyFile, read: agySession }],
+]);
 
 function windowsOf(seats: Seats, seatsFile: string, untilMs: number): Win[] {
   if (seats.spans === undefined) return [{ startMs: Date.parse(seats.opened), endMs: untilMs }];
@@ -680,7 +680,7 @@ function main(): void {
     const sessions: SessionResult[] = [];
     const claudeFiles = new Set<string>();
     for (const entry of seats.seats.filter((s) => s.seat === letter)) {
-      const harness: Harness | undefined = HARNESSES[entry.harness];
+      const harness: Harness | undefined = HARNESSES.get(entry.harness);
       if (harness === undefined) {
         errors.push({ seat: letter, session: entry.session, detail: `unknown harness ${entry.harness}` });
         continue;
