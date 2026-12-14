@@ -68,7 +68,7 @@ Under **Full autopilot**, the charting agent answers **both** the signposts and 
 
 ![The Charting modes table with Full autopilot highlighted. The charting agent answers the signposts and every fork, may order the handed charts but never drops one, and every chart uses Lifecycle.](../pictures/mode-full-autopilot.svg)
 
-In its first reply, the charting agent echoes the mode, your handed list of work, the consultants, its signpost picks (recorded clearly as its own), and a preview of the session's needs sheet. It may order the charts you handed it, but it can never drop one. Any drop it would make is noted for you instead.
+In its first reply, the charting agent echoes the mode, your handed list of work, the consultants, its signpost picks (recorded clearly as its own), and a preview of the session's needs sheet. A session whose one note it closes at Open, with proof that the note's whole premise is false, has no signposts or needs sheet, so that reply says "none, closed at Open" for them. It may order the charts you handed it, but it can never drop one. Any drop it would make is noted for you instead.
 
 **Example jobs that fit Full autopilot:**
 
