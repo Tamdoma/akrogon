@@ -61,6 +61,10 @@ type SessionResult = {
   subagents: SubagentUsage | null;
 };
 type SeatResult = { seat: string; sessions: SessionResult[] } | { seat: string; errors: SeatError[] };
+type Harness = {
+  file: (session: string) => { file: string } | { detail: string };
+  read: (session: string, file: string, wins: Win[], untilMs: number) => SessionResult | string;
+};
 
 function die(message: string): never {
   process.stderr.write(message + '\n');
@@ -113,14 +117,9 @@ function num(v: unknown): number | null {
 }
 
 function tsOf(r: Rec, field: string): number | string {
-  if (typeof r.timestamp !== 'string') return `field timestamp missing`;
-  const t: number = Date.parse(r.timestamp);
-  return Number.isFinite(t) ? t : `field timestamp unparseable`;
-}
-
-function locate(harness: string, session: string): { file: string } | { detail: string } {
-  if (!['claude', 'codex', 'pi'].includes(harness)) return { detail: `unknown harness ${harness}` };
-  return existsSync(session) ? { file: resolve(session) } : { detail: `${session}: session file missing` };
+  if (typeof r[field] !== 'string') return `field ${field} missing`;
+  const t: number = Date.parse(r[field] as string);
+  return Number.isFinite(t) ? t : `field ${field} unparseable`;
 }
 
 const CLAUDE_KEYS: string[] = [
@@ -535,6 +534,92 @@ function piSession(session: string, file: string, wins: Win[], untilMs: number):
   };
 }
 
+const AGY_TOKEN_FIELDS: string[] = ['input_tokens', 'cache_read_tokens', 'output_tokens'];
+
+function agySession(session: string, file: string, wins: Win[], untilMs: number): SessionResult | string {
+  const parsed: Rec[] | string = recordsOf(file);
+  if (typeof parsed === 'string') return `${file}: ${parsed}`;
+  const recs: Rec[] = parsed;
+  const timed = (r: Rec): number => Date.parse(r.created_at as string);
+  for (const r of recs) {
+    const t: number | string = tsOf(r, 'created_at');
+    if (typeof t === 'string') return `${file}: ${t}`;
+    if (AGY_TOKEN_FIELDS.some((f) => f in r)) {
+      for (const f of AGY_TOKEN_FIELDS) {
+        if (!(f in r) || num(r[f]) === null) return `${file}: field ${f} missing`;
+      }
+    }
+  }
+  const tokens: Tokens = { input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 };
+  const calls: { ts: number; output: number }[] = [];
+  const models = new Set<string>();
+  let contextTokens: number = 0;
+  for (const r of recs) {
+    if (!AGY_TOKEN_FIELDS.every((f) => f in r)) continue;
+    const ts: number = timed(r);
+    if (!inWins(wins, ts)) continue;
+    tokens.input_tokens += r.input_tokens as number;
+    tokens.cache_read_input_tokens += r.cache_read_tokens as number;
+    tokens.output_tokens += r.output_tokens as number;
+    contextTokens += (r.input_tokens as number) + (r.cache_read_tokens as number);
+    calls.push({ ts, output: r.output_tokens as number });
+    if (typeof r.model === 'string') models.add(r.model);
+  }
+  const turns: Span[] = [];
+  const operatorTurns: { startMs: number; replyEndMs: number | null }[] = [];
+  for (let i: number = 0; i < recs.length; i += 1) {
+    if (recs[i].type !== 'USER_INPUT') continue;
+    const t0: number = timed(recs[i]);
+    let replyEnd: number | null = null;
+    for (let j: number = i + 1; j < recs.length && recs[j].type !== 'USER_INPUT'; j += 1) {
+      const t: number = timed(recs[j]);
+      if (t <= untilMs) replyEnd = t;
+    }
+    const clippedEnd: number | null = turnEnd(t0, replyEnd, wins);
+    operatorTurns.push({ startMs: t0, replyEndMs: clippedEnd });
+    if (clippedEnd === null || replyEnd === null) continue;
+    turns.push({ startMs: t0, endMs: clippedEnd, complete: true });
+  }
+  const spanOutput = (a: number, b: number): number =>
+    calls.reduce((acc, c) => (c.ts >= a && c.ts < b ? acc + c.output : acc), 0);
+  return {
+    session,
+    harness: 'agy',
+    models,
+    efforts: new Set<string>(),
+    turns,
+    calls: calls.length,
+    contextTokens,
+    tokens,
+    operatorTurns,
+    spanOutput,
+    splitOpen: false,
+    totalCostUSD: null,
+    subagents: null,
+  };
+}
+
+const sessionFile = (session: string): { file: string } | { detail: string } =>
+  existsSync(session) ? { file: resolve(session) } : { detail: `${session}: session file missing` };
+
+function agyFile(session: string): { file: string } | { detail: string } {
+  const name: string = basename(session);
+  const id: string = name.endsWith('.db') ? name.slice(0, -3) : '';
+  if (basename(dirname(session)) !== 'conversations' || id === '')
+    return { detail: `${session}: session path is not <root>/conversations/<id>.db` };
+  const file: string = resolve(
+    join(dirname(dirname(session)), 'brain', id, '.system_generated', 'logs', 'transcript.jsonl'),
+  );
+  return existsSync(file) ? { file } : { detail: `${file}: session file missing` };
+}
+
+const HARNESSES: Record<string, Harness> = {
+  claude: { file: sessionFile, read: claudeSession },
+  codex: { file: sessionFile, read: codexSession },
+  pi: { file: sessionFile, read: piSession },
+  agy: { file: agyFile, read: agySession },
+};
+
 function windowsOf(seats: Seats, seatsFile: string, untilMs: number): Win[] {
   if (seats.spans === undefined) return [{ startMs: Date.parse(seats.opened), endMs: untilMs }];
   const spans = seats.spans;
@@ -595,7 +680,12 @@ function main(): void {
     const sessions: SessionResult[] = [];
     const claudeFiles = new Set<string>();
     for (const entry of seats.seats.filter((s) => s.seat === letter)) {
-      const found: { file: string } | { detail: string } = locate(entry.harness, entry.session);
+      const harness: Harness | undefined = HARNESSES[entry.harness];
+      if (harness === undefined) {
+        errors.push({ seat: letter, session: entry.session, detail: `unknown harness ${entry.harness}` });
+        continue;
+      }
+      const found: { file: string } | { detail: string } = harness.file(entry.session);
       if ('detail' in found) {
         errors.push({ seat: letter, session: entry.session, detail: found.detail });
         continue;
@@ -604,12 +694,7 @@ function main(): void {
         if (claudeFiles.has(found.file)) continue;
         claudeFiles.add(found.file);
       }
-      const result: SessionResult | string =
-        entry.harness === 'claude'
-          ? claudeSession(entry.session, found.file, windows, untilMs)
-          : entry.harness === 'codex'
-            ? codexSession(entry.session, found.file, windows, untilMs)
-            : piSession(entry.session, found.file, windows, untilMs);
+      const result: SessionResult | string = harness.read(entry.session, found.file, windows, untilMs);
       if (typeof result === 'string') errors.push({ seat: letter, session: entry.session, detail: result });
       else sessions.push(result);
     }
