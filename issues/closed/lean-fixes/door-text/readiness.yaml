@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: presence check run from two levels above the chart-issues skill folder's real path
+    command: cd $(realpath ~/.claude/skills/chart-issues)/../.. and the handoff.md presence check on a draft leaf folder; cd ~/.claude/skills/chart-issues/../.. and ls src
+    identity: the operator's local user
+    target: the installed akrogon release on this machine
+    version: release 29d8ed94
+    date: '2026-12-13'
+    result: the real-path root is the release folder and the check printed []; the logical path resolves to ~/.claude, which has no src/
+    cleanup: none, read only
+    limits: one installed link
+    record: issues/chart/autopilot-lean/forks/optimize.md

@@ -1,0 +1,48 @@
+slug: exchange-fixes
+phase: merged
+created: 2026-12-13
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak8957732db664220b20a1aa4b6dd277
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t680
+  B:
+    session: infra
+    address: t682
+prompted:
+  B:
+    turn: 2
+    address: t682
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-13T16:26:03.402Z
+broadcast:
+  kind: issue
+  name: lean-fixes
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/lean-fixes
+  pushed: cf0aff806c9ef79deaccc551ce592f255947321c
+  sources: []
+frozen:
+  tests/door-exchange.test.ts: 8e6d03c185757959057ac6feafc071a608f2d515
+frozen_cited: []

@@ -1,0 +1,47 @@
+slug: quality-patches
+phase: merged
+created: 2026-12-14
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak8e4d28bad689f865488a6db363dde0
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t68h
+  B:
+    session: infra
+    address: t68k
+prompted:
+  B:
+    turn: 1
+    address: t68k
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T08:22:31.753Z
+broadcast:
+  kind: issue
+  name: lean-quality
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/lean-quality
+  pushed: d7f4151cfdbb2bd2646be9dac112dd7d4895a127
+  sources: []
+frozen: {}
+frozen_cited: []

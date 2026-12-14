@@ -32,3 +32,6 @@ Binding decisions:
 - No trigger loading in any mode. No autopilot reads every rule it reads today at its phase; the tie block, used only under autopilot (assets/autopilot.md:19), moves with rule-split's mode split.
 
 Reason: the signposts round leaves about 90,000 tokens per later call that the map does not use; the one measured used-session entry would have lost its intake (an image and a reference to the conversation); trigger loading saves under 2% and rests on A's judgment. Foreclosed: entry reset in No autopilot, never resetting in No autopilot, trigger loading.
+
+
+Correction 2026-12-13 (forks/optimize.md Taken, operator "Let's go with recommendations."): the fresh A after the signposts round is removed in every mode; A resets only on a chart switch, as before this chart. Reason: p1 measured $0.81 to $1.21 per chart spent against $0.14 to $0.25 of reads removed (slots/merged/opt-1.md).

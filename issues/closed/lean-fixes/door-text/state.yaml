@@ -1,0 +1,38 @@
+slug: door-text
+phase: merged
+created: 2026-12-13
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd67bc46de51e585fb1647650b3e5bc
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t67z
+  B:
+    session: infra
+    address: t681
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-13T15:45:03.020Z
+frozen: {}
+frozen_cited: []

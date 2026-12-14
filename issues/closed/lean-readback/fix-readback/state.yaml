@@ -1,0 +1,47 @@
+slug: fix-readback
+phase: merged
+created: 2026-12-14
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2b595aa72291f3af5271de7781a804
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t68x
+  B:
+    session: infra
+    address: t68y
+prompted:
+  B:
+    turn: 1
+    address: t68y
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T09:58:49.184Z
+broadcast:
+  kind: issue
+  name: lean-readback
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/lean-readback
+  pushed: 7806575024bbf5a91ea91bccdd28a4ef7fc29067
+  sources: []
+frozen: {}
+frozen_cited: []

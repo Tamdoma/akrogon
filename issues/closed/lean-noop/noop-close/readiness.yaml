@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: current Open-first paragraph, autopilot first reply and record line, guide first-reply sentence, and the doc checks
+    command: sed -n 27p skills/chart-issues/SKILL.md; sed -n 7p and 33p skills/chart-issues/assets/autopilot.md; sed -n 71p docs/guide/06-charting-mode.md; grep -rn "Agent findings\|chat answer\|door-open" docs/guide; bun test tests/docs-links.test.ts tests/docs-em-dash.test.ts tests/chart-shapes.test.ts
+    identity: the operator's local user
+    target: akrogon main at 78065750
+    version: '78065750'
+    date: '2026-12-14'
+    result: the texts as quoted in design.md; tests pass
+    cleanup: none, read only
+    limits: text and checker state only, not the new rule's meaning
+    record: issues/chart/autopilot-lean/forks/quality.md

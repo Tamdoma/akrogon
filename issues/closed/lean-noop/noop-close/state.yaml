@@ -1,0 +1,47 @@
+slug: noop-close
+phase: merged
+created: 2026-12-14
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak536226d7f5e2d4647a72958847d584
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t691
+  B:
+    session: infra
+    address: t692
+prompted:
+  B:
+    turn: 1
+    address: t692
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T15:08:40.461Z
+broadcast:
+  kind: issue
+  name: lean-noop
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/lean-noop
+  pushed: 11ef3972442a0a185ae34344ccf31fd6666987d4
+  sources: []
+frozen: {}
+frozen_cited: []

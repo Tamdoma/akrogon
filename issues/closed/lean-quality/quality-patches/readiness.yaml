@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: research line form, end markers, link and section-reference check
+    command: sed -n 12p skills/chart-issues/assets/round.md; sed -n 29p skills/chart-issues/assets/handoff.md; bun test tests/docs-links.test.ts
+    identity: the operator's local user
+    target: akrogon main at cf0aff80
+    version: cf0aff80
+    date: '2026-12-14'
+    result: the Research line form as quoted in the brief; markers Closed, Held and Handed off with no rule for a chart with nothing to build; 18 link tests pass
+    cleanup: none, read only
+    limits: text and link resolution only, not rule meaning
+    record: issues/chart/autopilot-lean/forks/quality.md

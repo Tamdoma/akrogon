@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: current leaf-review fix sentence, outcome line, guide mirror and the doc checks
+    command: sed -n 13p and 17p skills/chart-issues/assets/handoff.md; sed -n 51p docs/guide/08-hand-off.md; bun test tests/docs-links.test.ts tests/docs-em-dash.test.ts tests/chart-shapes.test.ts
+    identity: the operator's local user
+    target: akrogon main at d7f4151c
+    version: d7f4151c
+    date: '2026-12-14'
+    result: the fix sentence and outcome line as quoted in forks/quality.md; the guide mirrors the step; 25 tests pass
+    cleanup: none, read only
+    limits: text and checker state only, not the new rule's meaning
+    record: issues/chart/autopilot-lean/forks/quality.md

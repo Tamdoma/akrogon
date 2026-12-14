@@ -1,0 +1,40 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: the leaf's implementing seat
+    account: the operator's logged-in claude and pi harness accounts on this machine
+    credential:
+      name: harness login
+      holder: machine
+    targets: [harness sessions started by the leaf's live check]
+    fixtures: []
+    operations: ['the live run in done-criterion 5: one door session, one claude and one pi consultant and the restart in the tier session']
+    effects: 'paid model sessions on the logged-in accounts; the tier''s own local state, which `tests/e2e/tier.ts` creates and `stopTier` removes; the harnesses'' folder-trust entries for the tier''s throwaway repos (answerTrust); results under the leaf''s implementation/ folder'
+    bounds: none
+    stop_line: 'no session outside the tier session of the live check; no writes beyond the tier''s temp root and scratch akrogon home and repo, the tier session''s own paths, the harnesses'' session records and folder-trust entries for the tier''s repos, and the leaf''s implementation/ folder; no GitHub call; a tier path left after stopTier is reported with its path'
+retained: []
+proofs:
+  - operation: hc run --no-notify child exit seen by the parent's hc wait --children any
+    command: throwaway parent terminal running hc run --bg --no-notify sleep 3 then hc wait --children any --timeout 30 --json
+    identity: the operator's local user, hc session infra
+    target: hc on this machine
+    version: hc on this machine
+    date: '2026-12-13'
+    result: the wait returned reason children with the child ended, exit_code 0
+    cleanup: hc rm of both terminals
+    limits: the parent was a shell, not a harness; an exit after hc kill not observed
+    record: issues/chart/autopilot-lean/forks/optimize.md
+  - operation: claude moves a running tool call to the background when a message arrives
+    command: read of the p1 lean door transcript b581f63b-7550-44eb-8581-58b9d29809ee.jsonl lines 223 and 479, and exchange-runner's report Known limitations
+    identity: the operator's claude account
+    target: Claude Code transcript files
+    version: Claude Code on this machine
+    date: '2026-12-13'
+    result: the call is moved to the background so the message can reach A; the restart exit notice enters the same queue as report messages
+    cleanup: none, read only
+    limits: Claude Code doors only
+    record: issues/chart/autopilot-lean/forks/optimize.md
