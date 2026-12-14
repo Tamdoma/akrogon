@@ -56,26 +56,17 @@ test(
     reservedSessions(2);
     const recipe = { harness: 'claude', model: 'claude-opus-5-5', effort: 'high' };
     const slots = { a: recipe, b: recipe, consultant: recipe };
-    const tier: Tier = await startTier(engine, 'brake', {}, slots);
+    const tier: Tier = await startTier(
+      engine,
+      'brake',
+      { claude: 'claude --model {model} --effort {effort} --dangerously-skip-permissions' },
+      slots,
+    );
     const leaf: string = resolve(tier.root, 'issues/open/brake', slug);
     const cwds: string[] = [resolve(root, slug)];
     try {
       process.env.XDG_RUNTIME_DIR = tier.runtime;
       process.env.AKROGON_HOME = tier.home;
-      // The core starts seats with its own environment, so the seat's akrogon calls reach the tier's
-      // home and runtime through the harness line's settings env, as tier.akrogon passes them.
-      const settings: string = JSON.stringify({ env: { AKROGON_HOME: tier.home, XDG_RUNTIME_DIR: tier.runtime } });
-      await Bun.write(
-        resolve(tier.home, 'config.yaml'),
-        Bun.YAML.stringify({
-          slots,
-          harnesses: {
-            claude: `claude --model {model} --effort {effort} --settings '${settings}' --dangerously-skip-permissions`,
-          },
-          repos: { akre2e: tier.root },
-          prefixes: { akre2e: 'ae' },
-        }),
-      );
       await Bun.write(
         resolve(tier.root, 'issues/config.yaml'),
         Bun.YAML.stringify({

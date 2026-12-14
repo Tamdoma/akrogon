@@ -9,3 +9,5 @@ Evidence: `issues/open/autopilot-lean/clean-start/implementation/check-clean-sta
 Learning: an e2e root under a seat's `TMPDIR` leaves little room under the 107-byte socket limit, and the longest kind name sets the bound. Check the longest `<root>/akre2e-rt-<kind>` socket path before a paid start, or pick the root by length, not by a fixed `mktemp` template.
 
 Report: https://github.com/Tamdoma/akrogon/issues/211
+
+Applied 2026-12-14 by tests/e2e/tier.ts:28: each tier session's runtime is `<real runtime>/<session name>` with its socket under it, so no hc socket path grows with `AKROGON_E2E_ROOT` and the length cannot reach the limit.

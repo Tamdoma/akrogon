@@ -227,10 +227,8 @@ async function body(): Promise<void> {
   // The watcher session (pi, low): the leaf's skill copy plus its scripts on PATH, then
   // `watch-issues <root>` starts the timer.
   const watcherEnv: string[] = [
-    `XDG_RUNTIME_DIR=${tier.runtime}`,
     `HOME=${realHome}`,
     `PATH=${tier.shimBin}:${dirname(process.execPath)}:${z.string().parse(process.env.PATH)}`,
-    `DBUS_SESSION_BUS_ADDRESS=unix:path=${tier.runtime}/bus`,
     // The watcher's own consults.ts calls globalHome() directly — the akrogon shim's
     // AKROGON_HOME only covers akrogon processes; without it case folders land in the
     // real ~/.akrogon.

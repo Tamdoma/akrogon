@@ -9,7 +9,17 @@ import { existsSync, readFileSync, realpathSync, watch } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { spawnCaptured, type SpawnResult } from '../../src/shell';
-import { realEnv, realHome, required, startTier, stopTier, tierSession, type Tier, type TierSession } from './tier';
+import {
+  realEnv,
+  realHome,
+  realRuntime,
+  required,
+  startTier,
+  stopTier,
+  tierSession,
+  type Tier,
+  type TierSession,
+} from './tier';
 
 const notices: TierSession = tierSession('akr-e2e-notices');
 const folder: string = resolve(notices.appHome, 'akrogon-notices');
@@ -158,7 +168,12 @@ test('notices tier: closed-window wait, toast and deletion, attention sound only
 
     // Start 2: the window opens, shows the waiting notice and deletes it.
     window = Bun.spawn(['herdr', '--session', notices.name], {
-      env: realEnv(desktop),
+      env: realEnv({
+        ...desktop,
+        XDG_RUNTIME_DIR: notices.runtime,
+        WAYLAND_DISPLAY: resolve(realRuntime, desktop.WAYLAND_DISPLAY),
+        PULSE_SERVER: `unix:${resolve(realRuntime, 'pulse/native')}`,
+      }),
       stdout: 'ignore',
       stderr: 'ignore',
     });
@@ -188,7 +203,9 @@ test('notices tier: closed-window wait, toast and deletion, attention sound only
     tier.record('pactl.txt', output.text);
     // The window log was still empty while the window ran (implementation/report.md, launch T1), so the
     // handler's shown lines are read once the window has stopped.
-    const stopped: SpawnResult = await spawnCaptured(['herdr', 'session', 'stop', notices.name], { env: realEnv() });
+    const stopped: SpawnResult = await spawnCaptured(['herdr', 'session', 'stop', notices.name], {
+      env: realEnv({ XDG_RUNTIME_DIR: notices.runtime }),
+    });
     expect(stopped.code, stopped.stderr).toBe(0);
     for (const path of [closed, loud, quiet]) expect(shownLine(path)).toBe(true);
   } finally {

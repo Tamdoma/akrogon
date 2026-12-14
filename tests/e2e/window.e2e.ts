@@ -122,7 +122,11 @@ test('window tier: tabs by labels, names, focus kept, closed-window adoption, ap
       failure: { cause: 'blocked', phase: 'plan.synthesis', slot: 'A', reason: 'failed while the window was closed' },
     });
     // Open the window; the next engine pass names the adopted tabs.
-    window = Bun.spawn(['herdr', '--session', engine.name], { env: realEnv(), stdout: 'ignore', stderr: 'ignore' });
+    window = Bun.spawn(['herdr', '--session', engine.name], {
+      env: realEnv({ XDG_RUNTIME_DIR: engine.runtime }),
+      stdout: 'ignore',
+      stderr: 'ignore',
+    });
     let opened: boolean = false;
     for (let attempt: number = 0; attempt < 20 && !opened; attempt += 1) {
       opened = (await app(['ls'])).code === 0;

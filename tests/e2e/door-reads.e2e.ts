@@ -162,13 +162,6 @@ test(
       { bin, dir: bin },
     );
     try {
-      // The core launches both seats. Their direct Bun calls bypass the akrogon shim.
-      const claude: string = z.string().parse(Bun.which('claude', { PATH: tier.env.PATH }));
-      writeFileSync(
-        resolve(bin, 'claude'),
-        `#!/bin/sh\nexport AKROGON_HOME=${quote(tier.home)} XDG_RUNTIME_DIR=${quote(tier.runtime)}\nexec ${quote(claude)} "$@"\n`,
-        { mode: 0o755 },
-      );
       writeFileSync(resolve(bin, 'akrogon'), `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(entry)} "$@"\n`, {
         mode: 0o755,
       });

@@ -163,7 +163,7 @@ export async function startWatchTier(
   const root: string = resolve(leafTemp, opts.rootName ?? name);
   const home: string = resolve(leafTemp, `${name}-home`);
   const scratch: string = resolve(leafTemp, `${name}-scratch`);
-  const runtime: string = resolve(leafTemp, `${name}-rt`);
+  const runtime: string = resolve(coreRuntime, 'rt');
   const appBin: string = resolve(leafTemp, `${name}-appbin`);
   const shimBin: string = resolve(leafTemp, `${name}-shimbin`);
   const standin: string = resolve(leafTemp, `${name}-standin`);
@@ -179,7 +179,6 @@ export async function startWatchTier(
     writeFileSync(resolve(out, file), typeof value === 'string' ? value : JSON.stringify(value, null, 2));
   record(`${name}-paths.json`, paths);
   const linked: string = resolve(runtime, 'herdr-core', `${session}.sock`);
-  if (Buffer.byteLength(linked) >= 107) throw new Error(`socket link path too long: ${linked}`);
   for (const dir of [
     resolve(root, 'issues/open'),
     resolve(runtime, 'herdr-core'),

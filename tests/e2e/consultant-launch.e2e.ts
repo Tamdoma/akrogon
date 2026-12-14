@@ -136,13 +136,7 @@ async function withDoor(kind: string, check: (run: Run) => Promise<void>): Promi
     { bin, dir: bin },
   );
   try {
-    // Every claude the core starts gets the scratch home; the door's akrogon is this worktree's entry.
-    const claude: string = z.string().parse(Bun.which('claude', { PATH: tier.env.PATH }));
-    writeFileSync(
-      resolve(bin, 'claude'),
-      `#!/bin/sh\nexport AKROGON_HOME=${quote(tier.home)} XDG_RUNTIME_DIR=${quote(tier.runtime)}\nexec ${quote(claude)} "$@"\n`,
-      { mode: 0o755 },
-    );
+    // The door's akrogon is this worktree's entry.
     writeFileSync(resolve(bin, 'akrogon'), `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(entry)} "$@"\n`, {
       mode: 0o755,
     });

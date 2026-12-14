@@ -531,7 +531,6 @@ async function wireSkill(cell: Cell): Promise<void> {
 
 function launchEnvFor(cell: Cell): string[] {
   const envs: string[] = [
-    `XDG_RUNTIME_DIR=${cell.tier.runtime}`,
     `HOME=${realHome}`,
     `AKROGON_HOME=${cell.tier.akrogonEnv.AKROGON_HOME}`,
     `OBSERVE_AKROGON=${resolve(cell.bin, 'observe')}`,
@@ -769,13 +768,10 @@ async function provePauseAndFreshRead(cell: Cell, timer: string, empty: { due: n
 
 // Writes stay under the run's AKROGON_E2E_ROOT and AKROGON_E2E_OUT: an operator-supplied root
 // must live under a tmp root (/var/tmp, /tmp or the suite's TMPDIR) so logbins, flags and
-// launch scripts never land outside temp space, and the socket-link path must fit the unix
-// limit with the longest cell name.
+// launch scripts never land outside temp space.
 function tmpdirGuard(): void {
   const allowed: string[] = [realpathSync(process.env.TMPDIR ?? '/tmp'), '/var/tmp', '/tmp'];
   expect(allowed.some((dir) => leafTemp === dir || leafTemp.startsWith(`${dir}/`))).toBe(true);
-  const longest: string = resolve(leafTemp, 'akr-e2e-watch-standin-shell-rt/herdr-core/akr-e2e-watch.sock');
-  expect(Buffer.byteLength(longest) < 107, `socket path too long: ${longest}`).toBe(true);
 }
 
 // ---------------------------------------------------------------------------

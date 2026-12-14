@@ -21,12 +21,15 @@ export const realHome: string = z
 const homedir = (): string => realHome;
 const uid: number = process.getuid!();
 export const realRuntime: string = `/run/user/${uid}`;
-// The paths one throwaway session owns: its core socket, herdr-app home and core state.
-export type TierSession = { name: string; socket: string; appHome: string; coreState: string };
+// The paths one throwaway session owns: its runtime folder (the core socket sits under it), herdr-app
+// home and core state.
+export type TierSession = { name: string; runtime: string; socket: string; appHome: string; coreState: string };
 export function tierSession(name: string): TierSession {
+  const runtime: string = resolve(realRuntime, name);
   return {
     name,
-    socket: resolve(realRuntime, 'herdr-core', `${name}.sock`),
+    runtime,
+    socket: resolve(runtime, 'herdr-core', `${name}.sock`),
     appHome: resolve(homedir(), '.config/herdr-app-sessions', name),
     coreState: resolve(homedir(), '.local/state/herdr-core', name),
   };
@@ -55,22 +58,22 @@ export type Tier = {
   home: string;
   repo: string;
   out: string;
-  env: Record<string, string>;
   hc: (args: string[]) => Promise<SpawnResult>;
   rpc: (method: string, params: object) => Promise<unknown>;
   akrogon: (args: string[], extra?: Record<string, string>) => Promise<SpawnResult>;
   record: (name: string, value: unknown) => void;
 };
 
-function coreEnv(s: TierSession, path: string): Record<string, string> {
+function coreEnv(s: TierSession, path: string, home: string): Record<string, string> {
   return {
     HOME: homedir(),
     PATH: path,
     LANG: 'C.UTF-8',
     TERM: 'xterm-256color',
-    XDG_RUNTIME_DIR: realRuntime,
+    XDG_RUNTIME_DIR: s.runtime,
     DBUS_SESSION_BUS_ADDRESS: `unix:path=${realRuntime}/bus`,
     HC_SESSION: s.name,
+    AKROGON_HOME: home,
   };
 }
 
@@ -90,7 +93,7 @@ export function realEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
 }
 
 export function absent(s: TierSession): string[] {
-  return [s.socket, s.appHome, s.coreState].filter((path: string) => existsSync(path));
+  return [s.runtime, s.appHome, s.coreState].filter((path: string) => existsSync(path));
 }
 
 // A herdr-app session home exists only once its window has opened ("a new name starts blank"), and
@@ -99,14 +102,16 @@ export function absent(s: TierSession): string[] {
 // started, whose state goes too, so the tier then starts its own core with the window closed.
 async function openOnce(s: TierSession): Promise<void> {
   const window: Bun.Subprocess = Bun.spawn(['herdr', '--session', s.name], {
-    env: realEnv(),
+    env: realEnv({ XDG_RUNTIME_DIR: s.runtime }),
     stdout: 'ignore',
     stderr: 'ignore',
   });
   const ready: string = resolve(s.appHome, '.herdrapp-ready');
   for (let attempt: number = 0; attempt < 100 && !existsSync(ready); attempt += 1) await Bun.sleep(200);
   if (!existsSync(ready)) throw new Error(`herdr-app did not create the session home: ${ready}`);
-  const stopped: SpawnResult = await spawnCaptured(['herdr', 'session', 'stop', s.name], { env: realEnv() });
+  const stopped: SpawnResult = await spawnCaptured(['herdr', 'session', 'stop', s.name], {
+    env: realEnv({ XDG_RUNTIME_DIR: s.runtime }),
+  });
   if (stopped.code !== 0) throw new Error(`herdr session stop failed: ${JSON.stringify(stopped)}`);
   // The launcher may outlive the stopped window; it holds nothing once the session is stopped.
   window.kill();
@@ -130,9 +135,7 @@ export async function startTier(
   if (left.length > 0) throw new Error(`${s.name} leftovers before the run: ${left.join(', ')}`);
   const root: string = resolve(leafTemp, `${s.name}-${kind}-root`);
   const home: string = resolve(leafTemp, `${s.name}-${kind}-home`);
-  const runtime: string = resolve(leafTemp, `akre2e-rt-${kind}`);
   mkdirSync(resolve(root, 'issues/open'), { recursive: true });
-  mkdirSync(resolve(runtime, 'herdr-core'), { recursive: true });
   mkdirSync(out, { recursive: true });
   await command(['git', 'init', '-b', 'main', root]);
   await command(['git', 'config', 'user.email', 'e2e@example.invalid'], root);
@@ -151,22 +154,22 @@ export async function startTier(
     resolve(home, 'config.yaml'),
     Bun.YAML.stringify({ slots, harnesses, repos: { akre2e: root }, prefixes: { akre2e: 'ae' } }),
   );
+  mkdirSync(resolve(s.runtime, 'herdr-core'), { recursive: true });
+  symlinkSync(resolve(realRuntime, 'bus'), resolve(s.runtime, 'bus'));
+  symlinkSync(resolve(realRuntime, 'systemd'), resolve(s.runtime, 'systemd'));
   await openOnce(s);
   const path: string = `${standin === null ? '' : `${standin.bin}:`}${dirname(process.execPath)}:${z.string().parse(process.env.PATH)}`;
   const started: SpawnResult = await spawnCaptured(['hc', 'server', 'start'], {
     cwd: root,
-    env: { ...coreEnv(s, path), ...(standin === null ? {} : { STANDIN_DIR: standin.dir }) },
+    env: { ...coreEnv(s, path, home), ...(standin === null ? {} : { STANDIN_DIR: standin.dir }) },
   });
   if (started.code !== 0) throw new Error(`hc server start failed: ${JSON.stringify(started)}`);
-  symlinkSync(s.socket, resolve(runtime, 'herdr-core', `${s.name}.sock`));
-  symlinkSync(resolve(realRuntime, 'bus'), resolve(runtime, 'bus'));
-  symlinkSync(resolve(realRuntime, 'systemd'), resolve(runtime, 'systemd'));
   const hc = (args: string[]): Promise<SpawnResult> =>
-    spawnCaptured(['hc', ...args], { cwd: root, env: coreEnv(s, path) });
+    spawnCaptured(['hc', ...args], { cwd: root, env: coreEnv(s, path, home) });
   const rpc = async (method: string, params: object): Promise<unknown> => {
     const reply: SpawnResult = await spawnCaptured(['hc', 'connect'], {
       cwd: root,
-      env: coreEnv(s, path),
+      env: coreEnv(s, path, home),
       stdin: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) + '\n',
     });
     const parsed = z
@@ -181,9 +184,7 @@ export async function startTier(
     version: 0,
   });
   const env: Record<string, string> = {
-    ...coreEnv(s, path),
-    AKROGON_HOME: home,
-    XDG_RUNTIME_DIR: runtime,
+    ...coreEnv(s, path, home),
     HC_SESSION: '',
     HC_TERMINAL_ID: '',
     HC_TERMINAL_SOCKET: '',
@@ -193,7 +194,7 @@ export async function startTier(
     spawnCaptured([process.execPath, entry, ...args], { cwd: root, env: { ...env, ...extra } });
   const record = (name: string, value: unknown): void =>
     writeFileSync(resolve(out, name), typeof value === 'string' ? value : JSON.stringify(value, null, 2));
-  return { session: s, root, runtime, home, repo: 'akre2e', out, env, hc, rpc, akrogon, record };
+  return { session: s, root, runtime: s.runtime, home, repo: 'akre2e', out, hc, rpc, akrogon, record };
 }
 
 // Plans O3, O4: Claude Code and codex ask whether to trust the tier's throwaway git repo before they
@@ -240,11 +241,15 @@ export async function stopTier(tier: Tier, cwds: string[]): Promise<string[]> {
   const status = z
     .object({ pid: z.number() })
     .safeParse(JSON.parse((await tier.hc(['server', 'status', '--json'])).stdout || '{}'));
-  await spawnCaptured(['herdr', 'session', 'stop', tier.session.name], { env: realEnv() });
+  await spawnCaptured(['herdr', 'session', 'stop', tier.session.name], {
+    env: realEnv({ XDG_RUNTIME_DIR: tier.session.runtime }),
+  });
   // Any hc call on a stopped session starts a new core, so stop only a core still listening.
   if (await listening(tier.session.socket)) await tier.hc(['server', 'stop']);
   if (status.success) await spawnCaptured(['timeout', '10', 'tail', `--pid=${status.data.pid}`, '-f', '/dev/null']);
-  await spawnCaptured(['herdr', 'session', 'delete', tier.session.name], { env: realEnv() });
+  await spawnCaptured(['herdr', 'session', 'delete', tier.session.name], {
+    env: realEnv({ XDG_RUNTIME_DIR: tier.session.runtime }),
+  });
   rmSync(tier.session.coreState, { recursive: true, force: true });
   for (const cwd of cwds) rmSync(cwd, { recursive: true, force: true });
   rmSync(tier.root, { recursive: true, force: true });
