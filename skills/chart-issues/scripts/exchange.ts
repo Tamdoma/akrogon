@@ -10,9 +10,10 @@
 // every seat; collect counts a seat once its turn has ended with a non-empty return and its marker
 // (<return>.done), nudges once, drops at a second stop, then removes the batch's markers, runs the transcript
 // lookups, appends changed seats.yaml entries and relabels; run is send then collect.
-// stdout carries one JSON receipt and nothing else; launcher output and progress go to stderr. Any input
-// reaching A (an operator's keys or message, any hc message, a prompted seat's question included) ends the
-// call at once with the receipt. Every delivery is recorded in
+// stdout carries one JSON receipt and nothing else; launcher output and progress go to stderr. Input ends
+// the call when A's transcript records it after the call's input cursor starts; input a door records only
+// after the running tool call ends reaches A when the call exits, and the receipt's text is the transcript
+// record's text. Collect wakes on the hc event stream and sweeps. Every delivery is recorded in
 // slots/<batch>-exchange.json as in flight before it and done after it, so a rerun resumes from disk, repeats
 // nothing delivered and stops on a delivery it cannot know.
 import { existsSync, readFileSync, renameSync, rmSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
@@ -152,9 +153,9 @@ function update(letter: string, change: Partial<Seat>): void {
 
 // The single exit with a receipt: everything it names is already on disk.
 type Input = { from: string; text: string };
-let stopWait: (() => void) | null = null;
+let stopStream: (() => void) | null = null;
 function finishWith(outcome: string, extra: Record<string, unknown> = {}, checkIn?: Seat): never {
-  stopWait?.();
+  stopStream?.();
   const seats = batch.seats.map((record: Seat) => {
     const s: Seat = checkIn?.letter === record.letter ? checkIn : record;
     return {
@@ -496,15 +497,7 @@ async function send(): Promise<string> {
 
 // --- collect ---
 
-const childSchema = z
-  .object({ terminal: z.string(), status: z.string().nullable().optional(), turn: z.number().int().optional() })
-  .passthrough();
-const wakeSchema = z
-  .object({ reason: z.string(), from: z.string().nullable().optional(), children: z.array(childSchema).default([]) })
-  .passthrough();
-type Child = z.infer<typeof childSchema>;
-
-// One seat's news, from the wait (a door child) or hc get (any seat).
+// One seat's news, from hc get.
 async function news(seat: Seat, status: string | null, turn: number | undefined): Promise<void> {
   if (settled(seat) || !prompted(seat) || inFlight(seat)) return;
   const stopped: boolean = status === 'idle' || status === 'done';
@@ -537,38 +530,34 @@ async function news(seat: Seat, status: string | null, turn: number | undefined)
   update(seat.letter, { state: 'dropped', reason: `${hit} (status ${status})` });
 }
 
-// hc get on every unsettled seat: a supplied consultant has no wait, and a door child's stop can land in a
-// wake that names only its sibling. A child without a known transcript has no seats.yaml entry.
-async function sweep(): Promise<boolean> {
-  const children: Set<string> = new Set();
+// hc get on every prompted seat that is not in flight, so a stop that lands between events is read here.
+async function sweep(): Promise<void> {
   for (const seat of batch.seats.filter((s: Seat) => prompted(s) && !inFlight(s))) {
     const t = await terminal(place.session, z.string().parse(seat.address));
-    if (t.parent === door) children.add(seat.letter);
     await news(seat, t.state === 'finished' ? 'exited' : (t.status?.state ?? null), t.turn);
   }
-  return batch.seats.some((s: Seat) => children.has(s.letter) && !settled(s));
 }
 
-// With no children, hc wait returns immediately. Wake on supplied terminals'
-// status changes instead, including the snapshot to cover the subscription gap.
-async function collectSupplied(): Promise<void> {
+// Follow the hc event stream while a seat is unsettled, sweeping on the snapshot and on status, turn,
+// finished and lost events for an unsettled seat, including the snapshot to cover the subscription gap.
+async function collectEvents(): Promise<void> {
   const stream = follow(place.session, [], async (line: HcLine): Promise<void> => {
     if (!('terminals' in line)) {
       const event = line.params;
       if (!('terminal' in event) || !['status', 'turn', 'finished', 'lost'].includes(event.type)) return;
       if (!batch.seats.some((s: Seat) => !settled(s) && s.address === event.terminal)) return;
     }
+    position = scan(aTranscript, position);
     await sweep();
     progress();
   });
-  stopWait = stream.stop;
+  stopStream = stream.stop;
   progress = (): void => {
     if (batch.seats.every(settled)) stream.stop();
   };
   await stream.ended;
-  stopWait = null;
-  if (!batch.seats.every(settled))
-    throw new Error('exchange.ts: supplied consultant event stream ended before collection');
+  stopStream = null;
+  if (!batch.seats.every(settled)) throw new Error('exchange.ts: consultant event stream ended before collection');
 }
 
 async function collect(): Promise<never> {
@@ -579,33 +568,10 @@ async function collect(): Promise<never> {
   if (unknown.size > 0) finishWith('unknown');
   if (batch.seats.some(unsent)) finishWith('check-in');
   await finishColumn();
-  while (await sweep()) {
-    const abort: AbortController = new AbortController();
-    stopWait = (): void => abort.abort();
-    const all: Promise<'done'> = new Promise((done) => {
-      progress = (): void => {
-        if (batch.seats.every(settled)) done('done');
-      };
-    });
-    // The door's own identity: hc reports this terminal's children and messages typed into it.
-    const waited: Promise<SpawnResult> = spawnCaptured(
-      ['hc', 'wait', '--children', 'any', '--json', '--timeout', String(Math.ceil(opts.deadline + 10))],
-      { signal: abort.signal, killSignal: 'SIGKILL', timeout: (opts.deadline + 20) * 1000 },
-    );
-    const woke: SpawnResult | 'done' = await Promise.race([waited, all]);
-    abort.abort();
-    stopWait = null;
-    if (woke === 'done') break;
-    position = scan(aTranscript, position);
-    const wake = wakeSchema.parse(JSON.parse(woke.stdout));
-    console.error(JSON.stringify({ wake }));
-    if (wake.reason === 'message') finishWith('input', { input: { from: wake.from, text: '' } });
-    for (const child of wake.children as Child[]) {
-      const seat: Seat | undefined = batch.seats.find((s: Seat) => s.address === child.terminal);
-      if (seat !== undefined) await news(seat, child.status ?? null, child.turn);
-    }
-  }
-  if (!batch.seats.every(settled)) await collectSupplied();
+  position = scan(aTranscript, position);
+  await sweep();
+  if (!batch.seats.every(settled)) await collectEvents();
+  position = scan(aTranscript, position);
   return finish();
 }
 

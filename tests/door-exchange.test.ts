@@ -54,7 +54,7 @@ async function setup(): Promise<{ f: Fixture; core: HcCore }> {
 }
 
 // The door reports agent status like a door agent (hc wraps a message to an agent as `<hc from=...>`),
-// waits for `go`, runs the exchange wait `waits` times in its own turn (wait.json, wait2.json, ...),
+// waits for `go`, runs `hc wait --children any` `waits` times in its own turn (wait.json, wait2.json, ...),
 // then keeps the first line typed into it.
 async function startDoor(core: HcCore, f: Fixture, name: string, waits: number): Promise<Door> {
   const dir: string = resolve(f.home, name);
