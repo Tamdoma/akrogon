@@ -1,7 +1,7 @@
-// Criterion 1: the chart door's exchange wiring on a real hc core with stand-in consultants. The door
-// is a terminal that, like a door agent, starts its consultants through the start verb, then runs
-// `hc wait --children any` from its own terminal (re-armed after a wake, plan D4) and reads the `<hc>`
-// reports typed into it.
+// Criterion 1: the chart door's exchange wiring on a real hc core with stand-in consultants. The
+// raw-wait cases below run `hc wait --children any` directly from a door terminal: they prove the
+// contract skills/watch-issues/SKILL.md's Wait step relies on, not the exchange runner, which wakes
+// on the hc event stream and never waits.
 import { test, expect } from 'bun:test';
 import {
   appendFileSync,
@@ -19,7 +19,8 @@ import { randomUUID } from 'node:crypto';
 import { basename, resolve } from 'node:path';
 import { z } from 'zod';
 import { cli, fixture, WAIT_MS, type Fixture } from './helpers';
-import { hcCore, type HcCore, type Terminal, stopCoresAfterFile } from './hc-fixture';
+import { hcCore, procFile, type HcCore, type Terminal, stopCoresAfterFile } from './hc-fixture';
+import { descendantsOf } from './isolation';
 import { spawnCaptured, writeYaml, type SpawnResult } from '../src/shell';
 import { hcReader } from '../src/hc';
 
@@ -287,11 +288,12 @@ test('a re-armed wait ignores the report it already woke on and ends on the next
 });
 
 // The exchange runner (skills/chart-issues/scripts/exchange.ts), run as the door runs it: from the door's
-// own terminal, so its `hc wait --children any` and hc sends carry the door's identity. The door is a
+// own terminal, so its hc sends carry the door's identity (collect follows the hc event stream; it spawns
+// no hc wait). The door is a
 // terminal that stays working and runs each numbered command written to its `cmd` fifo. A is the door:
 // its transcript is a claude-shaped file named by the door terminal's akrogon.transcript label, where the
-// test writes what a claude door writes at arrival (a queued_command record with a human origin, for an
-// hc message as for typed keys). Each consultant is the stand-in: its hook reads its seat letter from
+// test writes what a claude door writes at arrival (a queued_command record with a human origin, for typed
+// keys and a stranger's hc message; a queue-operation enqueue record for B's question). Each consultant is the stand-in: its hook reads its seat letter from
 // "You are slot <X>.", waits on go-<X> when that fifo exists, and does plan<turn>-<X>.
 const exchangeScript: string = resolve(import.meta.dir, '../skills/chart-issues/scripts/exchange.ts');
 const relabelScript: string = resolve(import.meta.dir, '../skills/chart-issues/scripts/relabel.ts');
@@ -523,6 +525,23 @@ async function exchangeRun(c: Chart, n: number, args: string[]): Promise<Receipt
   const done = await (await start(c, n, args)).finished;
   expect({ code: done.code, stderr: done.stderr }).toEqual({ code: '0', stderr: expect.any(String) });
   return receiptSchema.parse(JSON.parse(done.stdout));
+}
+
+// The collect command's long-lived hc child (hc wait before event-wake, hc events after), found among
+// the descendants of the pid start() recorded, so a release happens only once collect is subscribed.
+async function collectHcChild(c: Chart, n: number): Promise<void> {
+  const pidPath: string = resolve(c.door.dir, `pid-${n}`);
+  await appears(pidPath);
+  const root: number = Number(readFileSync(pidPath, 'utf8').trim());
+  const until: number = Date.now() + WAIT_MS;
+  for (;;) {
+    const found: string[] | undefined = descendantsOf(root)
+      .map((pid: number): string[] => (procFile(pid, 'cmdline') ?? '').split('\0').filter(Boolean))
+      .find((argv: string[]): boolean => argv[0] === 'hc' && (argv[1] === 'wait' || argv[1] === 'events'));
+    if (found !== undefined) return;
+    if (Date.now() > until) throw new Error(`collect command ${n} has no running hc child`);
+    await Bun.sleep(50);
+  }
 }
 
 async function consultants(c: Chart): Promise<Terminal[]> {
@@ -890,12 +909,11 @@ test('under No autopilot a blocked seat returns control to A at once', async () 
 // Criterion 4. Keep: a later change to the input test could count a non-report as a report, wait through an
 // operator message, or count a return written before its report; the operator then cannot stop the door,
 // or A merges a half-written return. No kept test reaches collect's input handling.
-// exchange-fixes criterion 2: the question row is an hc message from prompted seat B with no transcript record,
-// so only the wait's message wake can end collect, and the receipt names B as its sender. Keep: a later change
-// could skip messages from batch seats again (the rule this leaf removes); a question from a consultant then
-// waits unseen until the deadline. The stranger and keys rows stay green under that change. The late row
-// (a report line for another batch) is deleted: report messages no longer exist, and any message from a
-// prompted seat is the question row's case.
+// event-wake criterion 3: the question row is B's hc message as the queue-operation enqueue record a
+// claude door writes into A's transcript at arrival; the test appends it (as stranger appends queued) after
+// B's own hc send, and the receipt carries B's address and the record's text. Keep: a later change could drop
+// queue-operation records or the scan before a sweep, and B's question then waits unseen until the deadline;
+// the stranger and keys rows stay green under that change (queued_command records, not queue-operation).
 test.each([['stranger'], ['question'], ['keys']])(
   'collect ends at once on %s input with a receipt of what it holds, a return without its marker not counted',
   async (kind: string) => {
@@ -911,8 +929,20 @@ test.each([['stranger'], ['question'], ['keys']])(
       await open(c, ['C']);
       await appears(resolve(c.slots, `${c.batch}-C.md`));
       const text: string = 'stop, go back to the map';
-      if (kind === 'question') await open(c, ['B']);
-      else if (kind === 'keys') queued(c.transcript, text);
+      if (kind === 'question') {
+        await open(c, ['B']);
+        const from: string = z.string().parse(seat(sent, 'B').address);
+        appendFileSync(
+          c.transcript,
+          `${JSON.stringify({
+            type: 'queue-operation',
+            operation: 'enqueue',
+            timestamp: new Date().toISOString(),
+            sessionId: 'event-wake-question',
+            content: `<hc from="${from} B">question from B: which intake?</hc>`,
+          })}\n`,
+        );
+      } else if (kind === 'keys') queued(c.transcript, text);
       else {
         const other: SpawnResult = await c.core.hc([
           'run',
@@ -934,8 +964,10 @@ test.each([['stranger'], ['question'], ['keys']])(
       expect(done.code).toBe('0');
       const receipt: Receipt = receiptSchema.parse(JSON.parse(done.stdout));
       expect(receipt.outcome).toBe('input');
-      if (kind === 'question') expect(receipt.input?.from).toBe(z.string().parse(seat(sent, 'B').address));
-      else expect(receipt.input?.text).toContain(text);
+      if (kind === 'question') {
+        expect(receipt.input?.from).toBe(z.string().parse(seat(sent, 'B').address));
+        expect(receipt.input?.text).toContain('question from B: which intake?');
+      } else expect(receipt.input?.text).toContain(text);
       expect(seat(receipt, 'C').state).not.toBe('reported');
       expect(seat(receipt, 'B').state).not.toBe('reported');
     } finally {
@@ -1031,6 +1063,66 @@ test('collect returns a pending receipt before its deadline and a rerun collects
     const done = await collecting.finished;
     expect(receiptSchema.parse(JSON.parse(done.stdout)).outcome).toBe('collected');
     for (const x of ['B', 'C']) expect(c.core.tasks(z.string().parse(seat(sent, x).address)).length).toBe(1);
+  } finally {
+    await teardown(c);
+  }
+});
+
+// event-wake criterion 1 (pending). Keep: a later change that brings back any cancellable wait passes the
+// two-seat pending row above green while a real door stalls after one consultant's stop; no kept row reaches
+// the one-consultant case. Red on 155e3b83: the rerun's hc child is running and B still reads working when
+// the release lands, yet the rerun returns pending at its deadline (quoted in plan.md).
+test('a collect rerun after a pending exit collects the lone consultant stop a killed wait would have taken', async () => {
+  const c: Chart = await exchangeChart('ex-rerun-pending', ['B']);
+  try {
+    plan(c, 'B', 1, 'report');
+    await gate(c, 'B');
+    const sent: Receipt = await exchangeRun(c, 1, sendArgs(c, 'send', [`B=${RECIPE}`]));
+    const b: string = z.string().parse(seat(sent, 'B').address);
+    const first: Receipt = await exchangeRun(c, 2, collectArgs(c, 'full', 5));
+    expect(first.outcome).toBe('pending');
+    const collecting = await start(c, 3, collectArgs(c, 'full', 30));
+    await collectHcChild(c, 3);
+    await c.core.waitFor(b, (t: Terminal) => t.status?.state === 'working');
+    await open(c, ['B']);
+    const done = await collecting.finished;
+    expect(done.code).toBe('0');
+    const receipt: Receipt = receiptSchema.parse(JSON.parse(done.stdout));
+    expect(receipt.outcome).toBe('collected');
+    expect(receipt.returns).toEqual([resolve(c.slots, `${c.batch}-B.md`)]);
+    expect(receipt.dropped ?? []).toEqual([]);
+    expect(c.core.tasks(b).length).toBe(1);
+  } finally {
+    await teardown(c);
+  }
+});
+
+// event-wake criterion 1 (input). Keep: a later change that brings back any cancellable wait passes the
+// two-seat pending row above green while a real door stalls after an input exit; no kept row reruns collect
+// after an input exit. Red on 155e3b83: the rerun returns pending at its deadline (quoted in plan.md).
+test('a collect rerun after an input exit collects the lone consultant stop a killed wait would have taken', async () => {
+  const c: Chart = await exchangeChart('ex-rerun-input', ['B']);
+  try {
+    plan(c, 'B', 1, 'report');
+    await gate(c, 'B');
+    const sent: Receipt = await exchangeRun(c, 1, sendArgs(c, 'send', [`B=${RECIPE}`]));
+    const b: string = z.string().parse(seat(sent, 'B').address);
+    const collecting = await start(c, 2, collectArgs(c, 'full', 90));
+    await collectHcChild(c, 2);
+    queued(c.transcript, 'wait, change the brief');
+    const ended = await collecting.finished;
+    expect(receiptSchema.parse(JSON.parse(ended.stdout)).outcome).toBe('input');
+    const rerun = await start(c, 3, collectArgs(c, 'full', 30));
+    await collectHcChild(c, 3);
+    await c.core.waitFor(b, (t: Terminal) => t.status?.state === 'working');
+    await open(c, ['B']);
+    const done = await rerun.finished;
+    expect(done.code).toBe('0');
+    const receipt: Receipt = receiptSchema.parse(JSON.parse(done.stdout));
+    expect(receipt.outcome).toBe('collected');
+    expect(receipt.returns).toEqual([resolve(c.slots, `${c.batch}-B.md`)]);
+    expect(receipt.dropped ?? []).toEqual([]);
+    expect(c.core.tasks(b).length).toBe(1);
   } finally {
     await teardown(c);
   }
