@@ -47,7 +47,7 @@ import {
 import { cgroupRoot, leafSlice, ownSlices, procRoot, sessionBusEnv } from './scope';
 import { liveRuns, liveStartTime } from './admission';
 import { codexPlacements, codexRolloutListing, gone, harnessKind, refused } from './transcript';
-import { readTimings } from './timing';
+import { readTimings, type TimingEvent } from './timing';
 import { CommandError, command, run, spawnCaptured, type Result } from './shell';
 import {
   closeTab,
@@ -1506,19 +1506,22 @@ export async function reconcileHost(
     type GuardRow = { repo: Repo; leaf: Leaf; startMs: number | undefined };
     const rows: GuardRow[] = [];
     let directLeaf: { repo: Repo; leaf: Leaf } | undefined;
-    for (const repo of repos)
+    for (const repo of repos) {
+      let timings: TimingEvent[] | undefined;
       for (const leaf of inventoryOf(repo).leaves) {
         if (finished(leaf)) continue;
         if (leaf.state.direct === true) {
           directLeaf ??= { repo, leaf };
           continue;
         }
-        const start: string | undefined = readTimings(repo.root)
+        timings ??= readTimings(repo.root);
+        const start: string | undefined = timings
           .filter((event) => event.kind === 'visit_start' && event.slug === leaf.state.slug)
           .map((event) => event.ts)
           .sort()[0];
         rows.push({ repo, leaf, startMs: start === undefined ? undefined : Date.parse(start) });
       }
+    }
     // Guard inputs are per-pass constants: a run record read once, the pane and unit inventories
     // as fetched, and each repo's leaf inventory completeness (H2's fail-safe cases).
     const runs: { sinceMs: number }[] = liveRuns().map((record) => ({ sinceMs: Date.parse(record.since) }));
