@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" aria-labelledby="t d">
   <title id="t">Issue and epic completion</title>
-  <desc id="d">When csv-export lands, it moves to merged, the issue stays open, scheduled-email wakes, and csv-export's herdr tab and worktree are removed. When scheduled-email, the last leaf, lands, the issue completes: linked GitHub issues are closed, plain log files are deleted, the folder moves from issues/open/ to issues/closed/, and Akrogon prints issue complete weekly-client-report.</desc>
+  <desc id="d">When csv-export lands, it moves to merged, the issue stays open, scheduled-email wakes, and csv-export's herdr tab and worktree are removed. When scheduled-email, the last leaf, lands, the issue completes: linked GitHub issues are closed, untracked files except *.md and *.yaml are deleted, nested Git checkouts are deleted whole, the folder moves from issues/open/ to issues/closed/, and Akrogon prints issue complete weekly-client-report.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -44,7 +44,8 @@
   <rect class="box" x="280" y="250" width="640" height="160" rx="9"/>
   <text class="h2" x="300" y="278">The issue completes</text>
   <text x="300" y="306">Linked GitHub issues closed</text>
-  <text x="300" y="330">Plain *.log files deleted</text>
+  <text x="300" y="328">Untracked files deleted</text>
+  <text class="soft" x="300" y="346">except *.md and *.yaml</text>
   <text class="mono" x="600" y="306">issues/open/weekly-client-report/</text>
   <text class="soft" x="600" y="326">moves to</text>
   <text class="mono" x="600" y="346">issues/closed/weekly-client-report/</text>

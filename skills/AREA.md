@@ -2,7 +2,7 @@
 
 ## Commands
 
-- `bun src/akrogon.ts install` links workflows into configured harnesses.
+- `bun src/akrogon.ts install` links workflows into five fixed agent skill folders, whatever `harnesses:` holds.
 - `bun test ./tests/install.test.ts` checks installation and conflicting paths.
 - `bun test ./tests/phase.test.ts` checks the phase command used for handoffs.
 
@@ -10,8 +10,12 @@
 
 - `skills/chart-issues/SKILL.md` runs the chart door — signposts round, Charting modes (No autopilot, Semi-autopilot, Full autopilot) and Build routes (Direct, Lifecycle), drain, take and handoff; `assets/` holds `shapes.md` (chart records), `questions.md` (research and consultant exchange), `standing-design.md` and the step files `round.md` (operator-round shape), `handoff.md` (Handoff and Direct route, handoff tree, leaf files, preflight), `autopilot.md` (with the tie block) and `handover.md`; `scripts/` holds `chart-usage.ts`, `door-open.ts` (the mechanical open checks, run once at every open), `door-reset.ts` (the handover reset, started with `hc run --bg`), `exchange.ts` (runs each consultant exchange: briefs, starts and restarts, sends, collection, seats.yaml and relabelling, resumable from disk), `input-records.ts` (the harness input-record schema exchange.ts and door-reset.ts read), `relabel.ts` (renames a batch of returns to fresh random labels, key first, before slot A reads any of them, and finishes from an existing key) and `transcript.ts` (a terminal's transcript path, also an importable lookup).
 - `skills/init-akrogon/SKILL.md` proposes checks, grounding and repository setup.
+- `skills/plan-issue/SKILL.md` writes a leaf's short `plan.md` (gap decisions, proof forms, non-test criteria, affected docs and red run) and any planned criterion tests in `plan.synthesis`.
 - `skills/implement-issue/SKILL.md` runs implementation and repair passes.
 - `skills/check-issue/SKILL.md` defines review evidence and Fix/Nit verdicts, and `repair.md` beside it the repair and re-check rules.
+- `skills/merge-issue/SKILL.md` documents the command-owned merge turn, `akrogon land` run, `merge_exit` paths and the operator's slot-less `merged` move (merge holds no seat).
+- `skills/seed-issue/SKILL.md` files one unverified observation as GitHub intake (or adds an operator decision to an open report), routing to `akrogon.yaml` `issues_repo`, GitHub `origin`, or akrogon's own destination.
+- `skills/broadcast-issue/SKILL.md` sends one plain-language Discord update for a completed standalone issue or epic through `scripts/discord-send.ts`, run by seat B after completion.
 - `skills/learn-issues/SKILL.md` triages active lessons not yet retired by a leaf: removes stopped lines, prepares operator-approved transfers, files checkable ones through seed-issue, prints seed lines for removal of a check that refused valid work.
 - `skills/lesson-rule.md` holds the shared rule every lesson write site follows; a file shared by several skills is reached through a link file inside each skill folder, never through `../`.
 - `skills/lifecycle-rules.md` holds once the rules plan-issue, implement-issue and check-issue share, read also by the chart door: grant reuse and paid sessions, `.env` handling and the producer key save, kept command output, unattended commands, and the red-check judgment; each skill reaches it through a `lifecycle-rules.md` link inside its own folder and names its own record file, command forms and seat-only clauses beside the link.

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-labelledby="t d">
   <title id="t">Direct vs Lifecycle at a glance</title>
-  <desc id="d">Direct: the charting agent builds as slot A in a worktree, consultant B reviews as slot B, and the merge queue lands the commit on the default branch. Lifecycle: contracts in issues/open/, then a fresh slot A and a fresh slot B in their own tab, and the same merge queue.</desc>
+  <desc id="d">Direct: the charting agent builds as slot A in a worktree, consultant B reviews as slot B, and the merge queue lands the commit on the default branch. Lifecycle: contracts in issues/open/, then a fresh slot A and a fresh slot B in the task's one tab, and the same merge queue.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -54,12 +54,12 @@
   <rect class="box" x="316" y="220" width="140" height="80" rx="9"/>
   <text x="386" y="250" text-anchor="middle">Fresh slot A</text>
   <text class="soft" x="386" y="270" text-anchor="middle">the builder</text>
-  <text class="soft" x="386" y="286" text-anchor="middle">in its own tab</text>
+  <text class="soft" x="386" y="286" text-anchor="middle">in the task's tab</text>
   <path class="link arrow" d="M458 260 H477"/>
   <rect class="box" x="480" y="220" width="140" height="80" rx="9"/>
   <text x="550" y="250" text-anchor="middle">Fresh slot B</text>
   <text class="soft" x="550" y="270" text-anchor="middle">the reviewer</text>
-  <text class="soft" x="550" y="286" text-anchor="middle">in its own tab</text>
+  <text class="soft" x="550" y="286" text-anchor="middle">in the task's tab</text>
   <path class="link arrow" d="M622 260 H641"/>
 
   <!-- shared end -->

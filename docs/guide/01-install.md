@@ -94,9 +94,9 @@ Expected result: `bun install` installs Akrogon's packages cleanly without chang
   - `akrogon-land.slice`: runs merge-time checks with higher CPU weight (`CPUWeight=1000`).
   - `akrogon-listener.service`: background user service running `~/.local/bin/akrogon listen`, which follows `hc` events from seats and triggers the next pass without you.
 
-Install then runs `systemctl --user daemon-reload`, enables and restarts `akrogon-listener.service`, and removes stale Akrogon links (including retired links under `~/.config/herdr-app/mods`).
+`install` creates `~/.akrogon/current` when it is missing, then removes stale Akrogon links the release no longer ships (including retired links under `~/.config/herdr-app/mods`).
 
-If a destination path already exists and is not an Akrogon link, `install` stops before changing links and prints one `rm -r -- <path>` line per conflict. Review those paths, remove what you no longer need, and run `bun src/akrogon.ts install` again.
+If a destination path already exists and is not an Akrogon link, `install` stops before creating or repointing any command, skill, or service link, and prints one `rm -r -- <path>` line per conflict. Review those paths, remove what you no longer need, and run `bun src/akrogon.ts install` again. With no conflict, `install` creates the links, runs `systemctl --user daemon-reload`, and enables and restarts `akrogon-listener.service`.
 
 ### 4. Put `~/.local/bin` on your `PATH`
 

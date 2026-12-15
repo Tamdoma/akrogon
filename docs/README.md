@@ -41,8 +41,10 @@ Occasional tools and maintenance commands live directly on the reference shelf.
 | Save issue records | `akrogon sync` | [Saving records with akrogon sync](reference/files.md#saving-records-with-akrogon-sync) |
 | Report an observation | `/seed-issue`, `akrogon pull` | [seed-issue](reference/skills.md#seed-issue) and [Commands (Run work)](reference/commands.md#run-work) |
 | Learn from work | `/learn-issues` | [learn-issues](reference/skills.md#learn-issues) |
+| Mine work for posts | `/mine-issues` | [mine-issues](reference/skills.md#mine-issues) |
+| Prune old records | `akrogon prune`, `/prune-issues` | [prune-issues](reference/skills.md#prune-issues) and [Commands (Records)](reference/commands.md#records-and-releases) |
 | Roll back a release | `akrogon rollback` | [Roll back a release](reference/roll-back-a-release.md) |
-| Timing, flaky tests, leftovers | `timing`, `flaky`, `leftovers` | [Commands (Inspect)](reference/commands.md#inspect), [Commands (Records)](reference/commands.md#records-and-releases), [Timing report](reference/files.md#timing-report), and [Flaky report](reference/files.md#flaky-report) |
+| Timing, flaky tests, scoreboard, leftovers | `timing`, `flaky`, `scoreboard`, `leftovers` | [Commands (Inspect)](reference/commands.md#inspect), [Commands (Records)](reference/commands.md#records-and-releases), [Timing report](reference/files.md#timing-report), and [Flaky report](reference/files.md#flaky-report) |
 
 ## Reference
 

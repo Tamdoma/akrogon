@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" aria-labelledby="t d">
   <title id="t">Direct</title>
-  <desc id="d">On Direct, after seven checks pass at the hand-off review, akrogon direct makes the worktree, the charting agent builds as slot A, consultant B reviews as slot B with a repair loop, the merge queue lands the commit, and the chart is Closed. A job that turns out bigger than expected stops in failed, then akrogon direct-drop marks the chart Held or the work moves to Lifecycle.</desc>
+  <desc id="d">On Direct, after seven checks pass at the hand-off review, akrogon direct makes the worktree, the charting agent builds as slot A, consultant B reviews as slot B with a repair loop, the merge queue lands the commit, and the chart is Closed. A job that turns out bigger than expected stops in failed, then akrogon direct-drop drops the attempt and the charting agent marks the chart Held if abandoned, or the work moves to Lifecycle.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -77,9 +77,10 @@
   <path class="link arrow" d="M354 408 V445 H369"/>
   <rect class="box" x="372" y="356" width="220" height="48" rx="9"/>
   <text class="mono" x="482" y="385" text-anchor="middle">akrogon direct-drop</text>
-  <path class="link arrow" d="M594 380 H613"/>
-  <rect class="box" x="616" y="356" width="80" height="48" rx="9"/>
-  <text class="mono" x="656" y="385" text-anchor="middle">Held</text>
+  <path class="link arrow" d="M594 380 H687"/>
+  <text class="soft" x="640" y="372" text-anchor="middle">if abandoned</text>
+  <rect class="box" x="690" y="356" width="80" height="48" rx="9"/>
+  <text class="mono" x="730" y="385" text-anchor="middle">Held</text>
   <rect class="box" x="372" y="420" width="220" height="50" rx="9"/>
   <text x="482" y="441" text-anchor="middle">Move to Lifecycle</text>
   <text class="soft" x="482" y="459" text-anchor="middle">dropped, then handed off</text>

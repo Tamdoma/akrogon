@@ -26,7 +26,7 @@ prefixes:
 
 ![One install, ~/.akrogon/config.yaml, serves three repositories: acme-core with prefix ac, and client-portal with cp and partner-hub with ph built on it. Each prefix names that repository's terminals, such as cp-csv-export-a for slot A, the builder, and cp-watch for the watcher timer.](../pictures/one-akrogon-many-repos.svg)
 
-Each entry under `repos:` maps a repository name (its checkout folder name) to its checkout path. Each entry under `prefixes:` gives that repository a unique two-letter lowercase prefix (`ac`, `cp`, `ph`). Akrogon uses the prefix to name every terminal it starts for that repository in Herdr (such as `cp-csv-export-a` for slot A, `cp-slot-b` for a charting consultant, `cp-watch` for the watcher timer, and `cp-watch-consult` for a watch consultant) and refuses to start work if a repository's prefix is missing or shared with another repository.
+Each entry under `repos:` maps a repository name (its checkout folder name) to its checkout path. Each entry under `prefixes:` gives that repository a unique two-letter lowercase prefix (`ac`, `cp`, `ph`). Akrogon uses the prefix to name every terminal it starts for that repository in Herdr (such as `cp-csv-export-a` for slot A, `cp-slot-b-t15` for a charting consultant (ending in the charting terminal's address), `cp-watch` for the watcher timer, and `cp-watch-consult` for a watch consultant) and refuses to start work if a repository's prefix is missing or shared with another repository.
 
 Repeat the four steps below for each repository you want to register. The walk-through uses `client-portal` at `~/code/client-portal`.
 
@@ -63,7 +63,7 @@ deletes the temporary file, and verifies that the proposed checks run.
 
 `akrogon init` writes or updates every one of these files:
 
-- **`issues/config.yaml`**: the repository's settings (`remote`, `default_branch`, `fix_rounds`, `implement`, optional `setup`, `checks`, `merge_checks`, `merge_covers`, `advisory`, `grounding`, and optional `broadcast` or `slots`).
+- **`issues/config.yaml`**: the repository's settings (`remote`, `default_branch`, `fix_rounds`, optional `setup`, `checks`, `merge_checks`, `merge_covers`, `advisory`, `grounding`, and optional `broadcast` or `slots`).
 - **`issues/open/`**: the folder where active tasks (leaves) live.
 - **`learnings/LESSONS.md`**: starter lessons file (`# Lessons`), created if it does not already exist, where seats read and record lessons from completed tasks.
 - **`.gitignore`**: adds `.lock` and writes one marked allowlist block. The block makes Git track under `issues/` only the lifecycle records (the repo settings and log, owner indexes, each leaf's brief, design, readiness, state and implementation report, and the chart files), ignoring everything else there. Re-running init replaces the block with the current definition and leaves other lines, including other tools' marked blocks, untouched.
@@ -109,7 +109,7 @@ client-portal
   no open leaves
 ```
 
-Running `akrogon status` inside a registered repository shows just that repository; running it outside any registered repository lists every registered repository on the machine.
+Running `akrogon status` inside a registered repository shows just that repository (except `waiting steps:` lines, which cover every registered repository); running it outside any registered repository lists every registered repository on the machine.
 
 Once `akrogon status` shows `client-portal`, commit the generated setup files (`issues/config.yaml`, `learnings/LESSONS.md`, `.gitignore`, `.gitattributes`, and your grounding docs) to your default branch so every future task worktree starts with them.
 

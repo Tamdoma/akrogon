@@ -30,9 +30,9 @@ Each `akrogon next` call is a single pass. It checks every picked leaf, starts o
 
 ## Why a ready task may wait
 
-![A picked leaf that cannot start prints one line saying why. It waits on blocked-by (waiting: scheduled-email on csv-export), a missing readiness.yaml input such as POSTMARK_API_KEY, a twin owner folder under issues/closed/ or issues/parked/, the max_active capacity limit, a paused repository, or a stopped or failed leaf.](../pictures/why-a-task-waits.svg)
+![A picked leaf that cannot start usually prints one line saying why, while a leaf waiting on capacity prints nothing and records the wait in issues/timings.jsonl. It waits on blocked-by (waiting: scheduled-email on csv-export), a missing readiness.yaml input such as POSTMARK_API_KEY, a twin owner folder under issues/closed/ or issues/parked/, the max_active capacity limit, a paused repository, or a stopped or failed leaf.](../pictures/why-a-task-waits.svg)
 
-When you run `akrogon next`, ready leaves start right away and any picked leaf that cannot start prints one line explaining why:
+When you run `akrogon next`, ready leaves start right away and a picked leaf that cannot start usually prints one line explaining why (a leaf waiting on capacity prints nothing, and the wait is recorded in `issues/timings.jsonl`):
 
 - **Waiting on `blocked-by` dependencies**: A leaf starts only when every slug in its `blocked-by` list is `merged`. While `csv-export` is still in progress, `scheduled-email` waits. A typed `akrogon next` prints a normal status line (on standard output) and does not exit with an error:
 
@@ -66,7 +66,7 @@ When `akrogon next` starts `csv-export` for the first time, it prepares the work
 
 1. **Creates an isolated git worktree** at `~/.akrogon/worktrees/client-portal/csv-export` (the default `worktree_store`, overridable outside the checkout via `worktree_root` in `issues/config.yaml`) on branch `csv-export` branched from `<remote>/<default_branch>`. The worktree leaves out the `issues/` folder (a sparse checkout, meaning Git fills in only part of the files), so issue records stay only in the registered `client-portal` checkout.
 2. **Writes declared `.env` keys**: Copies only the variable names listed under `env` in `issues/config.yaml` from `client-portal/.env` into the worktree's git-ignored `.env` (refusing if `.env` is tracked or not git-ignored).
-3. **Runs `setup` if configured**: Executes `issues/config.yaml`'s `setup` command under `flock` (a file lock on the repository install lock so parallel worktrees do not collide), checks `akrogon guard own-modules`, and writes an `akrogon-setup` marker so setup runs once per checkout state.
+3. **Runs `setup` if configured**: Executes `issues/config.yaml`'s `setup` command under `flock` (a per-worktree file lock so two setups in the same worktree do not collide; different worktrees run independently), checks `akrogon guard own-modules`, and writes an `akrogon-setup` marker so setup runs once per checkout state.
 4. **Opens the leaf tab and starts seats**: Allocates the leaf's herdr tab (`csv-export`) in the `client-portal` space and launches **slot A** (and later **slot B** when review begins) as hc terminals inside the leaf's own systemd user slice (`akrogon-l<hash>.slice`, an isolated Linux resource group), with its own private temp folder and `AKROGON_BASE` set to the commit on the default branch where `csv-export` branched off, which the seats compare their changes against.
 
 After you start work with `akrogon next`, you do not copy prompts between panes. The background systemd user service **`akrogon-listener.service`** (running `akrogon listen`) subscribes to hc events for every live session's labelled `akrogon=1` terminals:
@@ -79,7 +79,7 @@ Because progress lives in plain-text files under `issues/open/weekly-client-repo
 
 ## Lifecycle phases at a glance
 
-![Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. A fix verdict sends it to check.repair, Fixes handed to A go through check.fix and back to check.review, and any active phase can stop in failed.](../pictures/lifecycle-phases.svg)
+![Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. A fix verdict sends it to check.repair, or straight to check.fix when every Fix is handed to A, Fixes handed to A go through check.fix and back to check.review, and any active phase can stop in failed.](../pictures/lifecycle-phases.svg)
 
 Every Lifecycle leaf moves through the same sequence of phases:
 
@@ -115,7 +115,7 @@ At the `plan.synthesis` to `implement` transition, Akrogon snapshots every file 
 
 ### Building (`implement`)
 
-Next, Akrogon prompts slot A with [implement-issue](../../skills/implement-issue/SKILL.md). Slot A refreshes branch `csv-export` onto `<remote>/<default_branch>`, then builds the plan itself: it reads the brief, design, `plan.md` and committed tests and decides the implementation once, in code, keeping every gap decision. Each kept test that never went red and each new test file gets one deliberate break of the real code. Slot A may use read-only helper agents but never hands an edit or a commit to another agent. An older plan written in waves is implemented in wave order. Before the implement prompt, Akrogon clears slot A's planning session in the same terminal (`/clear` or `/new`), or reopens slot A in the same tab when the harness cannot show a fresh session, so building starts from the plan files rather than the planning conversation.
+Next, Akrogon prompts slot A with [implement-issue](../../skills/implement-issue/SKILL.md). Slot A refreshes branch `csv-export` onto `<remote>/<default_branch>`, then builds the plan itself: it reads the brief, design, `plan.md` and committed tests and decides the implementation once, in code, keeping every gap decision. Each kept test that never went red and each new test file gets one deliberate break of the real code, except a new test file whose planning run already showed it red for the real reason while the kept tests stayed green. Slot A may use read-only helper agents but never hands an edit or a commit to another agent. When `design.md` holds a tie block, slot A builds the preferred option first and the other only when its result can still change the winner, runs the design's check, keeps only the winner, and stops if neither passes. An older plan written in waves is implemented in wave order. Before the implement prompt, Akrogon clears slot A's planning session in the same terminal (`/clear` or `/new`), or reopens slot A in the same tab when the harness cannot show a fresh session, so building starts from the plan files rather than the planning conversation.
 
 After the last implementation step, slot A refreshes the branch again, reruns affected done-criterion proofs through `akrogon run-check`, and runs **`akrogon verify`** in the leaf worktree on the latest committed tip (`HEAD`). `akrogon verify` checks out that commit fresh, runs `setup` and every configured `checks` command, and writes the leaf green receipt that entering review requires. Seats never run `merge_checks` (those belong to the command's merge run).
 
@@ -141,12 +141,15 @@ B's verdict moves the leaf immediately: `fix` sends it to `check.repair`, while 
 
 ### Repair (`check.repair`) and exceptions (`check.fix`)
 
-In `check.repair`, **slot B** reads every Fix from the review files for the latest reviewed head or its latest re-check entry and **repairs most Fixes itself** directly in the `csv-export` worktree, making one commit per Fix (with a red-before, green-after reproduction run kept as the record for proven bugs, and no new test, case or step by default), rerunning affected proofs and `akrogon verify`, and recording its commits and evidence in `review-B.md`. If B repaired every Fix and no operator action is open, B moves the leaf straight to `merge` (`akrogon phase csv-export merge --slot B`).
+In `check.repair`, **slot B** reads every Fix from the review files for the latest reviewed head or its latest re-check entry and **repairs most Fixes itself** directly in the `csv-export` worktree, never mixing two Fixes in one commit (a behavior Fix may take several commits, with a red-before, green-after reproduction run kept as the record for proven bugs and no new test, case or step by default, while a correction that touches no branch file takes no commit and is recorded in `review-B.md`), rerunning affected proofs and `akrogon verify`, and recording its commits and evidence in `review-B.md`. If B repaired every Fix and no operator action is open, B moves the leaf straight to `merge` (`akrogon phase csv-export merge --slot B`).
 
-Slot B hands a Fix back to slot A under a `Handed to A` heading in `review-B.md` only for named exceptions:
+Slot B hands a Fix back to slot A under a `Handed to A` heading in `review-B.md` for named exceptions (see [repair.md](../../skills/check-issue/repair.md) for the full rules):
 
 - A Fix that needs a locked `brief.md` or `design.md` decision changed, or a new or widened live action.
 - A recorded model choice that needs to be redone with the named harm as evidence.
+- A test or proof-command correction with no source to cite.
+- A refused land gate whose cause needs more than a mechanical fix.
+- Removing an added test that was a criterion's only proof when B cannot run the recorded run that would replace it.
 
 When any `Handed to A` item remains, slot B moves the leaf to `check.fix`, which increments `fix_rounds`. In `check.fix`, slot A repairs only the `Handed to A` list itself, refreshes, verifies, appends to `implementation/report.md`, and moves back to `check.review`.
 
@@ -154,7 +157,7 @@ On every re-check after a repair round (**`fix_rounds > 0`**), **only slot B** r
 
 ## Watching progress from `t-client-portal`
 
-![Three commands run from t-client-portal. akrogon status shows the whole repository board: the listener live or down, Failed: and Missing: lines, and a table of every leaf. akrogon status csv-export shows one leaf in detail: its state.yaml, flags, History: and the next harness, model and effort. akrogon log prints a saved run-check or verify log by its path.](../pictures/watching-progress.svg)
+![Three commands run from t-client-portal. akrogon status shows the whole repository board: the listener live or down, Failed: and Missing: lines, a table of every open leaf and parked issue or epic, and any waiting check run line. akrogon status csv-export shows one leaf in detail: its state.yaml, flags, History: and the next harness, model and effort. akrogon log prints a saved run-check or verify log by its path.](../pictures/watching-progress.svg)
 
 Check the whole repository board at any time from `t-client-portal`:
 
@@ -162,9 +165,9 @@ Check the whole repository board at any time from `t-client-portal`:
 akrogon status
 ```
 
-This prints whether `akrogon-listener.service` is `live` or `down`, any `Failed:` or `Missing:` lines, any waiting `full` check run line, and a table showing every open and parked leaf's `PHASE`, elapsed `TIME`, `BLOCKED BY`, `NOTE` (active busy timers, verdicts, fix rounds, `land`, `broadcast pending`), and merge `TURN`. Outside a repository, `akrogon status` covers every registered repository.
+This prints whether `akrogon-listener.service` is `live` or `down`, any `Failed:` or `Missing:` lines, a run line while any check run waits (including one held behind a land run), and a table showing every open leaf's `PHASE`, elapsed `TIME`, `BLOCKED BY`, `NOTE` (active busy timers, verdicts, fix rounds, `land`, `broadcast pending`), and merge `TURN`, plus a `parked` row for every parked issue or epic. Outside a repository, `akrogon status` covers every registered repository.
 
-Plain `akrogon status` also prints, per repository, one `waiting steps: <charts>` line naming every chart (in either layout, ended or open) whose `## Waiting steps` holds a step; charts record work owed later there, while `## Off route` holds exclusions only. `akrogon prune` leaves a chart holding a waiting step untouched, so the owed work survives the records cut.
+Plain `akrogon status` also prints, per repository, one `waiting steps: <charts>` line naming every chart (in either layout, ended or open) whose `## Waiting steps` holds a step; these lines cover every registered repository, also when the table covers only the repository you are in. Charts record work owed later there, while `## Off route` holds exclusions only. `akrogon prune` leaves a chart holding a waiting step untouched, so the owed work survives the records cut.
 
 To inspect one leaf in detail:
 

@@ -16,11 +16,11 @@ Open your charting agent in `c-client-portal` and start `/chart-issues` with a p
 /chart-issues Add a weekly client report export to client-portal. Consultants: slot B claude, claude-fable-5-2, high effort; slot C agy, gemini-4-neon, xhigh effort.
 ```
 
-![Opening a session in the c- tab: your request with its consultants, the start checks akrogon pull, akrogon flaky and akrogon status, then a first reply that confirms the consultants, the Charting mode and who answers the signposts.](../pictures/opening-a-session.svg)
+![Opening a session in the c- tab: your request with its consultants, the start checks akrogon pull, akrogon flaky, akrogon status and waiting-step due checks, then a first reply that confirms the consultants, the Charting mode and who answers the signposts.](../pictures/opening-a-session.svg)
 
 While charting, consultants sit in slots B, C, D, and a Lifecycle task later gets its own fresh slot B (the reviewer).
 
-You can also start `/chart-issues` with no note to work through open GitHub issues. At the start of a session, the charting agent runs `akrogon pull` to mirror open GitHub issues locally into `issues/seeds/` as **seeds** (unverified reports before they are charted). It also runs `akrogon flaky` and `akrogon status` to show any flaky (intermittent) tests or tasks stopped in `failed` that you might want to bring in.
+You can also start `/chart-issues` with no note to work through open GitHub issues. At the start of a session, the charting agent runs `akrogon pull` to mirror open GitHub issues locally into `issues/seeds/` as **seeds** (unverified reports before they are charted). It also runs `akrogon flaky` and `akrogon status` to show any flaky (intermittent) tests or tasks stopped in `failed` that you might want to bring in, and runs the due check of every waiting step across the repository's charts, showing due steps first.
 
 In its first reply, the charting agent confirms three things:
 
@@ -28,13 +28,15 @@ In its first reply, the charting agent confirms three things:
 2. Which **Charting mode** is active (`No autopilot` by default).
 3. Who will answer the session's **signposts**.
 
+When a session's only intake is one note, with no operator decision section that counts, and the charting agent proves on the remote default branch that the whole note is false, it can end there with no consultants, signposts, needs sheet, or territory map. Under No autopilot it shows the proof and you answer `close` or `chart`; under autopilot it closes the chart itself. A linked GitHub report stays open for you to close.
+
 ## What consultants do during charting
 
 **Consultants** are independent helper agents (`B`, `C`, `D`, and so on) that advise the charting agent while you plan. They are not the fresh **slot A (the builder)** and **slot B (the reviewer)** that later build a Lifecycle task.
 
 ![Consultants during charting: the charting agent and each consultant write blind notes, the charting agent merges them tagging each point with the labels of the notes that raised it, each consultant sends one short rebuttal, and the question comes to you with the remaining disagreements shown. Consultants are not slot A and slot B of a Lifecycle task.](../pictures/consultants.svg)
 
-You can either point the charting agent at consultant terminals you already have open, or ask it to start consultants for you inside herdr. When the charting agent starts consultants itself, it asks once for each consultant's tool (harness), model, and effort (unless you already named them), places them in a column to the right of your charting tab, and restarts them with a clean conversation whenever you enter a new chart and before each check of the task files so earlier work does not bleed in. Consultants you opened yourself are never moved, restarted, or closed by the charting agent.
+You can either point the charting agent at consultant terminals you already have open, or ask it to start consultants for you inside herdr. When the charting agent starts consultants itself, it asks once for each consultant's tool (harness), model, and effort, skipping anything you already named. It does not ask for consultant C's tool, which is `pi` unless you name another. It places them inside the charting tab in a column to the right of the charting agent, and restarts them with a clean conversation whenever you enter a new chart and before each check of the task files so earlier work does not bleed in. Consultants you opened yourself are never moved, restarted, or closed by the charting agent.
 
 Here is what consultants do during charting: **consultants map the codebase and answer each open question independently, and the charting agent merges their views.**
 
@@ -61,7 +63,7 @@ If an imported GitHub seed already includes an `## Operator decision (<name>, <d
 
 ### 2. Signposts and the needs sheet
 
-Once per session, before any code map is drawn, the charting agent asks one round of **signposts** (your ranked priorities, hard limits, and the order of the session's charts) together with one **needs sheet** listing every API key, approval, or human-only step the session will need. See [Signposts](05-signposts.md) for the full walk-through.
+Once per session, before any code map is drawn (unless a single false note closes at [opening](#opening-a-session)), the charting agent asks one round of **signposts** (your ranked priorities, hard limits, and the order of the session's charts) together with one **needs sheet** listing every API key, approval, or human-only step the session will need. See [Signposts](05-signposts.md) for the full walk-through.
 
 ### 3. Territory map
 

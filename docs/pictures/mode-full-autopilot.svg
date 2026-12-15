@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-labelledby="t d">
   <title id="t">Full autopilot</title>
-  <desc id="d">The Charting modes table with Full autopilot highlighted. The charting agent answers the signposts and every fork, may order the handed charts but never drops one, and every chart uses Lifecycle.</desc>
+  <desc id="d">The Charting modes table with Full autopilot highlighted. The charting agent answers the signposts and every fork, may order the handed charts but never drops one, and every chart that hands off work uses Lifecycle.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }

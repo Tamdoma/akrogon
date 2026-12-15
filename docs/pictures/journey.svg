@@ -65,7 +65,7 @@
   <text x="428" y="292">Other tools</text>
   <text class="mono" x="428" y="316">seed-issue, learn-issues</text>
   <text class="mono" x="428" y="336">timing, flaky, sync</text>
-  <text class="mono" x="428" y="356">pack, rollback</text>
+  <text class="mono" x="428" y="356">prune, rollback</text>
   <path class="link" d="M656 282 V364"/>
   <text x="680" y="292">Reference</text>
   <text class="soft" x="680" y="316">Commands</text>

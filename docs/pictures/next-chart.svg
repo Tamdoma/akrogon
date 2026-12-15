@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380" role="img" aria-labelledby="t d">
   <title id="t">Moving to the next chart</title>
-  <desc id="d">When chart 1 hands off, closes, holds or waits, a handover logs the remaining list, active consultants and signposts path, starts a fresh conversation, and chart 2 begins with the same signposts.</desc>
+  <desc id="d">When chart 1 hands off, closes, holds or waits, a handover logs the next chart (or under autopilot the remaining handed charts), active consultants, signposts path and instructions still in force, starts a fresh conversation, and chart 2 begins with the same signposts.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -30,11 +30,12 @@
   <text class="soft" x="130" y="194" text-anchor="middle">a need or approval</text>
 
   <rect class="key" x="260" y="100" width="240" height="130" rx="9"/>
-  <text x="380" y="130" text-anchor="middle">Handover</text>
-  <text class="soft" x="380" y="154" text-anchor="middle">logs</text>
-  <text class="mono" x="380" y="176" text-anchor="middle">remaining list</text>
-  <text class="mono" x="380" y="196" text-anchor="middle">active consultants</text>
-  <text class="mono" x="380" y="216" text-anchor="middle">signposts path</text>
+  <text x="380" y="124" text-anchor="middle">Handover</text>
+  <text class="soft" x="380" y="144" text-anchor="middle">logs</text>
+  <text class="mono" x="380" y="164" text-anchor="middle">next chart / remaining list</text>
+  <text class="mono" x="380" y="182" text-anchor="middle">active consultants</text>
+  <text class="mono" x="380" y="200" text-anchor="middle">signposts path</text>
+  <text class="mono" x="380" y="218" text-anchor="middle">instructions in force</text>
 
   <rect class="box" x="540" y="100" width="170" height="130" rx="9"/>
   <text x="625" y="150" text-anchor="middle">Fresh</text>

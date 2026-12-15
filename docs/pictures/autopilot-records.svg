@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380" role="img" aria-labelledby="t d">
   <title id="t">Records and turning autopilot off</title>
-  <desc id="d">CHART.md records every mode change under Mode record and each autopilot run under Autopilot. Autopilot charts only the handed list, drops a consultant after two misses, and ends when every chart is Handed off or Closed, or when you turn it off.</desc>
+  <desc id="d">CHART.md records every mode change under Mode record and each autopilot run under Autopilot. Autopilot charts only the handed list, drops a consultant on two missed returns, a block, error or exit, or a failed start, restart or send, and ends when every chart is Handed off or Closed, or when you turn it off.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -38,8 +38,9 @@
   <text x="400" y="127">Fixed list only</text>
   <text class="soft" x="400" y="148">Only the work you handed it. No extra GitHub seeds.</text>
   <rect class="box" x="380" y="180" width="540" height="64" rx="9"/>
-  <text x="400" y="207">Lost consultant</text>
-  <text class="soft" x="400" y="228">Dropped after two misses, the rest keep going.</text>
+  <text x="400" y="201">Lost consultant</text>
+  <text class="soft" x="400" y="219">Dropped on two missed returns, block, error, or exit,</text>
+  <text class="soft" x="400" y="235">or when start, restart, or a send fails; the rest keep going.</text>
   <circle class="box" cx="836" cy="212" r="16"/>
   <text x="836" y="217" text-anchor="middle">B</text>
   <circle class="link" cx="884" cy="212" r="16"/>

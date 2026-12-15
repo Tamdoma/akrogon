@@ -17,7 +17,7 @@ A chart becomes ready for hand-off only when no open fork and no **Fog** item re
 
 Before writing task files under `issues/open/`, the charting agent refreshes destination GitHub issues (`akrogon pull`), checks for duplicate issues or folder collisions, runs `akrogon preflight` (which checks that your remote repository, its default branch, and your local tracking copy exist), and presents one **hand-off review** in your `c-` tab. (Under Semi-autopilot and Full autopilot, the charting agent prints the same review in its terminal and answers it itself.)
 
-![The hand-off review card: task tree with csv-export and scheduled-email blocked by csv-export, destination repo, settled decisions, grants, models for slot A and slot B, Build route choice, usage and live-run estimates. After you approve, consultants check the task files once, the charting agent fixes agreed findings itself with no second check, and the checked files are copied with state.yaml last.](../pictures/hand-off-review.svg)
+![The hand-off review card: task tree with csv-export and scheduled-email blocked by csv-export, destination repo, settled decisions, grants, models for slot A and slot B, Build route choice, usage and live-run estimates. After you approve, consultants check the task files once and the charting agent fixes every finding the task shows right itself with no second check. On Lifecycle the checked files are copied into issues/open/ with state.yaml last; on Direct they are written there first, checked in place, and akrogon direct writes state.yaml.](../pictures/hand-off-review.svg)
 
 Using `client-portal`'s **weekly client report export** as an example, the review shows:
 
@@ -48,7 +48,7 @@ issues/open/weekly-client-report/
 
 The review also lists each waiting step the chart writes and each drop, and a waiting edit blocked on a leaf's merge (an `issues/` edit a leaf cannot carry) is routed to Waiting steps at hand-off, never Off route.
 
-If consultants are active, once you approve the review, the charting agent writes the real task files, the ones that will be handed off. Each consultant checks them once with the same review instruction and no limit on findings. Consultants the charting agent started begin the check with a clean conversation. The charting agent checks each finding against the whole task, fixes every finding the task shows right, reads each fixed passage back from disk in every task file that states the same rule, also where the edit showed no change, to confirm the intended text is there and the passages agree before it counts the finding fixed, and reruns its own audit, collision, preflight and presence checks on the changed files itself, with no second consultant check. A finding it does not fix, overruled with its reason or against a decision you kept, goes into the task's design under Held disagreements. Then the checked files are copied into `issues/open/`. Prerequisite tasks are written before dependent tasks, and `state.yaml` is written last so Akrogon never dispatches a half-written task.
+If consultants are active, once you approve the review, the charting agent writes the real task files, the ones that will be handed off. Each consultant checks them once with the same review instruction and no limit on findings. Consultants the charting agent started begin the check with a clean conversation. The charting agent checks each finding against the whole task, fixes every finding the task shows right, reads each fixed passage back from disk in every task file that states the same rule, also where the edit showed no change, to confirm the intended text is there and the passages agree before it counts the finding fixed, and reruns its own audit, collision, preflight and presence checks on the changed files itself, with no second consultant check. Your approval of the review covers these fixes; the charting agent names each fix that changed the task tree or scope when it reports the hand-off, while a finding that needs a new grant, approval, or seat choice still stops the hand-off. A finding it does not fix, overruled with its reason or against a decision you kept, goes into the task's design under Held disagreements. On Lifecycle, the checked files are then copied into `issues/open/`, prerequisite tasks before dependent tasks and `state.yaml` last so Akrogon never dispatches a half-written task. On Direct, the files are written under `issues/open/` first, checked in place and never copied, and `akrogon direct` writes `state.yaml`.
 
 ## What the charting agent hands off and what happens next
 
@@ -62,7 +62,7 @@ Specifically:
 
 1. Each task folder under `issues/open/` receives `brief.md`, `design.md`, `readiness.yaml`, and `state.yaml` (starting in the initial planning phase, `plan.synthesis`), alongside `ISSUE.md` (and `EPIC.md` for multi-issue work).
 2. The charting agent validates the written files with `akrogon status`, retains the original chart folder under `issues/chart/` for reference, and appends `Handed off <YYYY-MM-DD>` to `CHART.md`.
-3. **No builder or reviewer starts automatically.** When you are ready to run the handed-off tasks, switch to your terminal tab (`t-client-portal`) and run:
+3. **No builder or reviewer starts automatically** (except for the two automatic start cases in [Limits](../reference/limits.md#what-akrogon-does-not-do): a waiting leaf whose `blocked-by` leaf merges, or a leaf an earlier pass refused for capacity). When you are ready to run the handed-off tasks, switch to your terminal tab (`t-client-portal`) and run:
 
 ```sh
 akrogon next
@@ -78,8 +78,8 @@ When you choose **Direct** at an eligible hand-off review under No autopilot, th
 
 As soon as one chart hands off, closes, holds, or waits on a pending need or approval, the charting agent moves straight to the next ready chart in your signposts order without making you re-select it.
 
-![When chart 1 hands off, closes, holds or waits, a handover logs the remaining list, active consultants and signposts path, starts a fresh conversation, and chart 2 begins with the same signposts.](../pictures/next-chart.svg)
+![When chart 1 hands off, closes, holds or waits, a handover logs the next chart (or under autopilot the remaining handed charts), active consultants, signposts path and instructions still in force, starts a fresh conversation, and chart 2 begins with the same signposts.](../pictures/next-chart.svg)
 
-On supported agent tools inside herdr (Claude, agy, Codex, and pi), switching to the next chart triggers a **handover**: the charting agent logs the remaining list, active consultants, and signposts path, resets its own terminal into a fresh conversation, and resumes on the next chart with the same session signposts intact.
+On supported agent tools inside herdr (Claude, agy, Codex, and pi), switching to the next chart triggers a **handover**: the charting agent logs the next chart (or under autopilot the remaining handed charts), active consultants, signposts path, and your instructions still in force, resets its own terminal into a fresh conversation, and resumes on the next chart with the same session signposts intact.
 
 Previous: [Build route](07-build-route.md) · Next: [Lifecycle](09-lifecycle.md)

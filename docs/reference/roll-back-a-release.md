@@ -14,10 +14,10 @@ It does four things:
 
 1. It points `~/.akrogon/current` back at the previous release.
 2. It writes `~/.akrogon/release-hold.yaml` with the commit you left. The next deploy skips that commit while it is still the tip of main and prints `deploy held`.
-3. It restores the previous release's command, skill and plugin links.
+3. It restores the previous release's links: the command, the skills, the systemd slices and the listener unit, each when the release ships it.
 4. It updates `~/.akrogon/deploy.yaml` so the restored release is active and the one you left is previous.
 
-It prints `rolled back <old> -> <previous>`. When there is no previous release, it stops with `Cannot roll back: no previous release to roll back to` and changes nothing.
+It prints `rolled back <old> -> <previous>`. It refuses and changes nothing when there is no previous release (`Cannot roll back: no previous release to roll back to`), when `current` does not point at a release, or when the previous release holds a `plugin` folder (it runs on old herdr).
 
 The hold ends on its own. Once main moves to a newer commit, that commit deploys normally and the hold record is removed.
 
@@ -61,7 +61,7 @@ What each step does:
 2. `mv -T` renames that link onto `current`, so `current` switches in one step.
 3. `release-hold.yaml` names the commit that must not deploy again.
 4. The `if` block removes the `akrogon-land.slice` link when it points into `~/.akrogon` and the previous release ships no such unit. An older `install` neither makes nor removes that link, so without this step it would point at a missing file when `install` reloads systemd.
-5. The previous release's own `install` rebuilds the command, skill and plugin links.
+5. The previous release's own `install` rebuilds its links: the command, the skills, the systemd slices and the listener unit, each when the release ships it.
 6. `writeDeploySuccess` from the previous release marks it active and the release you left as previous. This keeps both from being pruned and records the rollback time.
 
 If `install` fails, it names the conflicting paths. Fix them and rerun `install` before you run the last step.

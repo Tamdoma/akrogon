@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" aria-labelledby="t d">
   <title id="t">Lifecycle phases at a glance</title>
-  <desc id="d">Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. A fix verdict sends it to check.repair, Fixes handed to A go through check.fix and back to check.review, and any active phase can stop in failed.</desc>
+  <desc id="d">Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. A fix verdict sends it to check.repair, or straight to check.fix when every Fix is handed to A, Fixes handed to A go through check.fix and back to check.review, and any active phase can stop in failed.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -40,7 +40,7 @@
 
   <rect class="box" x="408" y="104" width="148" height="64" rx="9"/>
   <text class="code" x="482" y="132" text-anchor="middle">check.review</text>
-  <text class="soft" x="482" y="154" text-anchor="middle">slot A and slot B</text>
+  <text class="soft" x="482" y="154" text-anchor="middle">slot B</text>
   <path class="link arrow" d="M558 136 H589"/>
   <text class="soft" x="574" y="98" text-anchor="middle">ready or nits</text>
 

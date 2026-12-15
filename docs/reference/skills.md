@@ -9,11 +9,11 @@ There are two kinds:
 
 Chart consultants are different from seats A and B. A consultant is an hc terminal (B, C, D and so on), started by the door as its child or supplied by the operator, that chart-issues asks for an independent view while it plans a chart. Consultants help decide what to build. Execution seats do the leaf work after handoff.
 
-[`skills/lesson-rule.md`](../../skills/lesson-rule.md) is not a skill you run. It is a shared rule every skill follows when it writes a lesson into `learnings/`.
+[`skills/lesson-rule.md`](../../skills/lesson-rule.md) and [`skills/lifecycle-rules.md`](../../skills/lifecycle-rules.md) are shared rule files, not skills you run. Every skill follows `lesson-rule.md` when it writes a lesson into `learnings/`. `plan-issue`, `implement-issue`, `check-issue` and the chart door read `lifecycle-rules.md` for shared lifecycle rules.
 
 ## chart-issues
 
-- **Result:** charts of open questions (forks) turned into settled leaf contracts in a registered repository. One signposts round opens the session and sets its direction, then three Charting modes (No autopilot, Semi-autopilot and Full autopilot) set who answers the signposts and the forks. Two Build routes decide who builds the settled work: the Lifecycle route hands contracts to fresh execution seats, while the Direct route (offered only under No autopilot) lets the chart door build a small, settled change itself in a worktree as seat A of a real leaf, with consultant B reviewing as seat B and the command landing it like any leaf.
+- **Result:** charts of open questions (forks) turned into settled leaf contracts in a registered repository. One signposts round opens the session and sets its direction (unless the session's only note is proven false and the chart closes at opening; see [A charting session](../guide/04-a-charting-session.md#opening-a-session)), then three Charting modes (No autopilot, Semi-autopilot and Full autopilot) set who answers the signposts and the forks. Two Build routes decide who builds the settled work: the Lifecycle route hands contracts to fresh execution seats, while the Direct route (offered only under No autopilot) lets the chart door build a small, settled change itself in a worktree as seat A of a real leaf, with consultant B reviewing as seat B and the command landing it like any leaf.
 - **When to use:** you have notes, reports or seeds and need to decide what to build before any code is written.
 - **Who starts it:** you. It is operator-invoked only. It asks you questions in chat. Semi-autopilot and Full autopilot run only when you switch them on in words.
 - **Source:** [`skills/chart-issues/SKILL.md`](../../skills/chart-issues/SKILL.md)
@@ -21,7 +21,7 @@ Chart consultants are different from seats A and B. A consultant is an hc termin
 ## plan-issue
 
 - **Result:** the leaf's `plan.md` and any planned criterion tests. Planning is a test step whose short `plan.md` holds gap decisions, each criterion's proof form, non-test criteria, affected docs and the red run (no implementation steps).
-- **When to use:** a leaf is in a `plan.*` phase.
+- **When to use:** a leaf is in `plan.synthesis`.
 - **Who starts it:** the command, dispatching seat A for `plan.synthesis`.
 - **Source:** [`skills/plan-issue/SKILL.md`](../../skills/plan-issue/SKILL.md)
 
@@ -50,7 +50,7 @@ Chart consultants are different from seats A and B. A consultant is an hc termin
 
 - **Result:** files an observation as unverified intake or adds your stated decision to an open report. If you name an open report for the edit, the skill uses that report's repository. For filing, it uses `issues_repo` in the root `akrogon.yaml`, or the GitHub `origin` if that file is absent. When the failure names a path that belongs to akrogon, it files in akrogon's own issue destination.
 - **When to use:** you saw something wrong and want it filed for later charting. It needs only an authenticated `gh`, with no install, registration or leaf.
-- **Who starts it:** you. A seat that writes a checkable lesson, or a lesson about a check that refused valid work, also runs it, following the lesson rule.
+- **Who starts it:** you. It is also started by a seat writing a checkable lesson or a lesson about a check that refused valid work (following the lesson rule), a lifecycle seat filing a red it judged to be on the base, the charting agent for a separate defect it finds, and `learn-issues`.
 - **Source:** [`skills/seed-issue/SKILL.md`](../../skills/seed-issue/SKILL.md)
 
 ## broadcast-issue
@@ -80,3 +80,17 @@ Chart consultants are different from seats A and B. A consultant is an hc termin
 - **When to use:** the lesson list has grown and you want to clear what no longer applies.
 - **Who starts it:** you. It is operator-invoked only.
 - **Source:** [`skills/learn-issues/SKILL.md`](../../skills/learn-issues/SKILL.md)
+
+## mine-issues
+
+- **Result:** extraction files of post material (hard data, how each thing was solved and why) covering work since the last extraction or any window you name, written for a separate writing agent with the client's identity removed. It never writes posts.
+- **When to use:** you want source material for posts from completed work, or before pruning old records.
+- **Who starts it:** you. It is operator-invoked only.
+- **Source:** [`skills/mine-issues/SKILL.md`](../../skills/mine-issues/SKILL.md)
+
+## prune-issues
+
+- **Result:** a dry run of `akrogon prune` showing records newer than the last `/mine-issues` extraction and active lessons whose history points into the cut, followed by applying the cut once you run or waive `/mine-issues` and `/learn-issues`.
+- **When to use:** old closed issues, ended charts or old ledger rows are ready to cut.
+- **Who starts it:** you. It is operator-invoked only.
+- **Source:** [`skills/prune-issues/SKILL.md`](../../skills/prune-issues/SKILL.md)

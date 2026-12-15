@@ -4,22 +4,22 @@ Each leaf has a `state.yaml` file in its folder. It says which phase the leaf is
 
 The commands write `state.yaml` read-only, so an agent's edit tool fails on it and the agent has to use the command. To edit it by hand on purpose, run `chmod u+w <path>` first.
 
-A leaf starts at `plan.synthesis` and moves through `implement`, `check.review` and `merge` to `merged`. A `fix` verdict loops through `check.repair` and `check.fix` back to `check.review`, or straight through `check.fix` under the direct move below, and any active phase can stop in `failed`.
+A Lifecycle leaf starts at `plan.synthesis` and moves through `implement`, `check.review` and `merge` to `merged`; a direct leaf starts at `implement`. After a `fix` verdict, seat B can finish the repair in `check.repair` and move straight to `merge`, or hand remaining work to seat A through `check.fix` and back to `check.review`. On a Lifecycle leaf, seat B can also send a `fix` verdict straight from `check.review` to `check.fix` when every Fix belongs to A. Any active phase can stop in `failed`.
 
 ## Phases
 
-| Phase          | Skill                                                       | Seats that work                                                | Who moves it on                                                                  | Allowed next                   |
-| -------------- | ----------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------ |
-| plan.synthesis | [plan-issue](../../skills/plan-issue/SKILL.md)              | A                                                              | A                                                                                | implement, failed              |
-| implement      | [implement-issue](../../skills/implement-issue/SKILL.md)    | A                                                              | A                                                                                | check.review, failed           |
-| check.review   | [check-issue](../../skills/check-issue/SKILL.md)            | B                                                              | B, with a verdict (`ready`, `nits` or `fix`)                                       | merge, check.repair, check.fix, failed |
-| check.repair   | [check-issue](../../skills/check-issue/SKILL.md)            | B                                                              | B                                                                                | merge, check.fix, failed       |
-| check.fix      | [implement-issue](../../skills/implement-issue/SKILL.md)    | A                                                              | A                                                                                | check.review, failed           |
-| merge          | none (see [merge-issue](../../skills/merge-issue/SKILL.md)) | none                                                           | the command's merge turn and land run, or the operator's slot-less `merged` call | merged, check.repair, failed   |
-| merged         | none                                                        | none                                                           | terminal                                                                         | none                           |
-| failed         | none                                                        | none                                                           | the operator, with no `--slot`                                                   | any active phase except merged |
+| Phase          | Skill                                                                                                                               | Seats that work                                     | Who moves it on                                                                  | Allowed next                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------ |
+| plan.synthesis | [plan-issue](../../skills/plan-issue/SKILL.md)                                                                                      | A                                                   | A                                                                                | implement, failed              |
+| implement      | [implement-issue](../../skills/implement-issue/SKILL.md)                                                                            | A                                                   | A                                                                                | check.review, failed           |
+| check.review   | [check-issue](../../skills/check-issue/SKILL.md)                                                                                    | B                                                   | B, with a verdict (`ready`, `nits` or `fix`)                                       | merge, check.repair, check.fix, failed |
+| check.repair   | [check-issue](../../skills/check-issue/SKILL.md) (Lifecycle); Direct route of [chart-issues](../../skills/chart-issues/SKILL.md) (direct leaf) | B (Lifecycle); A, the charting agent (direct leaf) | B (Lifecycle); A, the charting agent (direct leaf)                               | merge, check.fix, failed       |
+| check.fix      | [implement-issue](../../skills/implement-issue/SKILL.md)                                                                            | A                                                   | A                                                                                | check.review, failed           |
+| merge          | none (see [merge-issue](../../skills/merge-issue/SKILL.md))                                                                         | none                                                | the command's merge turn and land run, or the operator's slot-less `merged` call | merged, check.repair, failed   |
+| merged         | none                                                                                                                                | none                                                | terminal                                                                         | none                           |
+| failed         | none                                                                                                                                | none                                                | the operator, with no `--slot`                                                   | any active phase except merged |
 
-Every leaf starts at plan.synthesis.
+Every Lifecycle leaf starts at `plan.synthesis`; a direct leaf starts at `implement`.
 
 ## How a phase moves
 
@@ -89,8 +89,9 @@ Leave these to the commands. Editing them by hand makes the file disagree with t
 | `attempts`         | Per seat, how many prompted turns in a row ended without a report. Counted only at a seen silent turn end; starts and deliveries cost none. Reset on every move.                                   | `akrogon next`, `akrogon phase`                      |
 | `lost`             | Per seat, how many recorded seats were replaced because their terminal finished or vanished before ending a turn. Reset on a seen turn end and on every move.                                      | `akrogon next`, `akrogon phase`                      |
 | `errored`          | Per seat, how many times hc reported seat B in `error` and it was restarted. A second error in one phase visit fails the leaf. Charges no `lost` or `attempts`. Reset on every move.               | `akrogon next`, `akrogon phase`                      |
+| `direct`           | `true` on a leaf `akrogon direct` created.                                                                                                                                                         | `akrogon direct`                                     |
 | `done`             | Seats that finished the current phase.                                                                                                                                                             | `akrogon phase`                                      |
-| `fix_rounds`       | How many times the leaf went to check.fix from check.review, check.repair or merge. Kept across recovery.                                                                                                        | `akrogon phase`                                      |
+| `fix_rounds`       | How many times the leaf went to check.fix from check.review or check.repair. Kept across recovery.                                                                                                 | `akrogon phase`                                      |
 | `verdict`          | Per seat, the review verdict in check.review.                                                                                                                                                      | `akrogon phase`                                      |
 | `tab`              | The herdr-app tab that holds the leaf's seat terminals. Each seat carries its id in the `herdr.tab` label.                                                                                         | `akrogon next`                                       |
 | `worktree`         | Path of the leaf's git worktree. Removed when the worktree is cleaned up after merge or is gone from disk.                                                                                         | `akrogon next`                                       |
@@ -100,11 +101,11 @@ Leave these to the commands. Editing them by hand makes the file disagree with t
 | `prompted`         | Per seat, the hc terminal address and the turn the current phase prompt went in at.                                                                                                                | `akrogon next`                                       |
 | `prompted_at`      | Per seat, when that prompt was delivered.                                                                                                                                                          | `akrogon next`                                       |
 | `delivery_error`   | Per seat, the last failed prompt delivery. See below.                                                                                                                                              | `akrogon next`                                       |
-| `failure`          | Why the leaf stopped in failed. See below. Cleared when the leaf leaves failed.                                                                                                                    | `akrogon phase`                                      |
+| `failure`          | Why the leaf stopped in failed. See below. Cleared when the leaf leaves failed.                                                                                                                    | `akrogon phase`, `akrogon next`, land run            |
 | `merge_stamp`      | When the leaf entered merge. Orders leaves waiting for the merge turn. The first return to merge keeps it; a second mints a new one.                                                               | `akrogon phase`                                      |
 | `merge_exit`       | Why a command-run merge moved the leaf to check.repair. See below. Written on that move and cleared on any other.                                                                                  | merge turn, land run                                 |
 | `batch`            | The record of the current merge attempt. See below.                                                                                                                                                | `akrogon next` merge turn, land run, `akrogon phase` |
-| `broadcast`        | The completion update waiting for a broadcast seat after a command-run merge. See below.                                                                                                           | land run, `akrogon next`                             |
+| `broadcast`        | The completion update waiting for a broadcast seat after a command-run merge when the repository configures a webhook target. See below.                                                           | land run, `akrogon next`                             |
 | `frozen`           | Every path the branch changed at the plan.synthesis to implement move, with its git blob id. Later changes to them need a `Test-Change:` trailer.                                                  | `akrogon phase`                                      |
 | `frozen_cited`     | `Test-Change:` trailers already on empty commits at that move, so they do not count for later changes.                                                                                             | `akrogon phase`                                      |
 | `reset`            | Slot A's session reset record set at the plan.synthesis to implement move on a non-direct leaf. See below. Cleared once the implement prompt is delivered and logged, or on any move to another phase. | `akrogon phase`, `akrogon next`                      |
@@ -113,11 +114,11 @@ Leave these to the commands. Editing them by hand makes the file disagree with t
 
 Exact shapes are in [src/state.ts](../../src/state.ts).
 
-`failure` (`failureSchema`) is written when a seat or the operator moves the leaf to failed:
+`failure` (`failureSchema`) is written when a seat, the operator or a command moves the leaf to failed:
 
-- `cause` is `blocked`.
-- `phase` and `slot` name where the leaf stopped and which seat stopped it.
-- `reason` is the `--reason` text.
+- `cause` is `blocked` (a stop by a seat, the operator or a command) or `attempts` (written by `akrogon next` when silent turns, lost seats or seat errors pass their limit).
+- `phase` names where the leaf stopped. `slot` names the seat when one was involved, and is absent when no seat was involved.
+- `reason` is the `--reason` text, or the command's own text, such as Git's error after a failed push or the limit hit on `attempts`.
 - `delivery` is `pending` while the failed notice file waits, `shown` once it is gone, or `error` when the write failed. A value written before hc seats stays as written. A pending file is removed when the leaf leaves `failed`.
 
 `delivery_error` (`deliveryErrorSchema`) is one entry per seat, written when a prompt cannot be delivered and cleared when one is:
@@ -150,7 +151,7 @@ The repair seat's prompt carries `merge-exit=<reason>` plus each present field. 
 - `candidate` is the head sent to the push.
 - `recorded` is true once the attempt's outcome is in the attempts log. `notified` is `pending` while the notice that a failed holder's push landed waits as a file and `shown` once it is gone, absent before it is written or when the write failed. It is dropped, and a pending file removed, when the leaf leaves `failed`.
 
-`broadcast` (`broadcastSchema`) is written when the command's own merge completes an issue or epic:
+`broadcast` (`broadcastSchema`) is written when the command's own merge completes an issue or epic and the repository configures a webhook target:
 
 - `kind` is `issue` or `epic`, and `name` is its folder name.
 - `destination` is its new folder under `issues/closed/`.

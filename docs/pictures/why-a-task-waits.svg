@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="t d">
   <title id="t">Why a ready task may wait</title>
-  <desc id="d">A picked leaf that cannot start prints one line saying why. It waits on blocked-by (waiting: scheduled-email on csv-export), a missing readiness.yaml input such as POSTMARK_API_KEY, a twin owner folder under issues/closed/ or issues/parked/, the max_active capacity limit, a paused repository, or a stopped or failed leaf.</desc>
+  <desc id="d">A picked leaf that cannot start usually prints one line saying why, while a leaf waiting on capacity prints nothing and records the wait in issues/timings.jsonl. It waits on blocked-by (waiting: scheduled-email on csv-export), a missing readiness.yaml input such as POSTMARK_API_KEY, a twin owner folder under issues/closed/ or issues/parked/, the max_active capacity limit, a paused repository, or a stopped or failed leaf.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -23,7 +23,7 @@
   <rect x="0.75" y="0.75" width="958.5" height="538.5" rx="14" fill="#f4f1e6" stroke="#c4c0b3" stroke-width="1.5"/>
 
   <text class="h" x="40" y="48">Why a ready task may wait</text>
-  <text class="soft" x="40" y="70">a picked leaf that cannot start prints one line saying why</text>
+  <text class="soft" x="40" y="70">a picked leaf that cannot start usually prints one line saying why</text>
 
   <path class="link arrow" d="M232 289 C266 289 266 119 297 119"/>
   <path class="link arrow" d="M232 289 C266 289 266 187 297 187"/>
@@ -50,7 +50,7 @@
   <text class="mono" x="320" y="271">same name under issues/closed/ or issues/parked/</text>
   <rect class="box" x="300" y="294" width="620" height="58" rx="9"/>
   <text x="320" y="318">Capacity limit</text>
-  <text class="soft" x="900" y="318" text-anchor="end">waits on capacity</text>
+  <text class="soft" x="900" y="318" text-anchor="end">prints nothing; logged in timings.jsonl</text>
   <text class="mono" x="320" y="339">max_active (default 3), machine and repo</text>
   <rect class="box" x="300" y="362" width="620" height="58" rx="9"/>
   <text x="320" y="386">Paused repository</text>

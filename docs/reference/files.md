@@ -58,7 +58,7 @@ The files below sit in the leaf folder in the registered checkout; the owner-lev
 | `implementation/check-<name>-<ms>-<pid>.log` | [run-check.ts](../../src/run-check.ts)                   | Output kept by `akrogon run-check`. Its last line names it as `check <name>: <exit> <path>`.                                                                         |
 | `implementation/capture-<name>-<run>-out.log` and `-err.log` | [run-check.ts](../../src/run-check.ts) | The command's live stdout and stderr, one file each, written before it starts. They fold into the check log on exit and are removed; a killed run leaves them, read through `akrogon log`, and the abandoned pair blocks the leaf's non-failed phase moves until `cleared-<run>.md` releases it. |
 | `implementation/cleared-<run>.md`                | The seat or operator after cleanup             | A note written beside an abandoned capture pair saying what was found, cleaned and read. A non-blank file releases the phase-move refusal that pair causes. |
-| `<owner>/.lock`                                  | [run-check.ts](../../src/run-check.ts), [pack.ts](../../src/pack.ts) | The owner folder's capture lock, shared by every live capture's writers and publication and taken by owner completion so it waits for captures to finish. Never committed. |
+| `<owner>/.lock`                                  | [run-check.ts](../../src/run-check.ts), [phase.ts](../../src/phase.ts), [direct.ts](../../src/direct.ts) | The owner folder's capture lock, shared by every live capture's writers and publication and taken by owner completion and `akrogon direct-drop` so they wait for captures to finish. Never committed. |
 | `review-B.md`                                | [check-issue](../../skills/check-issue/SKILL.md)         | Slot B's findings and verdict. A `review-A.md` from an earlier release or a manual review can also be present. B considers all review files for the same commit when routing fixes. If [merge](../../skills/merge-issue/SKILL.md) returns the leaf to repair, B records the outcome here. Review files stay local to the checkout. |
 
 ## Repo records
@@ -84,12 +84,13 @@ Each closed visit shows its total time, then splits it into:
 - `wait none`: time no record explains.
 - `incomplete <name>`: a record the visit should have but does not, such as a check with no end.
 
-An open visit prints `open`. Two more forms read the same records:
+An open visit prints `open`. Three more forms exist:
 
 - `akrogon timing --cohort --since <iso>` checks a group of leaves against fixed speed bounds and prints `pass`, `fail` or `insufficient` with one line per leaf. The bounds live in [timing-report.ts](../../src/timing-report.ts).
 - `akrogon timing --flow --since <YYYY-MM-DD>` also reads GitHub issues. It prints how long each issue waited before a leaf picked it up and when it merged, plus the open issues no leaf carries.
+- `akrogon timing --suite --since <YYYY-MM-DD> [--until <YYYY-MM-DD>]` reads `issues/verify-runs.jsonl` and prints per-run test-file, test-line, tests-run, wall-time and slowest-script counts for merge-scope runs in the window.
 
-All three are read-only. Code: [timing-report.ts](../../src/timing-report.ts), [akrogon.ts](../../src/akrogon.ts).
+All four are read-only. Code: [timing-report.ts](../../src/timing-report.ts), [akrogon.ts](../../src/akrogon.ts).
 
 ## Flaky report
 
@@ -151,7 +152,7 @@ sources: []
 - Optional `sources` lists GitHub reports this leaf delivers as `owner/repo#n`, closed when the leaf's issue or epic completes.
 - Leave every other field to Akrogon commands (see [state-and-phases.md](state-and-phases.md)).
 
-A new folder does not start on its own; run `akrogon next <slug>` to dispatch it.
+A new folder does not start on its own (except for the two automatic start cases in [Limits](limits.md#what-akrogon-does-not-do)); run `akrogon next <slug>` to dispatch it.
 
 ### Ordering leaves with `blocked-by`
 
@@ -185,7 +186,7 @@ To save records from the registered checkout on its default branch, run `akrogon
 An eligible record is a file under `issues/` that is not (`eligibleRecord` in [sync.ts](../../src/sync.ts)):
 
 - in `issues/seeds/`, which `akrogon pull` rewrites
-- a `.lock` or `.closing` file
+- a `.lock`, `.closing` or `*.tar.zst.tmp` file
 - inside the worktree store, when that store sits inside the checkout
 
 Files outside `issues/` are never eligible records. That includes `learnings/LESSONS.md` and `learnings/history/`, which skills leave for you to commit yourself.

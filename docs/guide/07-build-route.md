@@ -13,15 +13,15 @@ Once a chart has no open questions left, Akrogon supports two Build routes: **Di
 | Build route | Who builds (slot A) | Who reviews (slot B) | When it is offered | Best fit |
 |---|---|---|---|---|
 | **Direct** | The charting agent itself, in a separate worktree | The charting agent's first consultant (`B`) | **Only under No autopilot**, when all eligibility checks pass | One small, settled change (a fast feature as well as a bug fix) |
-| **Lifecycle** | A fresh **slot A (the builder)** in its own tab | A fresh **slot B (the reviewer)** in its own tab | Always available (the only route under Semi-autopilot and Full autopilot) | Larger features, multi-task work, work needing keys/grants/live runs, or anything charted on autopilot |
+| **Lifecycle** | A fresh **slot A (the builder)** in the task's tab | A fresh **slot B (the reviewer)** in the task's tab | Always available (the only route under Semi-autopilot and Full autopilot) | Larger features, multi-task work, work needing keys/grants/live runs, or anything charted on autopilot |
 
-![Direct: the charting agent builds as slot A in a worktree, consultant B reviews as slot B, and the merge queue lands the commit on the default branch. Lifecycle: contracts in issues/open/, then a fresh slot A and a fresh slot B in their own tab, and the same merge queue.](../pictures/routes-at-a-glance.svg)
+![Direct: the charting agent builds as slot A in a worktree, consultant B reviews as slot B, and the merge queue lands the commit on the default branch. Lifecycle: contracts in issues/open/, then a fresh slot A and a fresh slot B in the task's one tab, and the same merge queue.](../pictures/routes-at-a-glance.svg)
 
 ## Direct
 
 On the **Direct** route, the charting agent builds one small, settled change itself as **slot A (the builder)** inside an isolated **worktree** (a separate working copy of the project on its own git **branch**, or isolated line of changes, so your main folder stays untouched). The charting agent's first consultant acts as **slot B (the reviewer)**, and Akrogon's merge queue runs the project's checks and lands the tested **commit** (saved snapshot of changes) on your **default branch** (your main live code) just like any other task.
 
-![On Direct, after seven checks pass at the hand-off review, akrogon direct makes the worktree, the charting agent builds as slot A, consultant B reviews as slot B with a repair loop, the merge queue lands the commit, and the chart is Closed. A job that turns out bigger than expected stops in failed, then akrogon direct-drop marks the chart Held or the work moves to Lifecycle.](../pictures/direct-route.svg)
+![On Direct, after seven checks pass at the hand-off review, akrogon direct makes the worktree, the charting agent builds as slot A, consultant B reviews as slot B with a repair loop, the merge queue lands the commit, and the chart is Closed. A job that turns out bigger than expected stops in failed, then akrogon direct-drop drops the attempt and the charting agent marks the chart Held if abandoned, or the work moves to Lifecycle.](../pictures/direct-route.svg)
 
 Direct skips handing the work off to fresh Lifecycle seats, while keeping every decision you made during charting, the task record under `issues/open/`, independent review by slot B, the merge queue, and any configured Discord announcement.
 
@@ -52,7 +52,7 @@ If any condition fails, the charting agent states why in one line at the hand-of
 
 You do not have to run the underlying commands yourself. The charting agent drives the steps while you can watch progress in `akrogon status`:
 
-1. The charting agent writes the standalone task files (`ISSUE.md`, `brief.md`, `design.md`, `readiness.yaml`) under `issues/open/<chart-slug>/` and runs `akrogon direct` with consultant `B` as reviewer, which verifies both terminals are live, creates the isolated worktree, and creates `state.yaml` with `direct: true` in the `implement` phase (no separate tab is opened).
+1. The charting agent writes the standalone task files (`ISSUE.md`, `brief.md`, `design.md`, `readiness.yaml`) under `issues/open/<chart-slug>/`, the consultants check the written files in place, and the charting agent then runs `akrogon direct` with consultant `B` as reviewer, which verifies both terminals are live, creates the isolated worktree, and creates `state.yaml` with `direct: true` in the `implement` phase (no separate tab is opened).
 2. The charting agent builds the change and runs tests in that worktree as **slot A**, then moves the task to review.
 3. Consultant `B` reviews the code independently as **slot B**. If fixes are needed, the charting agent repairs as slot A and consultant `B` re-checks.
 4. Akrogon's merge queue verifies the changes on a clean copy of the project, pushes that exact tested commit to your default branch, closes any linked GitHub issues, and moves the completed record to `issues/closed/`.
@@ -62,7 +62,7 @@ You do not have to run the underlying commands yourself. The charting agent driv
 
 If the work outgrows Direct mid-build (a settled decision needs to change, an unexpected API key or live grant appears, a check cannot pass, or a second outcome shows up), the task stops in `failed` so you can pick the next step:
 
-- **Abandon it**: the charting agent runs `akrogon direct-drop`, which stops any running checks, removes the temporary worktree and branch, archives the task folder under `<chart>/direct/`, and marks the chart `Held`.
+- **Abandon it**: the charting agent runs `akrogon direct-drop`, which stops any running checks, removes the temporary worktree and branch, and moves the task folder under `<chart>/direct/`. The charting agent then marks the chart `Held`.
 - **Move it to Lifecycle**: the Direct attempt is dropped the same way, and the work is handed off as a fresh Lifecycle task instead.
 
 ## Lifecycle

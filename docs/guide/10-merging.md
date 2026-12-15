@@ -59,7 +59,7 @@ If the rebase conflicts or the `csv-export` worktree has uncommitted edits at tu
    - **Second non-fast-forward refusal**: Land logs the attempt `red`, clears `batch`, prints `held csv-export attempt=<id>`, and **keeps `csv-export`'s queue place** in `merge` so the next pass rebuilds on the updated base.
    - **Any other push error** (auth, network, server error): Land logs the attempt `red`, clears `batch`, and moves the leaf to `failed` with Git's error output (`stderr`) in `failure.reason` for operator recovery.
 
-If you ever need to land an already-applied batch manually from `t-client-portal`, the one operator move allowed on a `merge` holder is slot-less `akrogon phase <slug> merged`.
+If you ever need to land an already-applied batch manually from `t-client-portal`, slot-less `akrogon phase <slug> merged` is the one move that lands a `merge` holder. You can also stop it with `akrogon phase <slug> failed --reason "<text>"`.
 
 ## When checks go red or a gate refuses
 
@@ -76,7 +76,7 @@ Because merge holds no seat, any uncovered red verify, refused gate, rebase conf
 
 Before exiting on `red`, `akrogon land` checks two built-in covers automatically:
 
-- **Main-red cover**: If every failing unit is a named test title already failing the same command in an unresolved base comparison run on `main`, the head lands with that run as its receipt.
+- **Main-red cover**: If every failing unit is a named test title already failing the same command in an unresolved base comparison run on `main`, the head lands with its own red run as its receipt, covered by that base run.
 - **Repeated-red base check**: If a returning leaf fails again on the exact same recorded holder head with at least one repeating named test title that the cover missed, land runs the base commit itself (or reuses an earlier green result for that same base commit). If the base is red on every failing unit, the head lands; if the base is green, land exits to `check.repair` with `base_verdict=<id>` pointing to that green base evidence.
 
 When a leaf lands in `check.repair` from merge, **slot B** reads the kept logs with `akrogon log` (and may run the narrowest failing command through `akrogon run-check`, never the whole `merge_checks` suite) and takes one of four outcomes:
@@ -90,14 +90,14 @@ When a leaf lands in `check.repair` from merge, **slot B** reads the kept logs w
 
 ## Issue and epic completion
 
-![When csv-export lands, it moves to merged, the issue stays open, scheduled-email wakes, and csv-export's herdr tab and worktree are removed. When scheduled-email, the last leaf, lands, the issue completes: linked GitHub issues are closed, plain log files are deleted, the folder moves from issues/open/ to issues/closed/, and Akrogon prints issue complete weekly-client-report.](../pictures/issue-complete.svg)
+![When csv-export lands, it moves to merged, the issue stays open, scheduled-email wakes, and csv-export's herdr tab and worktree are removed. When scheduled-email, the last leaf, lands, the issue completes: linked GitHub issues are closed, untracked files except *.md and *.yaml are deleted, nested Git checkouts are deleted whole, the folder moves from issues/open/ to issues/closed/, and Akrogon prints issue complete weekly-client-report.](../pictures/issue-complete.svg)
 
 Watch what happens across both leaves of `weekly-client-report`:
 
 1. **When `csv-export` lands**: `csv-export` moves to `merged`. Because `scheduled-email` is still open under `issues/open/weekly-client-report/`, the issue stays open. Akrogon immediately wakes **`scheduled-email`** (whose `blocked-by: [csv-export]` is now satisfied), closes `csv-export`'s herdr tab, and removes `csv-export`'s finished worktree and slice.
 2. **When `scheduled-email` lands**: Because `scheduled-email` is the last leaf of `weekly-client-report`, Akrogon completes the whole issue automatically:
    - Closes every linked GitHub issue recorded in `sources` with a delivery note.
-   - Deletes every file inside `issues/open/weekly-client-report/` the repo's Git does not track that is not `*.md` or `*.yaml`: plain logs, screenshots and scratch checkouts alike (each run's failing test names remain stored on its row in `issues/verify-runs.jsonl`, and `akrogon log` still reads a log from an older `evidence.tar.zst` tracked in Git).
+   - Deletes every file inside `issues/open/weekly-client-report/` the repo's Git does not track except `*.md` and `*.yaml` (plain logs and screenshots alike), and deletes any nested Git checkout inside the folder whole (each run's failing test names remain stored on its row in `issues/verify-runs.jsonl`, and `akrogon log` still reads a log from an older `evidence.tar.zst` tracked in Git).
    - Moves `issues/open/weekly-client-report/` to `issues/closed/weekly-client-report/`.
    - Prints one completion line:
 

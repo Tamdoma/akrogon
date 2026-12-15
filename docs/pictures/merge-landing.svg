@@ -47,8 +47,8 @@
 
   <rect class="key" x="520" y="252" width="400" height="96" rx="9"/>
   <text class="mono" x="720" y="284" text-anchor="middle">akrogon land csv-export --attempt &lt;id&gt;</text>
-  <text class="soft" x="720" y="310" text-anchor="middle">runs as the unit akrogon-land-&lt;id&gt;</text>
-  <text class="soft" x="720" y="330" text-anchor="middle">in akrogon-land.slice, no seat identity</text>
+  <text class="soft" x="720" y="308" text-anchor="middle">runs as akrogon-land-&lt;id&gt; in the leaf's slice, no seat</text>
+  <text class="soft" x="720" y="328" text-anchor="middle">verify pass and check runs use akrogon-land.slice</text>
 
   <path class="link arrow" d="M500 208 C500 260 450 300 423 300"/>
   <rect class="box" x="40" y="252" width="380" height="96" rx="9"/>

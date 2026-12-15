@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-labelledby="t d">
   <title id="t">Opening a session</title>
-  <desc id="d">Opening a session in the c- tab: your request with its consultants, the start checks akrogon pull, akrogon flaky and akrogon status, then a first reply that confirms the consultants, the Charting mode and who answers the signposts.</desc>
+  <desc id="d">Opening a session in the c- tab: your request with its consultants, the start checks akrogon pull, akrogon flaky, akrogon status and waiting-step due checks, then a first reply that confirms the consultants, the Charting mode and who answers the signposts.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -28,32 +28,35 @@
   <text class="mono" x="38" y="109">c-client-portal</text>
 
   <!-- 1: request -->
-  <text x="41" y="146">Your request</text>
-  <rect class="box" x="41" y="160" width="296" height="160" rx="9"/>
-  <text class="mono" x="55" y="186">/chart-issues Add a weekly client</text>
-  <text class="mono" x="55" y="204">report export to client-portal.</text>
-  <text class="mono" x="55" y="240">Consultants: slot B claude,</text>
-  <text class="mono" x="55" y="258">claude-fable-5-2, high effort;</text>
-  <text class="mono" x="55" y="276">slot C agy, gemini-4-neon, xhigh effort.</text>
-  <text class="soft" x="55" y="304">consultants are optional</text>
+  <text x="41" y="142">Your request</text>
+  <rect class="box" x="41" y="152" width="296" height="178" rx="9"/>
+  <text class="mono" x="55" y="182">/chart-issues Add a weekly client</text>
+  <text class="mono" x="55" y="200">report export to client-portal.</text>
+  <text class="mono" x="55" y="236">Consultants: slot B claude,</text>
+  <text class="mono" x="55" y="254">claude-fable-5-2, high effort;</text>
+  <text class="mono" x="55" y="272">slot C agy, gemini-4-neon,</text>
+  <text class="mono" x="55" y="290">xhigh effort.</text>
+  <text class="soft" x="55" y="316">consultants are optional</text>
 
-  <path class="link arrow" d="M339 240 H358"/>
+  <path class="link arrow" d="M339 241 H358"/>
 
   <!-- 2: start checks -->
-  <text x="361" y="146">Start checks</text>
-  <rect class="box" x="361" y="160" width="258" height="160" rx="9"/>
-  <text class="mono" x="375" y="188">akrogon pull</text>
-  <text class="soft" x="375" y="206">GitHub issues into <tspan class="mono">issues/seeds/</tspan></text>
-  <text class="mono" x="375" y="238">akrogon flaky</text>
-  <text class="soft" x="375" y="256">flaky (intermittent) tests</text>
-  <text class="mono" x="375" y="288">akrogon status</text>
-  <text class="soft" x="375" y="306">tasks stopped in failed</text>
+  <text x="361" y="142">Start checks</text>
+  <rect class="box" x="361" y="152" width="258" height="178" rx="9"/>
+  <text class="mono" x="375" y="176">akrogon pull</text>
+  <text class="soft" x="375" y="192">GitHub issues into <tspan class="mono">issues/seeds/</tspan></text>
+  <text class="mono" x="375" y="218">akrogon flaky</text>
+  <text class="soft" x="375" y="234">flaky (intermittent) tests</text>
+  <text class="mono" x="375" y="260">akrogon status</text>
+  <text class="soft" x="375" y="276">tasks stopped in failed</text>
+  <text class="mono" x="375" y="302">waiting-step due checks</text>
+  <text class="soft" x="375" y="318">shows due steps first</text>
 
-  <path class="link arrow" d="M621 240 H640"/>
+  <path class="link arrow" d="M621 241 H640"/>
 
   <!-- 3: first reply -->
-  <text x="643" y="146">First reply confirms</text>
-  <rect class="key" x="643" y="160" width="276" height="160" rx="9"/>
+  <text x="643" y="142">First reply confirms</text>
+  <rect class="key" x="643" y="152" width="276" height="178" rx="9"/>
   <text class="mono" x="657" y="188">1</text>
   <text x="675" y="188">Consultants</text>
   <text class="soft" x="675" y="206">who is active, or working alone</text>

@@ -64,7 +64,7 @@
   <rect class="box" x="548" y="246" width="360" height="72" rx="9"/>
   <text x="568" y="272">Repairs most Fixes itself</text>
   <text class="mono" x="892" y="272" text-anchor="end">check.repair</text>
-  <text class="soft" x="568" y="296">one commit per Fix</text>
+  <text class="soft" x="568" y="296">Fixes never share a commit</text>
 
   <path class="link arrow" d="M728 320 V337"/>
 

@@ -4,7 +4,7 @@ Setting direction once up front keeps a charting session aligned with your busin
 
 ## What signposts are and when they are asked
 
-**Signposts are your ranked priorities, hard limits, and the order of the session's charts (including any chart you choose to drop). They are asked once per session, before any territory map.**
+**Signposts are your ranked priorities, hard limits, and the order of the session's charts (including any chart you choose to drop). They are asked once per session, before any territory map (except when a single false note closes at [opening](04-a-charting-session.md#opening-a-session)).**
 
 ![One charting session in the c- tab: your first message, the signposts asked once, the territory map, then charts 1, 2 and 3. Waits, compaction and handovers stay inside the session. Signposts hold ranked priorities, hard limits and the chart order, including drops.](../pictures/signposts-session.svg)
 
@@ -47,7 +47,7 @@ If two of your own statements about signposts conflict, the charting agent shows
 
 ## The needs sheet
 
-One **needs sheet** travels with the signposts round, asked once per session before the first territory map and covering every chart in the session.
+One **needs sheet** travels with the signposts round, asked once per session before the first territory map (except when a single false note closes at [opening](04-a-charting-session.md#opening-a-session)) and covering every chart in the session.
 
 ![The needs sheet lists four kinds of rows: keys, logins and files, accounts and permissions, approvals, and human-only actions, each with status pending, supplied or late. Only you answer rows, and pending rows let charting continue, waiting only at proofs and the hand-off.](../pictures/needs-sheet.svg)
 
@@ -113,7 +113,7 @@ Needs sheet (answer at your own pace; pending rows wait only at proofs and hand-
 Reply `1a 2a 3a 4a` (or answer in your own words), plus any needs rows you already want to approve.
 
 Challenge check
-Consultant B prefers 1b: some clients read only the branded PDF, so a CSV-first version sits unused. 1a stays recommended because the sooner the export ships, the sooner real use shows what the layout must carry.
+One dissenting view prefers 1b: some clients read only the branded PDF, so a CSV-first version sits unused. 1a stays recommended because the sooner the export ships, the sooner real use shows what the layout must carry.
 ````
 
 You reply:

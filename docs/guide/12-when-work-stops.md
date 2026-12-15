@@ -144,7 +144,7 @@ akrogon start scheduled-email
 
 ### Stop one check run or verify pass
 
-Every `akrogon run-check` and `akrogon verify` prints `run <run-id>` when it starts. Stop one long check run or verify pass (or cancel a waiting `full` check in the queue) without touching the rest of the leaf:
+Every `akrogon run-check` and `akrogon verify` prints `run <run-id>` when it starts. Stop one long check run or verify pass (or cancel any waiting check run you own in the queue) without touching the rest of the leaf:
 
 ```sh
 akrogon stop-run <run-id>
@@ -162,6 +162,8 @@ akrogon leftovers
 ```
 
 Output is grouped by repository and reason, plus a `host` group for systemd units and retired host paths, or prints `no leftovers` when nothing needs attention. Run outside a repository, it covers every registered repository. Active worktrees, live tabs, and runs in progress are omitted because they clear on their own when work finishes.
+
+A path kept with `process <pid> (<name>) unreadable` is held by a running agent process Akrogon cannot place in a folder, even if it works elsewhere. Once that process ends or can be placed, a later pass checks the path again, and still keeps it when a process really is inside.
 
 ## Common command refusals
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-labelledby="t d">
   <title id="t">Semi-autopilot</title>
-  <desc id="d">The Charting modes table with Semi-autopilot highlighted. You answer the signposts once, then the charting agent answers each fork and records it as its own pick with a reason. Every chart uses Lifecycle.</desc>
+  <desc id="d">The Charting modes table with Semi-autopilot highlighted. You answer the signposts once, then the charting agent answers each fork and records it as its own pick with a reason. Every chart that hands off work uses Lifecycle.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }

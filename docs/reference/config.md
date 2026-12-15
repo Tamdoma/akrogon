@@ -26,7 +26,7 @@ Akrogon looks for `config.yaml` in its home folder. The home folder is `$AKROGON
 | --- | --- |
 | `max_active` | How many leaves may run at once across all registered repos. When that many are running, akrogon starts no new leaf. Work already running is not stopped. Leaves waiting in the merge phase do not count. A positive whole number. Default 3. |
 | `slots` | The default seats `a` and `b` and the watch `consultant` recipe. All three are required, and every akrogon command refuses a file missing one, naming the file and the key. Each is a `harness`, a `model` and an `effort`. `consultant` is the recipe `akrogon seat --watch-consultant` starts; it is read from this file only, and its harness must be listed in `harnesses`. |
-| `harnesses` | Maps a harness name to the command that starts it. `{model}` and `{effort}` in the command are filled from the seat. The command must start with the harness name. Every seat's harness must have an entry here. For a `claude` line, akrogon merges `permissions.denyInsteadOfPrompting: true` into the line's one `--settings` JSON object or adds it when the line has none. A `claude` line it cannot merge without dropping a setting (a non-object or missing value, a non-object `permissions`, more than one `--settings`, or a `--` token) is refused at launch naming the operand. |
+| `harnesses` | Maps a harness name to the command that starts it. `{model}` and `{effort}` in the command are filled from the seat. The command must start with the harness name. Every seat's harness must have an entry here. For a `claude` line, akrogon merges `permissions.denyInsteadOfPrompting: true` into the line's one `--settings` JSON object or adds it when the line has none. A `claude` line it cannot merge without dropping a setting (a non-object or missing value, a non-object `permissions`, more than one `--settings`, or a `--` token) is refused at launch naming the operand. Akrogon also adds `--disallowedTools=AskUserQuestion` to a `claude` line and `--session-id <uuid>` to a `pi` line. |
 | `toolkits` | Test toolkit choices per language, for example `<language>: <runner>`. Setup reads them when a repo has no tests. Default empty. |
 | `repos` | Maps a repo name to its checkout folder. A relative path is read from the akrogon home folder, and `~` means your home folder. Default empty. |
 | `prefixes` | Maps each registered repo name to a unique prefix of two lowercase letters. Optional in the file schema, but required when starting seats (`akrogon next`, `akrogon seat`), consultants, or the `watch-issues` timer, which use it to name terminals and refuse a missing or duplicate prefix. |
@@ -60,7 +60,7 @@ Each registered checkout has `issues/config.yaml`. The [init-akrogon skill](../.
 | `remote` | The git remote to push to. Default `origin`. |
 | `default_branch` | The branch leaves start from and land on. Default `main`. |
 | `worktree_root` | Where leaf worktrees go. It must be outside the checkout. Default `~/.akrogon/worktrees/<repo-name>`. |
-| `fix_rounds` | How many repair rounds a leaf may use. Default 3. |
+| `fix_rounds` | Accepted in the file (default 3), with no effect. Repair rounds have no limit. |
 | `max_active` | How many of this repo's leaves may run at once, under the machine `max_active`, which still limits the total. Counted like the machine limit, except that before a leaf that never started gets a seat, the repo's leaves waiting in merge, minus the one landing, count too. Optional, a positive whole number; absent means only the machine limit applies. `akrogon config` shows it as `repo_max_active`. Install a build that knows the key before adding it: an older build rejects the file. |
 | `setup` | A command that installs dependencies in each fresh checkout, such as `bun install --frozen-lockfile --backend=copyfile`. Akrogon runs it before check commands, and in a leaf worktree before a seat works there, once per checkout state. Optional. |
 | `checks` | Named commands every leaf must pass. A red check blocks. Default empty. |
@@ -72,7 +72,7 @@ Each registered checkout has `issues/config.yaml`. The [init-akrogon skill](../.
 | `env` | Names of environment variables. Each must be set in the checkout's `.env`, and akrogon writes them into each leaf worktree's `.env`. Check commands also get them from your shell. Default empty. |
 | `pass_env` | Names of environment variables check commands get from your shell, with no `.env` copy. Default empty. |
 | `tools` | Command-line tools whose path and version akrogon records at the start of each merge. A missing tool stops the merge. Default empty. |
-| `grounding` | Where agents find the repo's docs. `index` names the top index file, which must exist and not be empty. `docs`, `surfaces` and `indexed_scopes` are optional lists. Write `none` to have no grounding. |
+| `grounding` | Where agents find the repo's docs. `index` is optional; when set, it names the top index file, which must exist and not be empty. `docs`, `surfaces` and `indexed_scopes` are optional lists. Write `none` to have no grounding. |
 | `broadcast` | Optional. `discord.webhook_env` lists the environment variable names that hold Discord webhook URLs for completion updates. |
 | `slots` | Optional seat overrides for this repo, `a`, `b` or both. |
 
