@@ -48,7 +48,7 @@ export async function sweepAbandoned(ms: number = WAIT_MS, root: string = realRu
     const owner: RegExpExecArray | null = /^akt([0-9a-z]+)-\d+$/.exec(name);
     if (owner === null || alive(parseInt(owner[1], 36)) || realHc === null) continue;
     const runtime: string = resolve(root, name);
-    await stopDaemon(name, resolve(runtime, 'core'), ms);
+    await stopDaemon(name, ms);
     await stopLedgerSlices(name, resolve(runtime, 'core'));
     rmSync(runtime, { recursive: true, force: true });
   }
@@ -118,7 +118,7 @@ function processFile(pid: number, name: string, leader: string | null): string |
         .find((read: string | null): boolean => read !== null && read !== '') ?? leader);
 }
 
-type Daemon = { pid: number; start: string };
+type Daemon = { pid: number; start: string; runtime: string };
 
 // A daemon has exited once its pid holds a later process or none of its threads runs.
 function daemonRunning(d: Daemon): boolean {
@@ -142,30 +142,38 @@ async function daemons(session: string): Promise<Daemon[]> {
       // gives the daemon HC_RUNTIME=1, which no terminal program carries.
       const environ: string[] = (processFile(pid, 'environ', procFile(pid, 'environ')) ?? '').split('\0');
       const start: string | undefined = statFields(pid)?.[19];
-      return environ.includes(`HC_SESSION=${session}`) && environ.includes('HC_RUNTIME=1') && start !== undefined
-        ? [{ pid, start }]
-        : [];
+      if (!environ.includes(`HC_SESSION=${session}`) || !environ.includes('HC_RUNTIME=1') || start === undefined)
+        return [];
+      const recorded: string | undefined = environ.find((entry: string) => entry.startsWith('XDG_RUNTIME_DIR='));
+      const runtime: string | undefined = recorded?.slice('XDG_RUNTIME_DIR='.length);
+      if (runtime === undefined || runtime === '')
+        throw new Error(`hc daemon has no XDG_RUNTIME_DIR in its environment: ${JSON.stringify({ session, pid })}`);
+      return [{ pid, start, runtime }];
     });
 }
 
 // `hc server stop` exits 0 with `stopped:false` when it reaches no daemon (a moved socket, a dead
 // path), so a session counts as stopped only once its daemons have exited. One deadline covers the
 // stop command and the wait; the caller keeps its runtime when it passes.
-async function stopDaemon(session: string, coreRuntime: string, ms: number): Promise<void> {
+async function stopDaemon(session: string, ms: number): Promise<void> {
   const deadline: number = Date.now() + ms;
   const running: Daemon[] = await daemons(session);
   if (running.length === 0) return;
-  const down: SpawnResult = await spawnCaptured([z.string().parse(realHc), 'server', 'stop'], {
-    env: cleanEnv(session, coreRuntime, {}, z.string().parse(process.env.PATH)),
-    timeout: Math.max(1, deadline - Date.now()),
-    // A suspended client never acts on SIGTERM.
-    killSignal: 'SIGKILL',
-  });
+  const folders: string[] = [...new Set(running.map((d: Daemon): string => d.runtime))];
+  const downs: SpawnResult[] = await Promise.all(
+    folders.map(async (folder: string): Promise<SpawnResult> =>
+      spawnCaptured([z.string().parse(realHc), 'server', 'stop'], {
+        env: cleanEnv(session, folder, {}, z.string().parse(process.env.PATH)),
+        timeout: Math.max(1, deadline - Date.now()),
+        // A suspended client never acts on SIGTERM.
+        killSignal: 'SIGKILL',
+      }),
+    ),
+  );
+  const stops: object[] = folders.map((folder: string, i: number): object => ({ folder, ...downs[i] }));
   while (running.some(daemonRunning)) {
     if (Date.now() > deadline)
-      throw new Error(
-        `hc daemon still running after server stop: ${JSON.stringify({ session, running, ms, ...down })}`,
-      );
+      throw new Error(`hc daemon still running after server stop: ${JSON.stringify({ session, running, ms, stops })}`);
     await Bun.sleep(50);
   }
 }
@@ -506,7 +514,7 @@ export async function hcCore(
     // The core stays in `started` until its teardown completes, so a failed stop is retried after the file.
     stop: async (ms: number = WAIT_MS): Promise<void> => {
       if (!started.has(core)) return;
-      await stopDaemon(session, coreRuntime, ms);
+      await stopDaemon(session, ms);
       await stopLedgerSlices(session, coreRuntime);
       core.discard();
     },
