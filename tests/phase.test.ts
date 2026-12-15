@@ -137,10 +137,9 @@ function expectMoveLogKeys(row: object): void {
   );
 }
 
-test('review fix routes to check.repair, B hands to A past the configured count, rechecks only B, permits operator restart', async () => {
+test('review fix routes to check.repair, B hands to A, rechecks only B, permits operator restart', async () => {
   const f: Fixture = await fixture();
   try {
-    yaml(resolve(f.root, 'issues/config.yaml'), { fix_rounds: 1, grounding: 'none' });
     const path: string = leaf(f, 'repair', 'check.review');
     const proc = procFixture(f);
     expect((await cli(f, ['phase', 'repair', 'merge', '--slot', 'A'])).code).not.toBe(0);
@@ -1555,15 +1554,14 @@ test('a phase move clears the blocked notice field and removes its pending file'
   }
 });
 
-test('check.fix request at the configured round count moves and increments', async () => {
+test('check.fix request moves and increments at any round count', async () => {
   const f: Fixture = await fixture();
   try {
-    yaml(resolve(f.root, 'issues/config.yaml'), { fix_rounds: 1, grounding: 'none' });
-    const path: string = leaf(f, 'cap', 'check.repair', { fix_rounds: 1 });
+    const path: string = leaf(f, 'cap', 'check.repair', { fix_rounds: 3 });
     const proc = procFixture(f);
     const result: Result = await cli(f, ['phase', 'cap', 'check.fix', '--slot', 'B'], f.root, proc.env);
     expect(result.stdout).toBe('moved check.fix');
-    expect(readState(path)).toMatchObject({ phase: 'check.fix', fix_rounds: 2 });
+    expect(readState(path)).toMatchObject({ phase: 'check.fix', fix_rounds: 4 });
     expect(readState(path).failure).toBeUndefined();
   } finally {
     f.clean();

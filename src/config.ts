@@ -76,7 +76,6 @@ export const repoSchema = z
     remote: text.default('origin'),
     default_branch: text.default('main'),
     worktree_root: text.optional(),
-    fix_rounds: z.number().int().positive().default(3),
     max_active: z.number().int().positive().optional(),
     setup: text.optional(),
     checks: z.record(text, text).default({}),
@@ -293,7 +292,7 @@ export function withoutKey(raw: Yaml, key: string): Yaml {
 }
 
 export function parseRepoConfig(raw: Yaml): RepoConfig {
-  return repoSchema.parse(withoutKey(withoutKey(raw, 'rebuttal'), 'implement'));
+  return repoSchema.parse(withoutKey(withoutKey(withoutKey(raw, 'rebuttal'), 'implement'), 'fix_rounds'));
 }
 
 export function readRepo(name: string, path: string): Repo {

@@ -73,8 +73,9 @@ test('legacy rebuttal repo configs load without the setting and unknown keys sta
     for (const rebuttal of [true, false]) {
       yaml(file, { rebuttal, fix_rounds: 2, grounding: 'none' });
       const config: RepoConfig = readRepo(f.repo, f.root).config;
-      expect(config).toMatchObject({ fix_rounds: 2, grounding: 'none' });
+      expect(config).toMatchObject({ grounding: 'none' });
       expect(config).not.toHaveProperty('rebuttal');
+      expect(config).not.toHaveProperty('fix_rounds');
     }
     yaml(file, { rebuttal: true, scripts_dir: 'retired', grounding: 'none' });
     expect(() => readRepo(f.repo, f.root)).toThrow('scripts_dir');

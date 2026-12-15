@@ -22,7 +22,6 @@ Propose every repo key below, using inspected values or these defaults, includin
 ```yaml
 remote: origin
 default_branch: main
-fix_rounds: 3 # bounds leaf repair rounds
 # setup: bun install --frozen-lockfile --backend=copyfile — proposed only when a lockfile is committed in HEAD
 checks: {}
 merge_checks: {}

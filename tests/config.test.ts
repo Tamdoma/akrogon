@@ -58,16 +58,17 @@ test('config combines defaults and repo values, reports none, and recalculates w
     expect(config.code).toBe(0);
     expect(Bun.YAML.parse(config.stdout)).toMatchObject({
       max_active: 3,
-      fix_rounds: 2,
       repo: f.repo,
       remote: 'upstream',
     });
     expect(Bun.YAML.parse(config.stdout)).not.toHaveProperty('implement');
-    expect(Bun.YAML.parse((await cli(f, ['config'], f.home)).stdout)).toMatchObject({
+    expect(Bun.YAML.parse(config.stdout)).not.toHaveProperty('fix_rounds');
+    const outside = Bun.YAML.parse((await cli(f, ['config'], f.home)).stdout);
+    expect(outside).toMatchObject({
       repo: 'none',
-      fix_rounds: 3,
       grounding: 'none',
     });
+    expect(outside).not.toHaveProperty('fix_rounds');
     const worktree: string = resolve(f.home, 'work');
     await command(['git', 'worktree', 'add', '-b', 'leaf', worktree], f.root);
     const first: string = await command(['git', 'rev-parse', 'HEAD'], worktree);
@@ -82,8 +83,6 @@ test('config combines defaults and repo values, reports none, and recalculates w
     const second: string = await command(['git', 'rev-parse', 'HEAD'], worktree);
     expect(second).not.toBe(first);
     expect(Bun.YAML.parse((await cli(f, ['config'], worktree)).stdout)).toMatchObject({ AKROGON_BASE: second });
-    yaml(resolve(f.root, 'issues/config.yaml'), { fix_rounds: 0, grounding: 'none' });
-    expect((await cli(f, ['config'])).code).not.toBe(0);
     yaml(resolve(f.root, 'issues/config.yaml'), { max_active: 0, grounding: 'none' });
     const badRepo = await cli(f, ['config']);
     expect(badRepo.code).not.toBe(0);
