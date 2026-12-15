@@ -55,5 +55,11 @@ Route: direct
 ## Direct attempt
 
 - slug: docs-current
-- landed SHA: pending
+- landed SHA: 8c9a9b22ff356eb8ddcb8b52730b224a1cd7efff
 - trigger: none
+
+## Left open
+
+- none
+
+Closed 2026-12-15
