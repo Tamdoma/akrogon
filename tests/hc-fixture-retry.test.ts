@@ -99,13 +99,13 @@ type Abandoned = { root: string; name: string; runtime: string; socket: string; 
 // A worker that died right after `hc server start` returned: a live daemon under a dead worker's
 // session name and nothing else in its runtime. It lives in a private sweep root, which the startup
 // sweeps of other workers never read; `bin` is the hc binary that starts it.
-async function abandonedDaemon(f: Fixture, bin: string): Promise<Abandoned> {
+async function abandonedDaemon(f: Fixture, bin: string, outer: boolean = false): Promise<Abandoned> {
   const dead: Bun.Subprocess = Bun.spawn(['true']);
   await dead.exited;
   const root: string = mkdtempSync(`/run/user/${uid}/akrogon-sweep-`);
   const name: string = `akt${dead.pid.toString(36)}-1`;
   const runtime: string = resolve(root, name);
-  const coreRuntime: string = resolve(runtime, 'core');
+  const coreRuntime: string = outer ? runtime : resolve(runtime, 'core');
   mkdirSync(resolve(coreRuntime, 'herdr-core'), { recursive: true });
   const started: SpawnResult = await spawnCaptured([bin, 'server', 'start'], {
     cwd: f.home,
@@ -136,6 +136,19 @@ test('the abandoned-core sweep stops a reachable daemon of a dead worker that re
   copyFileSync(z.string().parse(Bun.which('hc')), bin);
   chmodSync(bin, 0o755);
   const gone: Abandoned = await abandonedDaemon(f, bin);
+  try {
+    expect(threadsRunning(gone.pid)).toBe(true);
+    await sweepAbandoned(undefined, gone.root);
+    expect(existsSync(gone.runtime)).toBe(false);
+    expect(threadsRunning(gone.pid)).toBe(false);
+  } finally {
+    await discard(f, gone);
+  }
+});
+
+test('the abandoned-core sweep stops a reachable daemon on the outer folder', async () => {
+  const f: Fixture = await fixture();
+  const gone: Abandoned = await abandonedDaemon(f, 'hc', true);
   try {
     expect(threadsRunning(gone.pid)).toBe(true);
     await sweepAbandoned(undefined, gone.root);
