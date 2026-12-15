@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { z } from 'zod';
 import { flockHold } from '../../src/flock';
 import { command, spawnCaptured, type SpawnResult } from '../../src/shell';
-import { realHome, realRuntime, required } from './tier';
+import { coreEnv as tierCoreEnv, realHome, realRuntime, required } from './tier';
 
 // The paths one session owns. The core's own runtime folder holds a `bus` link and no `systemd` link, as
 // tests/hc-fixture.ts does: hc then starts no systemd units, so the core, its terminals and any
@@ -220,13 +220,7 @@ export async function startWatchTier(
   mkdirSync(resolve(coreRuntime, 'herdr-core'), { recursive: true });
   symlinkSync(resolve(realRuntime, 'bus'), resolve(coreRuntime, 'bus'));
   const coreEnv: Record<string, string> = {
-    HOME: realHome,
-    PATH: corePath,
-    LANG: 'C.UTF-8',
-    TERM: 'xterm-256color',
-    XDG_RUNTIME_DIR: coreRuntime,
-    DBUS_SESSION_BUS_ADDRESS: `unix:path=${realRuntime}/bus`,
-    HC_SESSION: session,
+    ...tierCoreEnv({ name: session, runtime: coreRuntime }, corePath, home),
     STANDIN_DIR: standin,
     // A run's check and verify scopes join the session's slice (src/scope.ts runSlice).
     AKROGON_RUN_SLICE: slice,

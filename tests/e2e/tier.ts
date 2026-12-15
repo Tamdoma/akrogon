@@ -64,7 +64,9 @@ export type Tier = {
   record: (name: string, value: unknown) => void;
 };
 
-function coreEnv(s: TierSession, path: string, home: string): Record<string, string> {
+// The fixed invalid word outranks the keyring login for gh and git's gh helper, so a tier core
+// cannot reach GitHub as the operator (no-github-login).
+export function coreEnv(s: Pick<TierSession, 'name' | 'runtime'>, path: string, home: string): Record<string, string> {
   return {
     HOME: homedir(),
     PATH: path,
@@ -74,6 +76,7 @@ function coreEnv(s: TierSession, path: string, home: string): Record<string, str
     DBUS_SESSION_BUS_ADDRESS: `unix:path=${realRuntime}/bus`,
     HC_SESSION: s.name,
     AKROGON_HOME: home,
+    GH_TOKEN: 'akrogon-e2e-no-github',
   };
 }
 
