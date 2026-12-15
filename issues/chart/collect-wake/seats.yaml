@@ -1,0 +1,83 @@
+opened: 2026-12-14T20:07:06Z
+seats:
+  - seat: A
+    address: t65r
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/89e2006a-34cc-4e9c-9f6c-0d12a3fa6c4e.jsonl
+  - seat: B
+    address: t6b5
+    name: ak-slot-b-t65r
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-14T19-49-47-890Z_7158cd57-19fb-40ac-b389-8ddcce3c5683.jsonl
+  - seat: C
+    address: t6b4
+    name: ak-slot-c-t65r
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/4d23fd37-1230-4c65-a48d-5da9d387f7ba.jsonl
+  - seat: D
+    address: t6b6
+    name: ak-slot-d-t65r
+    recipe:
+      harness: agy
+      model: gemini-4-neon
+      effort: xhigh
+    session: /home/ivan/.gemini/antigravity-cli/conversations/f5294ddc-f4b7-4af6-b820-a1260c4d918b.db
+  - seat: B
+    address: t6b7
+    name: ak-slot-b-t65r
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-14T20-07-31-252Z_4452380b-a88c-416c-8ba1-e53ab2c0384e.jsonl
+  - seat: C
+    address: t6b8
+    name: ak-slot-c-t65r
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/9e139ec0-b344-4962-8701-d5c6fb811620.jsonl
+  - seat: D
+    address: t6b9
+    name: ak-slot-d-t65r
+    recipe:
+      harness: agy
+      model: gemini-4-neon
+      effort: xhigh
+    session: /home/ivan/.gemini/antigravity-cli/conversations/4b145a2d-819a-428f-a193-3da6eb78be0a.db
+  - seat: B
+    address: t6bs
+    name: ak-slot-b-t65r
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-14T20-34-42-921Z_c4eb29b6-3f6e-44ec-9cd4-40dfc7ec7788.jsonl
+  - seat: C
+    address: t6bt
+    name: ak-slot-c-t65r
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/6757792b-5158-4213-a325-0ec53156fe02.jsonl
+  - seat: D
+    address: t6bv
+    name: ak-slot-d-t65r
+    recipe:
+      harness: agy
+      model: gemini-4-neon
+      effort: xhigh
+    session: /home/ivan/.gemini/antigravity-cli/conversations/1c100e14-bfb3-415b-90bf-49677b8142e7.db
+spans:
+  - from: 2026-12-14T20:07:06Z
+    to: 2026-12-14T20:50:28Z

@@ -1,0 +1,11 @@
+opened: 2026-12-14T22:17:03Z
+seats:
+  - seat: A
+    address: t65r
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/a2b2cfc7-c2c5-4ad5-9742-8dad7f6f165f.jsonl
+spans:
+  - from: 2026-12-14T22:17:03Z
+    to: 2026-12-14T22:18:25Z

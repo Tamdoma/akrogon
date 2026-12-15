@@ -1,0 +1,49 @@
+slug: finish-wake-rows
+phase: merged
+created: 2026-12-15
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#215"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak8cb60287008e1eb9e0f510e0d39ab5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6dk
+  B:
+    session: infra
+    address: t6dm
+prompted:
+  B:
+    turn: 1
+    address: t6dm
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-15T09:47:40.467Z
+broadcast:
+  kind: issue
+  name: finish-timings
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/finish-timings
+  pushed: d7be566b6798b62db552b305cdbd410cbd0ca1d7
+  sources:
+    - "Tamdoma/akrogon#215"
+frozen: {}
+frozen_cited: []

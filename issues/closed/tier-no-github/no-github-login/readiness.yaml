@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: gh api user, gh issue list and git credential fill in a terminal of an hc core with GH_TOKEN at a fixed invalid word
+    command: hc server start with env -i HOME PATH LANG TERM XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS HC_SESSION, with and without GH_TOKEN=akrogon-e2e-no-github; then gh api user; gh issue list -R Tamdoma/akrogon; git credential fill for github.com
+    identity: operator's own gh login in the keyring, value never printed
+    target: api.github.com reads only, throwaway hc session akrprobe214
+    version: gh 2.107.0, hc 0.1.23
+    date: '2026-12-15'
+    result: without the variable exit 0, exit 0 and a working token (HTTP 200); with it exit 1 (HTTP 401), exit 1 and a refused token (HTTP 401)
+    cleanup: core stopped, runtime and core state absent on read-back
+    limits: not run through startTier or startWatchTier, no harness started
+    record: issues/chart/tier-no-github/forks/block.md
+  - operation: agy login and a systemd user scope in the same core shape
+    command: agy models; systemd-run --user --scope true, in a terminal of the core with GH_TOKEN=akrogon-e2e-no-github
+    identity: operator's own agy login, value never printed
+    target: agy model listing (free) and the user systemd manager
+    version: agy 1.5.30, hc 0.1.23
+    date: '2026-12-15'
+    result: both exit 0
+    cleanup: core stopped, runtime and core state absent on read-back
+    limits: no claude, codex or pi login tried, no paid call
+    record: issues/chart/tier-no-github/forks/block.md
+  - operation: the free stand-in watch cell, shape shell, on the unchanged code
+    command: akrogon run-check --name watch-standin-base -- sh -c 'env AKROGON_E2E=watch-live AKROGON_E2E_KIND=standin AKROGON_E2E_SHAPE=shell WATCH_TICK_SECONDS=10 AKROGON_E2E_ROOT AKROGON_E2E_OUT bun test --timeout=30000 ./tests/e2e/watch-live.e2e.ts --test-name-pattern standin'
+    identity: local operator user, no credential
+    target: throwaway hc session akr-e2e-watch
+    version: 6a0adadb, hc 0.1.23, bun 1.4.5
+    date: '2026-12-15'
+    result: 1 pass, 0 fail, 46 expect calls, 90 s
+    cleanup: core runtime and core state absent on read-back
+    limits: shape root not run, the changed environment not run
+    record: issues/chart/tier-no-github/forks/block.md

@@ -1,0 +1,46 @@
+slug: docs-current
+phase: merged
+created: 2026-12-15T09:48:31.366Z
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t65r
+  B:
+    session: infra
+    address: t6dc
+prompted:
+  B:
+    turn: 4
+    address: t6dc
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-15T10:30:31.365Z
+broadcast:
+  kind: issue
+  name: docs-refresh
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/docs-refresh
+  pushed: 8c9a9b22ff356eb8ddcb8b52730b224a1cd7efff
+  sources: []
+direct: true
+frozen: {}

@@ -1,0 +1,50 @@
+slug: agy-usage-reader
+phase: merged
+created: 2026-12-14
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#212"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak596ba2b3800562732fd53bb395fcdd
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6ck
+  B:
+    session: infra
+    address: t6cn
+prompted:
+  B:
+    turn: 2
+    address: t6cn
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T22:31:43.842Z
+broadcast:
+  kind: issue
+  name: usage-agy
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/usage-agy
+  pushed: 6a0adadb51586c622efaa8e855f0ed77b4c4bde3
+  sources:
+    - "Tamdoma/akrogon#212"
+frozen:
+  tests/chart-usage.test.ts: 9f6c735755156d3e4eeab0d098c32e23b14cf042
+frozen_cited: []

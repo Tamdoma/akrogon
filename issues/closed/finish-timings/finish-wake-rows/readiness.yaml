@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: two slot A resets finishing in one next pass, on the base and with the reader swapped
+    command: akrogon run-check --name replay-<copy> --holder <chart>/direct -- sh -c 'cd <copy> && bun test --timeout=120000 <throwaway file>', a bare next over two leaves marked reset at stage fallback, with one unknown-kind line and one malformed wait line in the ledger
+    identity: local operator user, no credential
+    target: throwaway hc core and temp repo of tests/hc-fixture.ts
+    version: 6a0adadb, hc 0.1.23, bun 1.4.5
+    date: '2026-12-15'
+    result: base warns 2 times for the unknown kind and 3 for the malformed wait line, the swapped copy 0 and 1; on both, one implement prompt row per leaf after the pass and after a replay with the same marks, the replay keeps each replacement seat, and the marks are gone
+    cleanup: the fixture's clean stops the core and removes its folders
+    limits: stand-in harness, only the fallback stage, no time measured
+    record: issues/chart/finish-timings/forks/reader.md
+  - operation: the kept seat-reset and timing tests with the reader swapped
+    command: akrogon run-check --name finish-head-kept --holder <chart>/direct -- sh -c 'cd <copy> && bun test --timeout=120000 ./tests/seat-reset.test.ts ./tests/timing.test.ts'
+    identity: local operator user, no credential
+    target: throwaway hc cores and temp repos of the tests
+    version: 6a0adadb with the swap, hc 0.1.23, bun 1.4.5
+    date: '2026-12-15'
+    result: 32 pass, 0 fail
+    cleanup: the tests remove their own cores and folders
+    limits: not the whole suite
+    record: issues/chart/finish-timings/forks/reader.md

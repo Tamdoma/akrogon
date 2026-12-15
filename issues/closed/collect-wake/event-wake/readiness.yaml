@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: hc events --json stream as collect's only wake source
+    command: 40 unfiltered hc events --json subscriptions to a throwaway child changing status every 40 ms (the form follow(session, []) spawns); hc events --children-of during a dead waiter; anonymous hc events --json --children-of t65r over the live map exchange
+    identity: local operator user, hc session infra, no credential
+    target: hc core of session infra
+    version: hc 0.1.23
+    date: '2026-12-14'
+    result: no gap between snapshot and first event across 591 turn events; status and turn events arrive with a dead waiter registered; live capture holds every consultant's done and turn events
+    cleanup: throwaway children removed; capture process stopped
+    limits: does not prove hc never drops an event under load; the snapshot sweep covers the subscription gap; the --children-of captures are evidence of event order only, collect follows the unfiltered stream
+    record: issues/chart/collect-wake/forks/wake.md

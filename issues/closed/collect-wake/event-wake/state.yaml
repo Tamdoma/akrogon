@@ -1,0 +1,48 @@
+slug: event-wake
+phase: merged
+created: 2026-12-14
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak99ba55c2e66e32ea955fc6266a1b02
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6bw
+  B:
+    session: infra
+    address: t6c1
+prompted:
+  B:
+    turn: 1
+    address: t6c1
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T21:05:45.057Z
+broadcast:
+  kind: issue
+  name: collect-wake
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/collect-wake
+  pushed: 31464a4cde66c650f6875cf2a5132162ea22e41f
+  sources: []
+frozen:
+  tests/door-exchange.test.ts: 9b094524c637acef00ee10a57882a76004e21192
+frozen_cited: []

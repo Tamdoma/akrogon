@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the existing documentation tests on the base
+    command: akrogon run-check --name docs-tests-base --holder <chart>/direct -- bun test ./tests/docs-links.test.ts ./tests/docs-pictures.test.ts ./tests/docs-em-dash.test.ts ./tests/command-reference.test.ts ./tests/hold-retired.test.ts
+    identity: local operator user, no credential
+    target: the registered checkout
+    version: 24f5c2b6, bun 1.4.5
+    date: '2026-12-15'
+    result: 42 pass, 0 fail
+    cleanup: none needed
+    limits: structure only, never the meaning of a sentence
+    record: issues/chart/docs-refresh/forks/scope.md
+  - operation: rendering a picture
+    command: rsvg-convert -o <png> docs/pictures/lifecycle-phases.svg
+    identity: local operator user, no credential
+    target: a scratch image
+    version: 24f5c2b6
+    date: '2026-12-15'
+    result: exit 0 and an image
+    cleanup: the image is scratch
+    limits: font metrics of this machine
+    record: issues/chart/docs-refresh/forks/scope.md
+  - operation: the writer's model on the logged-in agy account
+    command: agy models
+    identity: the logged-in agy account
+    target: the model list
+    version: agy at 2026-12-15
+    date: '2026-12-15'
+    result: gemini-4-neon-high is listed
+    cleanup: none needed
+    limits: no writer session was started at high effort
+    record: issues/chart/docs-refresh/forks/scope.md

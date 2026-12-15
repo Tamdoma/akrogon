@@ -1,0 +1,49 @@
+slug: sweep-read-once
+phase: merged
+created: 2026-12-14
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#209"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak8765f757f7a080511c78c8e1d1615d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6cc
+  B:
+    session: infra
+    address: t6cj
+prompted:
+  B:
+    turn: 1
+    address: t6cj
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T22:09:31.301Z
+broadcast:
+  kind: issue
+  name: timings-reread
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/timings-reread
+  pushed: 94fd58a97251e8016ad5c8c271bb93280ee76706
+  sources:
+    - "Tamdoma/akrogon#209"
+frozen: {}
+frozen_cited: []

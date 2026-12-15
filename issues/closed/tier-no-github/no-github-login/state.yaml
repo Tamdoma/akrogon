@@ -1,0 +1,49 @@
+slug: no-github-login
+phase: merged
+created: 2026-12-15
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#214"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak77f34c062c26bef5483445ef4b2c86
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6d3
+  B:
+    session: infra
+    address: t6d8
+prompted:
+  B:
+    turn: 1
+    address: t6d8
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-15T09:28:18.694Z
+broadcast:
+  kind: issue
+  name: tier-no-github
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/tier-no-github
+  pushed: 24f5c2b667c10490ce9425cff6cec1c650e42d64
+  sources:
+    - "Tamdoma/akrogon#214"
+frozen: {}
+frozen_cited: []

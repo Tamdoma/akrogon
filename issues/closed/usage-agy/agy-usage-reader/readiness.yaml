@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: read agy transcript token and turn records
+    command: python scan of ~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl (598 files) and sum over the two autopilot-lean agy transcripts in its span
+    identity: operator's local user account, read only
+    target: local agy transcript files
+    version: agy files present on 2026-12-14
+    date: '2026-12-14'
+    result: token fields only on PLANNER_RESPONSE and CHECKPOINT, never partial, never RUNNING; step_index in file order; autopilot-lean span 135 records, 1305141 input, 34993344 cache read, 367035 output, 13 turns, 50.5 working minutes
+    cleanup: none, read only
+    limits: undocumented third-party format observed on this host on this date; subagent conversations and transcript_full.jsonl not read
+    record: issues/chart/usage-agy/forks/agy-reader.md

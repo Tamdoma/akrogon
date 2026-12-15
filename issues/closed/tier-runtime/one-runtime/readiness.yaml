@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: hc server start with XDG_RUNTIME_DIR at a short session runtime under the real runtime dir, and terminal env inheritance
+    command: env -i HOME PATH LANG TERM XDG_RUNTIME_DIR=/run/user/1000/akp-tr1 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus HC_SESSION=akp-tr1 AKROGON_HOME=<scratch> hc server start; hc run (env print, hc run --bg, hc wait --children any --json --timeout 2)
+    identity: local operator user, no credential
+    target: throwaway hc session akp-tr1
+    version: hc 0.1.23
+    date: '2026-12-14'
+    result: core started, socket 46 bytes in the session runtime; terminal shows matching XDG_RUNTIME_DIR, HC_TERMINAL_SOCKET and AKROGON_HOME; hc run --bg made child t2; hc wait named caller t1; with a link runtime instead, hc wait answered needs_target
+    cleanup: hc server stop; runtime and ~/.local/state/herdr-core/akp-tr1 removed, absence read back
+    limits: throwaway session name, no harness started; the 74-byte figure for akr-e2e-launch-claude is from consultant probe v1, not a tier file
+    record: issues/chart/tier-runtime/forks/runtime.md
+  - operation: herdr --session, herdr session stop and herdr session delete with XDG_RUNTIME_DIR at a session runtime
+    command: env XDG_RUNTIME_DIR=/run/user/1000/akp-tw herdr --session akp-tw; herdr session stop akp-tw; herdr session delete akp-tw (runtime holding bus, systemd, wayland-1 links)
+    identity: local operator user, no credential
+    target: throwaway herdr session akp-tw
+    version: herdr-setup bin/herdr at 2026-12-14, hc 0.1.23
+    date: '2026-12-14'
+    result: window opened, .herdrapp-ready written, core socket only in the session runtime; stop and delete exit 0
+    cleanup: runtime, core state, app home and window log absent on read-back
+    limits: run outside bun test with a display value; window.e2e's own steps and the notices sound not run
+    record: issues/chart/tier-runtime/forks/runtime.md
+  - operation: absolute WAYLAND_DISPLAY and PULSE_SERVER for a window whose XDG_RUNTIME_DIR is not the real runtime
+    command: consultant probes in runtime-final-check-1 (libwayland wl_display_connect with WAYLAND_DISPLAY=/run/user/1000/wayland-1; pactl info with PULSE_SERVER=unix:/run/user/1000/pulse/native, XDG_RUNTIME_DIR at a throwaway runtime)
+    identity: local operator user, no credential
+    target: the operator's Wayland compositor and PipeWire pulse server
+    version: as installed 2026-12-14
+    date: '2026-12-14'
+    result: both connect; with no WAYLAND_DISPLAY libwayland fails ENOENT; a symlinked pulse folder fails ELOOP
+    cleanup: throwaway runtimes removed
+    limits: herdr-app's own sound path not run; the free notices run proves it
+    record: issues/chart/tier-runtime/slots/merged/runtime-final-check-1.md
+  - operation: watch tier link runtime at <coreRuntime>/rt beside a core runtime without a systemd link
+    command: consultant probes in runtime-final-check-1 (hc server start in /run/user/1000/akp-fw1 and akp-w1check; hc ls and systemctl --user from the link runtime; hc wait --children any and hc run --bg in a terminal inheriting the core runtime)
+    identity: local operator user, no credential
+    target: throwaway hc sessions
+    version: hc 0.1.23
+    date: '2026-12-14'
+    result: hc ls and systemctl answer from the link runtime; systemctl fails from the core runtime; the watcher-shaped terminal's caller-aware calls name it; one rmSync of coreRuntime removes both
+    cleanup: cores stopped, runtimes and core state removed, read back
+    limits: no watch-issues watcher or harness run
+    record: issues/chart/tier-runtime/slots/merged/runtime-final-check-1.md

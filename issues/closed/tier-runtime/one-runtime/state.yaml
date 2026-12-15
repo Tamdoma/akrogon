@@ -1,0 +1,53 @@
+slug: one-runtime
+phase: merged
+created: 2026-12-14
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#210"
+  - "Tamdoma/akrogon#211"
+  - "Tamdoma/akrogon#213"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ake35dceb754b1d22fb03e4defbbbdc0
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6c5
+  B:
+    session: infra
+    address: t6cb
+prompted:
+  B:
+    turn: 2
+    address: t6cb
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-14T22:01:29.348Z
+broadcast:
+  kind: issue
+  name: tier-runtime
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/tier-runtime
+  pushed: 5b2480a92a7835a08306cefc137beee7d6fa5972
+  sources:
+    - "Tamdoma/akrogon#210"
+    - "Tamdoma/akrogon#211"
+    - "Tamdoma/akrogon#213"
+frozen: {}
+frozen_cited: []
