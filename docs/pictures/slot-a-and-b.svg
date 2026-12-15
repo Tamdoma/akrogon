@@ -49,8 +49,8 @@
   <text class="h2" x="548" y="106">Slot B (the reviewer)</text>
 
   <path class="link arrow" d="M414 369 C470 369 490 178 545 178"/>
-  <text class="soft" x="480" y="262" text-anchor="middle">passes</text>
-  <text class="soft" x="480" y="280" text-anchor="middle">the work</text>
+  <text class="soft" x="466" y="180" text-anchor="middle">passes</text>
+  <text class="soft" x="466" y="198" text-anchor="middle">the work</text>
 
   <rect class="box" x="548" y="124" width="360" height="104" rx="9"/>
   <text x="568" y="150">Reviews the work</text>

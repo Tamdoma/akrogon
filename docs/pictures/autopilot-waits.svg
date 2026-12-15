@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-labelledby="t d">
   <title id="t">What still waits for you</title>
-  <desc id="d">A handed list of charts under autopilot. Chart 2 hits a human-only boundary such as a needs-sheet row, a grant, a late need, a new-chart proposal, a seed finding, conflicting answers, or a refused hand-off or unread file check. It parks, the charting agent moves on to the next chart and alerts you, and your next message resumes it.</desc>
+  <desc id="d">A handed list of charts under autopilot. Chart 2 hits a human-only boundary such as a needs-sheet row, a grant, a late need, a new-chart proposal, a seed finding, conflicting answers, a refused hand-off, or no consultant left to check the task files. It parks, the charting agent moves on to the next chart and alerts you, and your next message resumes it.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -31,7 +31,7 @@
   <text x="60" y="234">4  New-chart proposal</text>
   <text x="60" y="260">5  Blocking seed finding</text>
   <text x="60" y="286">6  Your answers conflict</text>
-  <text x="60" y="312">7  Refused hand-off or file check</text>
+  <text x="60" y="312">7  Hand-off refused or no checker left</text>
   <text class="mono" x="380" y="114">your handed list</text>
   <rect class="box" x="380" y="124" width="150" height="64" rx="9"/>
   <text x="455" y="151" text-anchor="middle">Chart 1</text>

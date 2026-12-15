@@ -4,7 +4,7 @@ Each leaf has a `state.yaml` file in its folder. It says which phase the leaf is
 
 The commands write `state.yaml` read-only, so an agent's edit tool fails on it and the agent has to use the command. To edit it by hand on purpose, run `chmod u+w <path>` first.
 
-A Lifecycle leaf starts at `plan.synthesis` and moves through `implement`, `check.review` and `merge` to `merged`; a direct leaf starts at `implement`. After a `fix` verdict, seat B can finish the repair in `check.repair` and move straight to `merge`, or hand remaining work to seat A through `check.fix` and back to `check.review`. On a Lifecycle leaf, seat B can also send a `fix` verdict straight from `check.review` to `check.fix` when every Fix belongs to A. Any active phase can stop in `failed`.
+A Lifecycle leaf starts at `plan.synthesis` and moves through `implement`, `check.review` and `merge` to `merged`; a direct leaf starts at `implement`. After a `fix` verdict on a Lifecycle leaf, seat B can finish the repair in `check.repair` and move straight to `merge`, or hand remaining work to seat A through `check.fix` and back to `check.review`. Seat B can also go straight from `check.review` to `check.fix` when every Fix belongs to A. After a `fix` verdict on a direct leaf, seat A moves it from `check.repair` to `check.fix`, repairs, and returns it to `check.review`. Any active phase can stop in `failed`.
 
 ## Phases
 

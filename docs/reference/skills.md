@@ -90,7 +90,7 @@ Chart consultants are different from seats A and B. A consultant is an hc termin
 
 ## prune-issues
 
-- **Result:** a dry run of `akrogon prune` showing records newer than the last `/mine-issues` extraction and active lessons whose history points into the cut, followed by applying the cut once you run or waive `/mine-issues` and `/learn-issues`.
+- **Result:** a dry run of `akrogon prune` showing records newer than the last `/mine-issues` extraction and active lessons whose history points into the cut, then one question: waive `/mine-issues` and `/learn-issues`, and the cut is applied, or run them first, and it stops until you start `/prune-issues` again.
 - **When to use:** old closed issues, ended charts or old ledger rows are ready to cut.
 - **Who starts it:** you. It is operator-invoked only.
 - **Source:** [`skills/prune-issues/SKILL.md`](../../skills/prune-issues/SKILL.md)

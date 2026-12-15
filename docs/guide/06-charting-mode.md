@@ -103,9 +103,9 @@ Autopilot never crosses human-only boundaries. If a chart hits any of the follow
 - **A new-chart proposal**: when charting uncovers required work that needs its own separate destination, the charting agent parks the waiting chart, sends one attention alert, and asks one fixed question: `"chart <X> on its own (yes) or bring it into <waiting chart> (no)?"`.
 - **A blocking finding on a GitHub seed's operator decision**, where the pre-decided requirement cannot be built or verified as written (sends one attention alert).
 - **A conflict between your own answers** (such as two seed decisions contradicting each other, or a seed decision clashing with your reply).
-- **A refused hand-off or an unread file check**: when a hand-off check refuses the hand-off, or no consultant is left to check the written task files (sends one attention alert).
+- **A refused hand-off or no consultant left**: when a hand-off check refuses the hand-off, or no consultant is left to check the written task files (sends one attention alert).
 
-![A handed list of charts under autopilot. Chart 2 hits a human-only boundary such as a needs-sheet row, a grant, a late need, a new-chart proposal, a seed finding, conflicting answers, or a refused hand-off or unread file check. It parks, the charting agent moves on to the next chart and alerts you, and your next message resumes it.](../pictures/autopilot-waits.svg)
+![A handed list of charts under autopilot. Chart 2 hits a human-only boundary such as a needs-sheet row, a grant, a late need, a new-chart proposal, a seed finding, conflicting answers, a refused hand-off, or no consultant left to check the task files. It parks, the charting agent moves on to the next chart and alerts you, and your next message resumes it.](../pictures/autopilot-waits.svg)
 
 Your next message in `c-client-portal` (such as adding a key or answering `"yes"`) resumes the waiting chart while keeping autopilot active.
 
