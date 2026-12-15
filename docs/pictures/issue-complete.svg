@@ -45,7 +45,7 @@
   <text class="h2" x="300" y="278">The issue completes</text>
   <text x="300" y="306">Linked GitHub issues closed</text>
   <text x="300" y="328">Untracked files deleted</text>
-  <text class="soft" x="300" y="346">except *.md and *.yaml</text>
+  <text class="soft" x="300" y="346">except regular *.md and *.yaml files</text>
   <text class="mono" x="600" y="306">issues/open/weekly-client-report/</text>
   <text class="soft" x="600" y="326">moves to</text>
   <text class="mono" x="600" y="346">issues/closed/weekly-client-report/</text>
