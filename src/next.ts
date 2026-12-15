@@ -97,7 +97,6 @@ import {
   appendTiming,
   capacityWaits,
   currentVisit,
-  readTimings,
   recordWait,
   wakeRows,
   type TimingEvent,
@@ -865,7 +864,7 @@ async function dispatchSlot(
     const session: string | null = await resetSession(address, retired, pi);
     const now: State = readState(leaf.path);
     const visit: number = currentVisit(readLog(repo.root), now.slug, now.phase);
-    const written: boolean = readTimings(repo.root).some(
+    const written: boolean = wakeRows(repo.root).some(
       (e: TimingEvent) =>
         e.kind === 'prompt' && e.slug === now.slug && e.slot === slot && e.phase === now.phase && e.visit === visit,
     );
