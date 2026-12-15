@@ -1,0 +1,50 @@
+slug: stop-own-folder
+phase: merged
+created: 2026-12-15
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#217"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak58a952f85d1afe56f8baa287afd571
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6ft
+  B:
+    session: infra
+    address: t6fx
+prompted:
+  B:
+    turn: 1
+    address: t6fx
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-15T11:51:13.806Z
+broadcast:
+  kind: issue
+  name: leftover-core
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/leftover-core
+  pushed: d4b838c4becb58e9cbcf97258345b5181328c3a5
+  sources:
+    - "Tamdoma/akrogon#217"
+frozen:
+  tests/hc-fixture-retry.test.ts: 10c8c588cea355c15794e4290cb4cdeeff26a3f4
+frozen_cited: []

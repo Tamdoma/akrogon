@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: stop an hc core in the folder recorded in its own process environment
+    command: HC_SESSION=aktzzz9x-1 XDG_RUNTIME_DIR=<folder from /proc/<pid>/environ> hc server stop
+    identity: local user, no account
+    target: throwaway hc core aktzzz9x-1, started on the outer folder
+    version: hc 0.1.23
+    date: '2026-12-15'
+    result: '{"stopped":true} and the core exited; the same command on the inner core folder answered {"stopped":false} and left it running'
+    cleanup: no process of the session and no folder left
+    limits: does not show which caller started the stray core on 2026-12-15
+    record: issues/chart/leftover-core/forks/own-folder.md
+  - operation: hc call on the outer folder after the real core was killed
+    command: HC_SESSION=aktzzz9x-1 XDG_RUNTIME_DIR=<outer folder> hc ls
+    identity: local user, no account
+    target: throwaway hc core aktzzz9x-1
+    version: hc 0.1.23
+    date: '2026-12-15'
+    result: exit 0, and a new core ran with the outer folder as its runtime
+    cleanup: no process of the session and no folder left
+    limits: one observation with the state folder unchanged
+    record: issues/chart/leftover-core/forks/own-folder.md
+  - operation: two hc cores of one session on different folders, one suspended
+    command: hc server start on each folder with its own XDG_STATE_HOME, SIGSTOP to the inner core, hc server stop on each folder
+    identity: local user, no account
+    target: two throwaway hc cores of session aktzzz9x-1
+    version: hc 0.1.23
+    date: '2026-12-15'
+    result: both ran at once; the stop to the suspended core hung until killed, the stop to the other answered {"stopped":true} and ended it
+    cleanup: no process of the session and no folder left
+    limits: the stops were sent one after another, not at the same time
+    record: issues/chart/leftover-core/forks/own-folder.md

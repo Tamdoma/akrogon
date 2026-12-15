@@ -1,0 +1,49 @@
+slug: retire-fix-rounds
+phase: merged
+created: 2026-12-15
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#216"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aka0dc763db1fe54316e1b74629b140b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6fv
+  B:
+    session: infra
+    address: t6fw
+prompted:
+  B:
+    turn: 1
+    address: t6fw
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-15T11:48:17.794Z
+broadcast:
+  kind: issue
+  name: fix-rounds-key
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/fix-rounds-key
+  pushed: 04912a32cc6fdcfc2299286d6d8f24218e8e25eb
+  sources:
+    - "Tamdoma/akrogon#216"
+frozen: {}
+frozen_cited: []

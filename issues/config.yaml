@@ -1,6 +1,5 @@
 remote: origin
 default_branch: main
-fix_rounds: 12
 max_active: 4
 setup: bun install --frozen-lockfile --backend=copyfile
 checks:
