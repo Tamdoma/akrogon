@@ -99,7 +99,7 @@ export async function buildStack(
         ['git', '-c', 'advice.mergeConflict=false', 'rebase', '-q', '--onto', tip, tip, holderHead],
         dir,
       );
-      if (held.code !== 0) return { ok: false, refusal: held.stdout + held.stderr };
+      if (held.code !== 0) return { ok: false, refusal: [held.stdout, held.stderr].filter(Boolean).join('\n') };
       tip = await command(['git', 'rev-parse', 'HEAD'], dir);
     }
     const removed: string[] = await removeRetiredLessons(dir, builtOn, 'HEAD', [
