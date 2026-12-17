@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { readGlobal, requireRepo, globalHome, homePath, toolRoot, type GlobalConfig, type Repo } from './config';
 import { allLeaves, readState, saveState, withLock, type Batch, type Leaf, type MergeExit } from './state';
-import { command, CommandError, spawnCaptured, type SpawnResult } from './shell';
+import { CommandError, spawnCaptured, type SpawnResult } from './shell';
 import {
   commitMove,
   landClaim,
@@ -229,7 +229,7 @@ async function landAttempt(
 ): Promise<Exit> {
   const lock: string = resolve(globalHome(), '.lock');
   for (let refusals: number = 0; ;) {
-    const { leaf, record } = await withLock(lock, async () => landClaim(repo, slug, attempt));
+    const { record } = await withLock(lock, async () => landClaim(repo, slug, attempt));
     const top: string | undefined = record.top ?? record.candidate;
     const result = await verify(repo.root, undefined, attempt, undefined, false, true);
     let coverRun: string | undefined;
@@ -327,31 +327,23 @@ async function landAttempt(
     if (refusals > 0) return () => keepPlace(global, repo, slug, attempt, endOf(record, pressureDir));
     const restacked: Restacked = await restack(repo, slug, pushed.record);
     if (restacked.kind === 'rebase')
-      return async () => {
-        const reason: 'conflict' | 'dirty' = await dirtyOrConflict(repo, leaf.state.worktree);
-        return repairExit(
+      return () =>
+        repairExit(
           global,
           repo,
           slug,
           attempt,
           {
-            reason,
+            reason: restacked.reason,
+            ...(restacked.refusal === undefined ? {} : { refusal: restacked.refusal }),
             base: restacked.base,
             top,
           },
-          { cause: reason },
+          { cause: restacked.reason },
           endOf(record, pressureDir),
         );
-      };
     refusals += 1;
   }
-}
-
-// 'rebase' covers two exits: uncommitted work survives (dirty) and an apply failure is a conflict.
-async function dirtyOrConflict(repo: Repo, worktree: string | undefined): Promise<'conflict' | 'dirty'> {
-  if (worktree === undefined) return 'conflict';
-  const status: string = await command(['git', 'status', '--porcelain'], worktree);
-  return status === '' ? 'conflict' : 'dirty';
 }
 
 // The attempt row's end counter: absent without a stored start snapshot.

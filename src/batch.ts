@@ -78,7 +78,7 @@ export async function branchSha(repo: Repo, slug: string): Promise<string | unde
   throw new CommandError(['git', 'rev-parse', `refs/heads/${slug}^{commit}`], repo.root, result);
 }
 
-export type StackResult = { ok: true; top: string } | { ok: false };
+export type StackResult = { ok: true; top: string } | { ok: false; refusal: string };
 
 export async function buildStack(
   repo: Repo,
@@ -95,11 +95,11 @@ export async function buildStack(
     await createSparseWorktree(repo, dir, builtOn, { detach: true });
     let tip: string = builtOn;
     if (!(await isAncestor(dir, holderHead, tip))) {
-      const held: Result = await run(['git', 'rebase', '--onto', tip, tip, holderHead], dir);
-      if (held.code !== 0) {
-        await command(['git', 'rebase', '--abort'], dir);
-        return { ok: false };
-      }
+      const held: Result = await run(
+        ['git', '-c', 'advice.mergeConflict=false', 'rebase', '-q', '--onto', tip, tip, holderHead],
+        dir,
+      );
+      if (held.code !== 0) return { ok: false, refusal: held.stdout + held.stderr };
       tip = await command(['git', 'rev-parse', 'HEAD'], dir);
     }
     const removed: string[] = await removeRetiredLessons(dir, builtOn, 'HEAD', [

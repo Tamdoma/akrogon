@@ -954,7 +954,8 @@ async function batchPush(
   return { kind: 'error', record, candidate: head, result: pushed, end };
 }
 
-export type Restacked = { kind: 'restacked'; top: string } | { kind: 'rebase'; base: string };
+export type Restacked =
+  { kind: 'restacked'; top: string } | { kind: 'rebase'; reason: 'conflict' | 'dirty'; refusal?: string; base: string };
 
 export async function restack(repo: Repo, slug: string, record: Batch): Promise<Restacked> {
   const builtOn: string = await command(['git', 'rev-parse', trackingRef(repo)], repo.root);
@@ -991,7 +992,10 @@ export async function restack(repo: Repo, slug: string, record: Batch): Promise<
       ? `rerun rebase ${slug} onto ${builtOn}`
       : `rerun tested=${record.tested_top ?? 'none'} pushed=${top}`,
   );
-  return top === undefined ? { kind: 'rebase', base: builtOn } : { kind: 'restacked', top };
+  if (top !== undefined) return { kind: 'restacked', top };
+  return staged.ok
+    ? { kind: 'rebase', reason: 'dirty', base: builtOn }
+    : { kind: 'rebase', reason: 'conflict', refusal: staged.refusal, base: builtOn };
 }
 
 type Finished = { kind: 'landed' } | { kind: 'refused'; record: Batch } | { kind: 'error'; result: Result };

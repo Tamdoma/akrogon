@@ -1586,31 +1586,6 @@ async function mergeTurn(
     });
     return;
   }
-  // A legacy applied record with no top was the solo handoff: the exit it would
-  // have written runs now, in this pass.
-  if (recorded !== undefined && recorded.applied === true) {
-    const attempt: string = recorded.attempt;
-    const base: string = recorded.built_on;
-    const end: PressureSnapshot | undefined =
-      recorded.pressure_start === undefined ? undefined : readPressure(pressureDir);
-    await withLock(resolve(globalHome(), '.lock'), async () => {
-      const fresh: Leaf | undefined = allLeaves(repo).find((item) => item.state.slug === holder.state.slug);
-      if (
-        fresh?.state.phase !== 'merge' ||
-        fresh.state.batch?.attempt !== attempt ||
-        fresh.state.batch.applied !== true ||
-        fresh.state.batch.top !== undefined
-      )
-        return;
-      appendAttempt(repo, holder.state.slug, fresh.state.batch, { outcome: 'red', cause: 'conflict' }, end);
-      await commitMove(repo, fresh, fresh.state, 'check.repair', null, undefined, undefined, {
-        reason: 'conflict',
-        base,
-      });
-    });
-    await phaseWake(global, repo, holder.state.slug);
-    return;
-  }
   const fetched: Result = await run(['git', 'fetch', repo.config.remote], repo.root);
   if (isAutomatic && isPaused(repo.name)) return;
   if (fetched.code !== 0)
@@ -1631,7 +1606,7 @@ async function mergeTurn(
     if (
       fresh?.state.phase !== 'merge' ||
       fresh.state.batch?.attempt !== recorded?.attempt ||
-      fresh.state.batch?.applied === true
+      (fresh.state.batch?.applied === true && fresh.state.batch?.top !== undefined)
     )
       return;
     // An unapplied batch with a live land run is in flight mid-restack: it keeps its attempt.
@@ -1678,14 +1653,11 @@ async function mergeTurn(
         return undefined;
       }
       if (!staged.ok) {
-        await mergeTurnExit(repo, fresh, current, 'conflict', current.built_on, pressureDir);
+        await mergeTurnExit(repo, fresh, current, 'conflict', pressureDir, staged.refusal);
         return 'exited';
       }
       if (!(await applyTop(repo, fresh, staged.top, current.holder.head))) {
-        const dirty: boolean =
-          fresh.state.worktree !== undefined &&
-          (await command(['git', 'status', '--porcelain'], fresh.state.worktree)) !== '';
-        await mergeTurnExit(repo, fresh, current, dirty ? 'dirty' : 'conflict', current.built_on, pressureDir);
+        await mergeTurnExit(repo, fresh, current, 'dirty', pressureDir);
         return 'exited';
       }
       const applied: Batch = { ...fresh.state.batch, applied: true, top: staged.top };
@@ -1704,14 +1676,15 @@ async function mergeTurnExit(
   leaf: Leaf,
   record: Batch,
   reason: 'conflict' | 'dirty',
-  base: string,
   pressureDir: string,
+  refusal?: string,
 ): Promise<void> {
   const end: PressureSnapshot | undefined = record.pressure_start === undefined ? undefined : readPressure(pressureDir);
   appendAttempt(repo, leaf.state.slug, record, { outcome: 'red', cause: reason }, end);
   await commitMove(repo, leaf, leaf.state, 'check.repair', null, undefined, undefined, {
     reason,
-    base,
+    base: record.built_on,
+    ...(refusal === undefined ? {} : { refusal }),
   });
 }
 
