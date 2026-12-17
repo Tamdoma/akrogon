@@ -71,7 +71,7 @@ Because merge holds no seat, any uncovered red verify, refused gate, rebase conf
 | --- | --- | --- |
 | `red` | `akrogon verify --attempt <id>` went red and neither main-red cover nor land's base comparison pass covered it. | `run=<id>`, `top=<sha>` (the candidate commit ID), `base_verdict=<id>` (when a base check ran or matched) |
 | `gate` | A land gate refused (for example, missing `Test-Change:` trailer or resurrected retired lesson). | `refusal=<text>`, `top=<sha>` |
-| `conflict` | The rebase at turn start or during a land restack conflicted. | `base=<sha>` (plus `top=<sha>` on a land exit) |
+| `conflict` | The rebase at turn start or during a land restack failed; `refusal` holds git's output for the first commit that stopped. | `refusal=<text>`, `base=<sha>` (plus `top=<sha>` on a land exit) |
 | `dirty` | The leaf worktree held uncommitted work at apply or restack. | `base=<sha>` (plus `top=<sha>` on a land exit) |
 
 Before exiting on `red`, `akrogon land` checks two built-in covers automatically:
@@ -81,7 +81,7 @@ Before exiting on `red`, `akrogon land` checks two built-in covers automatically
 
 When a leaf lands in `check.repair` from merge, **slot B** reads the kept logs with `akrogon log` (and may run the narrowest failing command through `akrogon run-check`, never the whole `merge_checks` suite) and takes one of four outcomes:
 
-1. **Repairs directly and returns to `merge`**: For mechanical gate refusals (such as adding a missing `Test-Change:` trailer or removing a resurrected retired lesson), `conflict` or `dirty` rebases onto `base`, or leaf-caused Fixes within B's repair authority, B commits the fix, runs `akrogon verify`, and moves back to `merge`.
+1. **Repairs directly and returns to `merge`**: For mechanical gate refusals (such as adding a missing `Test-Change:` trailer or removing a resurrected retired lesson), `conflict` or `dirty` rebases onto the current `<remote>/<default_branch>`, or leaf-caused Fixes within B's repair authority, B commits the fix, runs `akrogon verify`, and moves back to `merge`.
 2. **Sends leaf-caused fixes to slot A (`check.fix`)**: When the failure is caused by the leaf's diff and falls under B's `Handed to A` exceptions, B records the failing output and hands it to slot A in `check.fix`. A second red of the same named test title on an unchanged head counts as leaf-caused when `base_verdict` shows it green on `main`. After A repairs and reruns the reproducing command cleanly, B re-checks before returning to `merge`.
 3. **Returns an inconsistent or flaky red unchanged**: When a failing unit has no cause in the leaf's diff, passes B's narrowest rerun on HEAD, and shows no traced defect on `main`, B makes no commit on the leaf branch and returns it unchanged with `akrogon phase <slug> merge --slot B`. Because HEAD still equals `merge_exit.top` for a `red` exit, Akrogon skips the leaf green-receipt gate.
 4. **Stops on a main-caused red (`failed`)**: When B proves the failure comes from `main` (still red on a narrow rerun with no cause in the leaf diff, red on a base receipt, or traced to a race in `main`'s code) and the main-red cover missed it, B records the failing unit and evidence in `review-B.md` and stops the leaf with `akrogon phase <slug> failed --slot B --reason "<main red; see review-B.md>"` so `main` can be fixed before recovery.

@@ -131,10 +131,10 @@ Exact shapes are in [src/state.ts](../../src/state.ts).
 
 `merge_exit` (`mergeExitSchema`) is written when the merge turn or land run moves the leaf to check.repair and is cleared on any other move, so it survives only inside check.repair:
 
-- `reason` is `red`, `gate`, `conflict` or `dirty`: the verify run went red, a land gate refused, the rebase or restack conflicted, or the worktree was dirty.
+- `reason` is `red`, `gate`, `conflict` or `dirty`: the verify run went red, a land gate refused, the rebase or restack failed, or the worktree was dirty.
 - `top` is the candidate head the exit rejected, present on `red`, `gate` and a land-side `conflict` or `dirty`.
 - `run` is the red merge-scope verify run, on `red`.
-- `refusal` is the gate's refusal text, on `gate`.
+- `refusal` is the gate's refusal text on `gate`, and what git printed for the first commit that stopped on `conflict`.
 - `base` is the remote base the leaf rebased onto, on `conflict` and `dirty`.
 - `base_verdict` is the run land used to prove the base, present on `red` when the base pass ran. Its green verdict means the head red is the leaf's own.
 

@@ -17,7 +17,7 @@ A merge pass (`akrogon next`, an unpause, a wake) works in this order:
 2. A holder whose applied batch lost its land run relaunches `akrogon land <slug> --attempt <id>` under the same attempt.
 3. Otherwise the command records a new batch — `attempt`, `started`, `pressure_start`, `built_on` (the fetched `<remote>/<default_branch>`), `holder` (the branch's merge-base and head before the rebase) and `tools`, with `applied: false` — rebases the holder's branch onto the base in disposable state, removes resurrected retired lesson lines as a fixup commit on the top, moves the holder's live branch to the top, stamps the batch `applied` with the rebased `top`, and launches the land run.
 
-A build conflict or a dirty holder worktree never reaches land: the turn exits the leaf to `check.repair` with `merge_exit` {reason: `conflict` | `dirty`, base}.
+A failed rebase or a dirty holder worktree never reaches land: the turn exits the leaf to `check.repair`.
 
 ## The land run
 
@@ -35,14 +35,14 @@ When that misses and the previous red merge run sits on the same recorded holder
 
 ### Exits
 
-An exit writes `state.merge_exit` and clears `batch`, then moves the leaf to `check.repair`, whose seat's prompt carries `merge-exit=<reason>` plus `run=<id>`, `refusal=<text>`, `base=<sha>`, `base_verdict=<id>` and `top=<sha>` as present:
+An exit writes `state.merge_exit` and clears `batch`, then moves the leaf to `check.repair`; the exit fields are listed once in the [state reference](../../docs/reference/state-and-phases.md):
 
-| Reason     | When                                                                      | Fields                        |
-| ---------- | ------------------------------------------------------------------------- | ----------------------------- |
-| `red`      | The verify run is red, with no cover on main and none from the base pass. | `run`, `top`, `base_verdict?` |
-| `gate`     | A land gate refused.                                                      | `refusal`, `top`              |
-| `conflict` | The rebase or restack conflicted, or the turn failed before apply.        | `base`, `top` on a land exit  |
-| `dirty`    | The holder worktree held uncommitted work at apply or restack.            | `base`, `top` on a land exit  |
+| Reason     | When                                                                      |
+| ---------- | ------------------------------------------------------------------------- |
+| `red`      | The verify run is red, with no cover on main and none from the base pass. |
+| `gate`     | A land gate refused.                                                      |
+| `conflict` | The rebase or restack failed.                                             |
+| `dirty`    | The holder worktree held uncommitted work at apply or restack.            |
 
 Push outcomes are not exits: a first non-fast-forward refusal restacks onto the new remote tip inside the same run and pushes again; a second clears the batch, writes the attempt row `red`, prints `held <slug> attempt=<id>` and keeps the leaf in merge at its queue place for the next pass to rebuild; a push error that is not a refusal moves the leaf to `failed` with git's stderr in `failure.reason`.
 
@@ -52,7 +52,7 @@ Push outcomes are not exits: a first non-fast-forward refusal restacks onto the 
 
 A call on a merge leaf carrying `--slot` or `--attempt` is refused: `A seat cannot make merge calls: <requested>`. `merged --check` is refused: `--check is the seat protocol and merge holds no seat: run the move without --check`. `merged` or `check.fix` on a leaf that does not hold the turn is refused, naming the holder when one holds it. `check.fix` is always refused on a merge leaf: `Merge moves to check.repair itself; a leaf-caused red takes check.fix from check.repair`.
 
-The one legal move call is the operator's slot-less `akrogon phase <slug> merged`, which lands the leaf's applied batch: it pushes the tested head fast-forward, restacks once on a non-fast-forward refusal and pushes again, completes the owner and moves the leaf — or fails the call when nothing was pushed. Any seat or the operator can still stop the leaf with `akrogon phase <slug> failed --reason "<text>"`, and a failed leaf's operator recovery back into `merge` re-enters the queue.
+The one legal move call is the operator's slot-less `akrogon phase <slug> merged`, which lands the leaf's applied batch: it pushes the tested head fast-forward, restacks once on a non-fast-forward refusal and leaves the leaf in `merge` for the next pass without failing the call, or completes the owner and moves the leaf when the push lands. Any other such call that does not land fails the call. Any seat or the operator can still stop the leaf with `akrogon phase <slug> failed --reason "<text>"`, and a failed leaf's operator recovery back into `merge` re-enters the queue.
 
 ## Operator surface
 
