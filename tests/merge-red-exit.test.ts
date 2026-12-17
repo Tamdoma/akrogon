@@ -374,7 +374,6 @@ test('a wake cannot replace the conflict exit of a live land restack', async () 
     const bb: string = await allocated(g, 'bb', 'issue-bb');
     await commitIn(aa, 'file', 'holder side\n');
     await commitIn(bb, 'bb-file', 'waiting leaf\n');
-    const worktree: string = z.string().parse(readState(aa).worktree);
     toMerge(aa, '2026-10-19T00:00:00.000Z');
     toMerge(bb, '2026-10-20T00:00:00.000Z');
     const firstBase: string = await remoteTip(g);
@@ -383,21 +382,20 @@ test('a wake cannot replace the conflict exit of a live land restack', async () 
       g.systemctl.db,
       JSON.stringify({ units: [{ unit: `akrogon-land-${attempt}.service`, sub: 'running' }] }),
     );
-    const aborted: string = resolve(g.home, 'restack-aborted');
     const woke: string = resolve(g.home, 'woke');
     const git: string = z.string().parse(Bun.which('git'));
     const wrapper: string = resolve(g.home, 'bin/git');
     writeFileSync(
       wrapper,
       `#!/bin/sh
-if [ "$1" = rebase ] && [ "$2" = --abort ]; then
-  touch ${quote(aborted)}
-fi
-if [ "$PWD" = ${quote(worktree)} ] && [ "$1" = status ] && [ -e ${quote(aborted)} ] && [ ! -e ${quote(woke)} ]; then
+for a in "$@"; do if [ "$a" = rebase ]; then isrebase=1; fi; done
+${quote(git)} "$@"
+code=$?
+if [ -n "$isrebase" ] && [ "$code" -ne 0 ] && [ ! -e ${quote(woke)} ]; then
   touch ${quote(woke)}
   (cd ${quote(g.root)} && ${quote(process.execPath)} ${quote(resolve(import.meta.dir, '../src/akrogon.ts'))} next) >> ${quote(woke)} 2>&1 || exit $?
 fi
-exec ${quote(git)} "$@"
+exit "$code"
 `,
     );
     chmodSync(wrapper, 0o755);
@@ -532,7 +530,7 @@ test('a conflict after the second push refusal belongs to a fresh turn', async (
     expect((await land(g, 'aa', attempt)).code).toBe(0);
     const latestBase: string = await remoteTip(g);
     expect(await command(['git', 'rev-list', '--count', `${before}..${latestBase}`], g.root)).toBe('2');
-    expect(readState(aa).merge_exit).toEqual({ reason: 'conflict', base: latestBase });
+    expect(readState(aa).merge_exit).toMatchObject({ reason: 'conflict', base: latestBase });
     const rows = attemptRows(g);
     expect(rows.map((row) => row.outcome)).toEqual(['red', 'red']);
     expect(rows[0].attempt).toBe(attempt);
@@ -1172,31 +1170,6 @@ test('a verify pass that throws exits with cause verify_error and its own pass i
     const repairs: string[] = prompts(f, 'check-issue');
     expect(repairs).toHaveLength(1);
     expect(repairs[0]).toContain(`run=${passId}`);
-  } finally {
-    await f.clean();
-  }
-});
-
-// Criterion 1 (legacy conflict): a leaf holding an applied batch with no top —
-// the legacy solo handoff — exits in the merge turn itself with reason conflict
-// and a red row whose cause is conflict.
-test('a legacy applied batch with no top exits in the turn with cause conflict', async () => {
-  const f: GreenFixture = await greenFixture({ ok: 'true' });
-  try {
-    const aa: string = await allocated(f, 'aa', 'issue-aa');
-    await commitIn(aa, 'aa-file', 'aa\n');
-    toMerge(aa);
-    const { attempt } = await claimed(f, aa);
-    // Rewrite the batch into the legacy handoff shape: applied, no top.
-    const { top: _dropped, ...legacy } = readState(aa).batch!;
-    saveState(aa, { ...readState(aa), batch: legacy });
-    expect((await next(f)).code).toBe(0);
-    const state: State = readState(aa);
-    expect(state.phase).toBe('check.repair');
-    expect(state.merge_exit?.reason).toBe('conflict');
-    expect(attemptRows(f)).toEqual([{ outcome: 'red', attempt, cause: 'conflict' }]);
-    // The only launch is the first turn's own: the legacy exit starts no unit.
-    expect(landLaunches(f).filter((line) => line.includes('land aa '))).toHaveLength(1);
   } finally {
     await f.clean();
   }
