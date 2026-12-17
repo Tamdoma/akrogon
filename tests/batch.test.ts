@@ -371,7 +371,9 @@ test.serial('a holder conflict reports failure and leaves the branch unchanged',
     await command(['git', 'commit', '-m', 'main-file'], f.root);
     await command(['git', 'push', 'origin', 'HEAD:main'], f.root);
     const builtOn: string = await command(['git', 'rev-parse', 'origin/main'], f.root);
-    expect(await buildStack(repo, builtOn, holder.sha)).toEqual({ ok: false });
+    const built = await buildStack(repo, builtOn, holder.sha);
+    expect(built).toMatchObject({ ok: false });
+    if (!built.ok) expect(built.refusal.trim()).not.toBe('');
     expect(await command(['git', 'rev-parse', 'holder'], f.root)).toBe(holder.sha);
     noLeftoverWorktrees(f);
   } finally {
