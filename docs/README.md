@@ -40,6 +40,7 @@ Occasional tools and maintenance commands live directly on the reference shelf.
 | Write issues by hand | Leaf folder files and `blocked-by` | [Writing issues by hand](reference/files.md#writing-issues-by-hand) and [Fields a person sets](reference/state-and-phases.md#fields-a-person-sets) |
 | Save issue records | `akrogon sync` | [Saving records with akrogon sync](reference/files.md#saving-records-with-akrogon-sync) |
 | Report an observation | `/seed-issue`, `akrogon pull` | [seed-issue](reference/skills.md#seed-issue) and [Commands (Run work)](reference/commands.md#run-work) |
+| Come back to a chart | `/revisit-issues` | [revisit-issues](reference/skills.md#revisit-issues) and [Coming back to a chart](guide/04-a-charting-session.md#coming-back-to-a-chart) |
 | Learn from work | `/learn-issues` | [learn-issues](reference/skills.md#learn-issues) |
 | Mine work for posts | `/mine-issues` | [mine-issues](reference/skills.md#mine-issues) |
 | Prune old records | `akrogon prune`, `/prune-issues` | [prune-issues](reference/skills.md#prune-issues) and [Commands (Records)](reference/commands.md#records-and-releases) |

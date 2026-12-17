@@ -9,7 +9,7 @@ There are two kinds:
 
 Chart consultants are different from seats A and B. A consultant is an hc terminal (B, C, D and so on), started by the door as its child or supplied by the operator, that chart-issues asks for an independent view while it plans a chart. Consultants help decide what to build. Execution seats do the leaf work after handoff.
 
-[`skills/lesson-rule.md`](../../skills/lesson-rule.md) and [`skills/lifecycle-rules.md`](../../skills/lifecycle-rules.md) are shared rule files, not skills you run. Every skill follows `lesson-rule.md` when it writes a lesson into `learnings/`. `plan-issue`, `implement-issue`, `check-issue` and the chart door read `lifecycle-rules.md` for shared lifecycle rules.
+[`skills/lesson-rule.md`](../../skills/lesson-rule.md), [`skills/lifecycle-rules.md`](../../skills/lifecycle-rules.md) and [`skills/chart-check.md`](../../skills/chart-check.md) are shared rule files, not skills you run. Every skill follows `lesson-rule.md` when it writes a lesson into `learnings/`. `plan-issue`, `implement-issue`, `check-issue` and the chart door read `lifecycle-rules.md` for shared lifecycle rules. `chart-issues` and `revisit-issues` read `chart-check.md` for the shared chart check.
 
 ## chart-issues
 
@@ -17,6 +17,13 @@ Chart consultants are different from seats A and B. A consultant is an hc termin
 - **When to use:** you have notes, reports or seeds and need to decide what to build before any code is written.
 - **Who starts it:** you. It is operator-invoked only. It asks you questions in chat. Semi-autopilot and Full autopilot run only when you switch them on in words.
 - **Source:** [`skills/chart-issues/SKILL.md`](../../skills/chart-issues/SKILL.md)
+
+## revisit-issues
+
+- **Result:** a plain-word report on one chart after time away, judging what landed and what still holds, plus the full current fork when it waits on your answer. It writes nothing until you reply (`yes` closes a chart the check finds not needed any more, `continue` or an answer to the printed fork hands back to `chart-issues` keeping its signposts, and any other reply leaves records untouched). See [Coming back to a chart](../guide/04-a-charting-session.md#coming-back-to-a-chart).
+- **When to use:** you are returning to a chart after time away and want to see where it stands before changing anything.
+- **Who starts it:** you. It is operator-invoked only.
+- **Source:** [`skills/revisit-issues/SKILL.md`](../../skills/revisit-issues/SKILL.md)
 
 ## plan-issue
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-labelledby="t d">
   <title id="t">Full autopilot</title>
-  <desc id="d">The Charting modes table with Full autopilot highlighted. The charting agent answers the signposts and every fork, may order the handed charts but never drops one, and every chart that hands off work uses Lifecycle.</desc>
+  <desc id="d">The Charting modes table with Full autopilot highlighted. The charting agent answers the signposts and every fork, except a fork that replaces an answer you gave. It may order the handed charts but never drops one, and every chart that hands off work uses Lifecycle.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -21,7 +21,7 @@
   <rect x="0.75" y="0.75" width="958.5" height="418.5" rx="14" fill="#f4f1e6" stroke="#c4c0b3" stroke-width="1.5"/>
 
   <text class="h" x="40" y="48">Full autopilot</text>
-  <text class="soft" x="40" y="72">The charting agent answers the signposts and every fork</text>
+  <text class="soft" x="40" y="72">The charting agent answers the signposts and the forks</text>
 
   <text x="40" y="195">Who answers signposts</text>
   <text x="40" y="255">Who answers each fork</text>
@@ -40,7 +40,8 @@
   <rect class="box" x="486" y="166" width="206" height="48" rx="9"/>
   <text class="soft" x="589" y="195" text-anchor="middle">You, once per session</text>
   <rect class="box" x="486" y="226" width="206" height="48" rx="9"/>
-  <text class="soft" x="589" y="255" text-anchor="middle">Charting agent</text>
+  <text class="soft" x="589" y="247" text-anchor="middle">Charting agent</text>
+  <text class="soft" x="589" y="265" text-anchor="middle">unless it replaces your answer</text>
   <rect class="box" x="486" y="286" width="206" height="48" rx="9"/>
   <text class="soft" x="589" y="315" text-anchor="middle">No, Lifecycle only</text>
   <rect class="key" x="710" y="100" width="206" height="52" rx="9"/>
@@ -48,10 +49,11 @@
   <rect class="key" x="710" y="166" width="206" height="48" rx="9"/>
   <text x="813" y="195" text-anchor="middle">Charting agent</text>
   <rect class="key" x="710" y="226" width="206" height="48" rx="9"/>
-  <text x="813" y="255" text-anchor="middle">Charting agent</text>
+  <text x="813" y="247" text-anchor="middle">Charting agent</text>
+  <text class="soft" x="813" y="265" text-anchor="middle">unless it replaces your answer</text>
   <rect class="key" x="710" y="286" width="206" height="48" rx="9"/>
   <text x="813" y="315" text-anchor="middle">No, Lifecycle only</text>
-  <text x="40" y="368">The charting agent answers the signposts and every fork, as its own picks.</text>
+  <text x="40" y="368">The charting agent answers the signposts and forks, as its own picks. A fork that replaces your answer waits for you.</text>
   <text x="40" y="392">It may order the charts you handed it, but it never drops one.</text>
 
   <g transform="translate(838 398)"><title>Tamdoma</title>

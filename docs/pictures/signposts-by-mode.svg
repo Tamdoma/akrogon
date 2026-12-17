@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 410" width="960" height="410" role="img" aria-labelledby="t d">
   <title id="t">Signposts by Charting mode</title>
-  <desc id="d">Who answers in each Charting mode. No autopilot: you answer signposts and forks, and an unanswered signpost is asked again. Semi-autopilot: you answer signposts once, the charting agent answers forks, and standing values fill an unanswered signpost. Full autopilot: the charting agent answers both.</desc>
+  <desc id="d">Who answers in each Charting mode. No autopilot: you answer signposts and forks, and an unanswered signpost is asked again. Semi-autopilot: you answer signposts once, the charting agent answers forks, and standing values fill an unanswered signpost. Full autopilot: the charting agent answers both. In both autopilot modes a fork that replaces your answer is still yours.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -44,9 +44,11 @@
   <rect class="key" x="235" y="226" width="220" height="56" rx="9"/>
   <text x="345" y="259" text-anchor="middle">You</text>
   <rect class="box" x="475" y="226" width="220" height="56" rx="9"/>
-  <text x="585" y="259" text-anchor="middle">Charting agent</text>
+  <text x="585" y="251" text-anchor="middle">Charting agent</text>
+  <text class="soft" x="585" y="270" text-anchor="middle">unless it replaces your answer</text>
   <rect class="box" x="715" y="226" width="205" height="56" rx="9"/>
-  <text x="817" y="259" text-anchor="middle">Charting agent</text>
+  <text x="817" y="251" text-anchor="middle">Charting agent</text>
+  <text class="soft" x="817" y="270" text-anchor="middle">unless it replaces your answer</text>
 
   <!-- row: unanswered signpost -->
   <text x="40" y="324">Unanswered</text>

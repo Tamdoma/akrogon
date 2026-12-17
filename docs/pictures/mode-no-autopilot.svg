@@ -40,7 +40,8 @@
   <rect class="box" x="486" y="166" width="206" height="48" rx="9"/>
   <text class="soft" x="589" y="195" text-anchor="middle">You, once per session</text>
   <rect class="box" x="486" y="226" width="206" height="48" rx="9"/>
-  <text class="soft" x="589" y="255" text-anchor="middle">Charting agent</text>
+  <text class="soft" x="589" y="247" text-anchor="middle">Charting agent</text>
+  <text class="soft" x="589" y="265" text-anchor="middle">unless it replaces your answer</text>
   <rect class="box" x="486" y="286" width="206" height="48" rx="9"/>
   <text class="soft" x="589" y="315" text-anchor="middle">No, Lifecycle only</text>
   <rect class="box" x="710" y="100" width="206" height="52" rx="9"/>
@@ -48,7 +49,8 @@
   <rect class="box" x="710" y="166" width="206" height="48" rx="9"/>
   <text class="soft" x="813" y="195" text-anchor="middle">Charting agent</text>
   <rect class="box" x="710" y="226" width="206" height="48" rx="9"/>
-  <text class="soft" x="813" y="255" text-anchor="middle">Charting agent</text>
+  <text class="soft" x="813" y="247" text-anchor="middle">Charting agent</text>
+  <text class="soft" x="813" y="265" text-anchor="middle">unless it replaces your answer</text>
   <rect class="box" x="710" y="286" width="206" height="48" rx="9"/>
   <text class="soft" x="813" y="315" text-anchor="middle">No, Lifecycle only</text>
   <text x="40" y="368">You answer the signposts round and every fork yourself.</text>

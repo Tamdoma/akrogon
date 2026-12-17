@@ -6,9 +6,9 @@ Setting direction once up front keeps a charting session aligned with your busin
 
 **Signposts are your ranked priorities, hard limits, and the order of the session's charts (including any chart you choose to drop). They are asked once per session, before any territory map (except when a single false note closes at [opening](04-a-charting-session.md#opening-a-session)).**
 
-![One charting session in the c- tab: your first message, the signposts asked once, the territory map, then charts 1, 2 and 3. Waits, compaction and handovers stay inside the session. Signposts hold ranked priorities, hard limits and the chart order, including drops.](../pictures/signposts-session.svg)
+![One charting session in the c- tab: your first message, the signposts asked once, the territory map, then charts 1, 2 and 3. Waits, compaction and handovers stay inside the session. A new charting run starts a new session, and a chart continued from /revisit-issues keeps its signposts. Signposts hold ranked priorities, hard limits and the chart order, including drops.](../pictures/signposts-session.svg)
 
-A single charting session covers everything from your first message in the `c-` tab until you start a new charting run. It survives waits, conversation compaction (summarizing a long chat), and automatic handovers between charts. If you resume an unfinished chart in a later session, it uses the new session's signposts rather than stale ones from days ago.
+A single charting session covers everything from your first message in the `c-` tab until you start a new charting run. It survives waits, conversation compaction (summarizing a long chat), and automatic handovers between charts. A chart continued from a [`/revisit-issues`](04-a-charting-session.md#coming-back-to-a-chart) report stays in its own session and keeps its signposts without asking them again. If you resume an unfinished chart in a new `/chart-issues` run instead, it uses the new session's signposts rather than stale ones from days ago.
 
 ## How the signposts round works
 
@@ -33,7 +33,7 @@ Once answered, the charting agent prints one short account stating what the sess
 
 Who answers the signposts round depends on your [Charting mode](06-charting-mode.md):
 
-![Who answers in each Charting mode. No autopilot: you answer signposts and forks, and an unanswered signpost is asked again. Semi-autopilot: you answer signposts once, the charting agent answers forks, and standing values fill an unanswered signpost. Full autopilot: the charting agent answers both.](../pictures/signposts-by-mode.svg)
+![Who answers in each Charting mode. No autopilot: you answer signposts and forks, and an unanswered signpost is asked again. Semi-autopilot: you answer signposts once, the charting agent answers forks, and standing values fill an unanswered signpost. Full autopilot: the charting agent answers both. In both autopilot modes a fork that replaces your answer is still yours.](../pictures/signposts-by-mode.svg)
 
 | Charting mode | Who answers signposts | Who answers the forks after | If you leave a material signpost unanswered |
 |---|---|---|---|

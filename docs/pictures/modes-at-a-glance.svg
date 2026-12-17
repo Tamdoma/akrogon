@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-labelledby="t d">
   <title id="t">The three Charting modes</title>
-  <desc id="d">A table of the three Charting modes. Under No autopilot you answer signposts and every fork and Direct can be offered. Under Semi-autopilot you answer signposts once and the charting agent answers each fork. Under Full autopilot the charting agent answers both. Both autopilot modes use Lifecycle only.</desc>
+  <desc id="d">A table of the three Charting modes. Under No autopilot you answer signposts and every fork and Direct can be offered. Under Semi-autopilot you answer signposts once and the charting agent answers each fork. Under Full autopilot the charting agent answers both. In both autopilot modes a fork that replaces an answer you gave is still yours, and only Lifecycle is used.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -40,7 +40,8 @@
   <rect class="box" x="486" y="166" width="206" height="48" rx="9"/>
   <text x="589" y="195" text-anchor="middle">You, once per session</text>
   <rect class="box" x="486" y="226" width="206" height="48" rx="9"/>
-  <text x="589" y="255" text-anchor="middle">Charting agent</text>
+  <text x="589" y="247" text-anchor="middle">Charting agent</text>
+  <text class="soft" x="589" y="265" text-anchor="middle">unless it replaces your answer</text>
   <rect class="box" x="486" y="286" width="206" height="48" rx="9"/>
   <text x="589" y="315" text-anchor="middle">No, Lifecycle only</text>
   <rect class="box" x="710" y="100" width="206" height="52" rx="9"/>
@@ -48,7 +49,8 @@
   <rect class="box" x="710" y="166" width="206" height="48" rx="9"/>
   <text x="813" y="195" text-anchor="middle">Charting agent</text>
   <rect class="box" x="710" y="226" width="206" height="48" rx="9"/>
-  <text x="813" y="255" text-anchor="middle">Charting agent</text>
+  <text x="813" y="247" text-anchor="middle">Charting agent</text>
+  <text class="soft" x="813" y="265" text-anchor="middle">unless it replaces your answer</text>
   <rect class="box" x="710" y="286" width="206" height="48" rx="9"/>
   <text x="813" y="315" text-anchor="middle">No, Lifecycle only</text>
   <text x="40" y="368">You turn on a mode in your own words in your c- tab.</text>

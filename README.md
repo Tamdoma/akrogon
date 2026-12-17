@@ -45,4 +45,4 @@ Read the 12 guide pages in order, or open [Docs home](docs/README.md) for the fu
 11. [While you are away](docs/guide/11-while-you-are-away.md): start and stop the optional 20-minute watcher in your `w-` tab to nudge waiting tasks and investigate failures overnight.
 12. [When work stops](docs/guide/12-when-work-stops.md): recover failed tasks, park issues, pause a repository, stop a task or check run, and read common command refusals.
 
-See [Docs home](docs/README.md) for occasional tools (`akrogon sync`, `/seed-issue`, `/learn-issues`, `akrogon rollback`, and reporting commands) and the complete reference shelf.
+See [Docs home](docs/README.md) for occasional tools (`akrogon sync`, `/seed-issue`, `/revisit-issues`, `/learn-issues`, `/mine-issues`, `akrogon prune`, `akrogon rollback`, and reporting commands) and the complete reference shelf.

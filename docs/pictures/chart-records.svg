@@ -29,7 +29,7 @@
 
   <rect class="key" x="40" y="134" width="564" height="32" rx="8"/>
   <text class="mono" x="54" y="155">CHART.md</text>
-  <text class="soft" x="262" y="155">destination, Build route, forks, Fog, status</text>
+  <text class="soft" x="262" y="155">destination, Build route, last check, forks, Fog, status</text>
   <text class="mono" x="54" y="187">INTAKE.md</text>
   <text class="soft" x="262" y="187">your original notes and mirrored issues</text>
   <text class="mono" x="54" y="219">forks/signposts.md</text>

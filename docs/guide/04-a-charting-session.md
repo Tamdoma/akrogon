@@ -30,6 +30,41 @@ In its first reply, the charting agent confirms three things:
 
 When a session's only intake is one note, with no operator decision section that counts, and the charting agent proves on the remote default branch that the whole note is false, it can end there with no consultants, signposts, needs sheet, or territory map. Under No autopilot it shows the proof and you answer `close` or `chart`; under autopilot it closes the chart itself. A linked GitHub report stays open for you to close.
 
+### Coming back to a chart
+
+After a few days away, go back to the `c-` tab and type `/revisit-issues`. It tells you where the chart stands and whether it still makes sense. Nothing in the chart changes until you reply.
+
+It picks the chart this tab worked on last. Name another one with `/revisit-issues <chart>`. When it finds no chart for this tab, it lists the open ones and asks which to read. When another terminal holds the chart, or nobody can say who holds it, you get the report and no offer to write.
+
+For an unfinished chart the report has five short parts:
+
+1. **What this is**: the chart and its goal.
+2. **What is done**.
+3. **What changed and what it means**: work that landed, other charts, and whether each wait is still real.
+4. **What is left**, with anything that could not be checked.
+5. **One next step**, with the exact words to reply.
+
+If a question is waiting for your answer, it follows in full, with what landed worked in. A finished chart gets a shorter report: what happened to the work it handed off, and which other charts are open.
+
+| Your reply | What happens |
+|---|---|
+| `yes`, when it proposes to close | The chart is marked closed, with a note of what stays open. No folder is deleted. |
+| `continue` | Charting goes on in this conversation from the next step, with the signposts you already gave. |
+| An answer to the printed question, such as `1a` | The same as `continue`, with your answer recorded. |
+| Anything else | Nothing is written. |
+
+In a new conversation, plain `continue` or a bare answer goes on under **No autopilot**. To bring an autopilot mode back, reply with the words the report prints, such as `continue semi-autopilot`.
+
+For example, you left the `weekly-client-report` chart of `client-portal` for four days:
+
+```text
+/revisit-issues weekly-client-report
+```
+
+The report says that a shared report query landed on `main`, that the chart is still needed, and that the question about the date window is still open. The question follows. You reply `1a`, and charting goes on from there.
+
+Charting runs the same [check](../../skills/chart-check.md) by itself when it picks up an existing chart, after compaction, and when you write on a later day. The full rules are in the [revisit-issues skill](../../skills/revisit-issues/SKILL.md).
+
 ## What consultants do during charting
 
 **Consultants** are independent helper agents (`B`, `C`, `D`, and so on) that advise the charting agent while you plan. They are not the fresh **slot A (the builder)** and **slot B (the reviewer)** that later build a Lifecycle task.
@@ -109,7 +144,7 @@ If your session has more than one chart, the charting agent moves straight to th
 
 Every chart stays saved under `issues/chart/<slug>/` even after hand-off:
 
-- `CHART.md`: destination, chosen Build route, settled forks, open forks in order, Fog, Off route (exclusions only), Waiting steps and Done steps, mode history, and final status marker (`Handed off`, `Closed`, or `Held`).
+- `CHART.md`: destination, chosen Build route, the `Checked:` line (time and fetched remote commit from the map or last complete check), settled forks, open forks in order, Fog, Off route (exclusions only), Waiting steps and Done steps, mode history, and final status marker (`Handed off`, `Closed`, or `Held`).
 - `INTAKE.md`: your original notes and any mirrored GitHub issues, kept separate from agent findings.
 - `forks/signposts.md`: the session's signposts and needs sheet.
 - `forks/<fork-slug>.md`: each question, its evidence, and its settled answer.

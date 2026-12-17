@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-labelledby="t d">
   <title id="t">Signposts once per session</title>
-  <desc id="d">One charting session in the c- tab: your first message, the signposts asked once, the territory map, then charts 1, 2 and 3. Waits, compaction and handovers stay inside the session. Signposts hold ranked priorities, hard limits and the chart order, including drops.</desc>
+  <desc id="d">One charting session in the c- tab: your first message, the signposts asked once, the territory map, then charts 1, 2 and 3. Waits, compaction and handovers stay inside the session. A new charting run starts a new session, and a chart continued from /revisit-issues keeps its signposts. Signposts hold ranked priorities, hard limits and the chart order, including drops.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -67,7 +67,8 @@
   <path class="line" d="M500 228 V236 H913 V228"/>
   <text x="706" y="262" text-anchor="middle">Waits, compaction and handovers</text>
   <text class="soft" x="706" y="282" text-anchor="middle">all stay inside the same session</text>
-  <text class="soft" x="913" y="344" text-anchor="end">a new charting run starts a new session</text>
+  <text class="soft" x="913" y="324" text-anchor="end">a new charting run starts a new session</text>
+  <text class="soft" x="913" y="344" text-anchor="end">a chart continued from <tspan class="mono">/revisit-issues</tspan> keeps its signposts</text>
 
   <g transform="translate(838 398)"><title>Tamdoma</title>
   <text x="0" y="0" text-anchor="end" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: .04em; fill: #5e7355;">created by</text>

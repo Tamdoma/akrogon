@@ -13,12 +13,12 @@ They are two independent choices, with one firm rule linking them: **the Direct 
 | Charting mode | Who answers signposts | Who answers each fork | Direct route offered? | Best fit |
 |---|---|---|---|---|
 | **No autopilot** (default) | You | You | Yes (when eligible) | New features, client-facing decisions, small fast changes built today |
-| **Semi-autopilot** | You (once per session) | Charting agent | No (Lifecycle only) | Overnight batch where you want to set priorities and limits first |
-| **Full autopilot** | Charting agent | Charting agent | No (Lifecycle only) | Overnight batch of low-stakes, well-bounded work you will review in the morning |
+| **Semi-autopilot** | You (once per session) | Charting agent (except replacing your answer) | No (Lifecycle only) | Overnight batch where you want to set priorities and limits first |
+| **Full autopilot** | Charting agent | Charting agent (except replacing your answer) | No (Lifecycle only) | Overnight batch of low-stakes, well-bounded work you will review in the morning |
 
 You turn on a Charting mode in your own words inside your `c-` tab, with no fixed command syntax required. The charting agent reads your intent and the scope of work you hand it. Both Semi-autopilot and Full autopilot require running inside herdr (`hc`, herdr's background controller); outside herdr, the charting agent tells you autopilot cannot start.
 
-![A table of the three Charting modes. Under No autopilot you answer signposts and every fork and Direct can be offered. Under Semi-autopilot you answer signposts once and the charting agent answers each fork. Under Full autopilot the charting agent answers both. Both autopilot modes use Lifecycle only.](../pictures/modes-at-a-glance.svg)
+![A table of the three Charting modes. Under No autopilot you answer signposts and every fork and Direct can be offered. Under Semi-autopilot you answer signposts once and the charting agent answers each fork. Under Full autopilot the charting agent answers both. In both autopilot modes a fork that replaces an answer you gave is still yours, and only Lifecycle is used.](../pictures/modes-at-a-glance.svg)
 
 ## No autopilot
 
@@ -41,9 +41,9 @@ Just open `/chart-issues` in `c-client-portal` without asking for autopilot:
 
 ## Semi-autopilot
 
-Under **Semi-autopilot**, you answer the signposts round once for the whole session, and the charting agent answers every fork, split proposal, and hand-off review after that.
+Under **Semi-autopilot**, you answer the signposts round once for the whole session, and the charting agent answers every fork (except a fork that replaces an answer you gave), split proposal, and hand-off review after that.
 
-![The Charting modes table with Semi-autopilot highlighted. You answer the signposts once, then the charting agent answers each fork and records it as its own pick with a reason. Every chart that hands off work uses Lifecycle.](../pictures/mode-semi-autopilot.svg)
+![The Charting modes table with Semi-autopilot highlighted. You answer the signposts once, then the charting agent answers each fork, except a fork that replaces an answer you gave, and records it as its own pick with a reason. Every chart that hands off work uses Lifecycle.](../pictures/mode-semi-autopilot.svg)
 
 At each decision point, the charting agent answers the question itself using inspected evidence and your signposts, falling back where your signposts are silent to standing engineering values (simplicity, function over form, removing over adding, systems thinking, speed, and price). Each pick names the signpost that decided it: the signpost option code when a printed option settled it, the signpost number with your words or the standing value when a signpost settled it without a printed option, or the evidence or standing value alone when no signpost speaks to it. Instead of printing the full round for itself, it writes a short decision record in the fork file: each question with its research line (the evidence tier, the source with its path or URL and the date it was read, a one-sentence finding, and what that finding changed in the question) and each option with its reason and cost, the evidence and any standing consultant dissent, and its pick with the reason and the rejected options, marked as its own choice (never as your words). The record has no drawings, no plain-words rewrite and no challenge check. Any round you answer keeps the full shape, and the hand-off review keeps its usual contents. When two options stay tied after the checks, a small difference that a quick free local check can decide is settled by a test inside the task. Otherwise the standing values decide, and the losing view stays recorded.
 
@@ -64,9 +64,9 @@ You can also switch Semi-autopilot on mid-chart by naming the chart in `c-client
 
 ## Full autopilot
 
-Under **Full autopilot**, the charting agent answers **both** the signposts and every fork after them.
+Under **Full autopilot**, the charting agent answers **both** the signposts and every fork after them, except a fork that replaces an answer you gave.
 
-![The Charting modes table with Full autopilot highlighted. The charting agent answers the signposts and every fork, may order the handed charts but never drops one, and every chart that hands off work uses Lifecycle.](../pictures/mode-full-autopilot.svg)
+![The Charting modes table with Full autopilot highlighted. The charting agent answers the signposts and every fork, except a fork that replaces an answer you gave. It may order the handed charts but never drops one, and every chart that hands off work uses Lifecycle.](../pictures/mode-full-autopilot.svg)
 
 In its first reply, the charting agent echoes the mode, your handed list of work, the consultants, its signpost picks (recorded clearly as its own), and a preview of the session's needs sheet. A session whose one note it closes at Open, with proof that the note's whole premise is false, has no signposts or needs sheet, so that reply says "none, closed at Open" for them. It may order the charts you handed it, but it can never drop one. Any drop it would make is noted for you instead.
 
@@ -103,9 +103,11 @@ Autopilot never crosses human-only boundaries. If a chart hits any of the follow
 - **A new-chart proposal**: when charting uncovers required work that needs its own separate destination, the charting agent parks the waiting chart, sends one attention alert, and asks one fixed question: `"chart <X> on its own (yes) or bring it into <waiting chart> (no)?"`.
 - **A blocking finding on a GitHub seed's operator decision**, where the pre-decided requirement cannot be built or verified as written (sends one attention alert).
 - **A conflict between your own answers** (such as two seed decisions contradicting each other, or a seed decision clashing with your reply).
+- **Closing a chart the check finds not needed any more**: waits for your `yes` before closing, sending one attention alert (`akrogon notice --attention`).
+- **A fork that replaces one of your own answers**: when landed code breaks a decision you made (it can no longer be built or proven as written, or clashes with another taken decision), the charting agent prints that fork in full for you, parks the chart, and sends one attention alert.
 - **A refused hand-off or no consultant left**: when a hand-off check refuses the hand-off, or no consultant is left to check the written task files (sends one attention alert).
 
-![A handed list of charts under autopilot. Chart 2 hits a human-only boundary such as a needs-sheet row, a grant, a late need, a new-chart proposal, a seed finding, conflicting answers, a refused hand-off, or no consultant left to check the task files. It parks, the charting agent moves on to the next chart and alerts you, and your next message resumes it.](../pictures/autopilot-waits.svg)
+![A handed list of charts under autopilot. Chart 2 hits a human-only boundary such as a needs-sheet row, a grant, a late need, a new-chart proposal, a seed finding, conflicting answers, closing a chart no longer needed, a fork that replaces your answer, a refused hand-off, or no consultant left to check the task files. It parks, the charting agent moves on to the next chart and alerts you, and your next message resumes it.](../pictures/autopilot-waits.svg)
 
 Your next message in `c-client-portal` (such as adding a key or answering `"yes"`) resumes the waiting chart while keeping autopilot active.
 
