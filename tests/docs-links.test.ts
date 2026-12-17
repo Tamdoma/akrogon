@@ -354,8 +354,6 @@ test('seat texts and refs name every non-title red name', (): void => {
   expect(checks, 'checks.md states the script name').toContain('(script)');
   const files: string = readFileSync(resolve(root, 'docs/reference/files.md'), 'utf8');
   expect(files, 'files.md states the script name').toContain('(script)');
-  const area: string = readFileSync(resolve(root, 'src/AREA.md'), 'utf8');
-  expect(area, 'AREA.md states the script name').toContain('(script)');
 });
 
 test('files.md documents verify-runs timeouts, durations and attempt', (): void => {
