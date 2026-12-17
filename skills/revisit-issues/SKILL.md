@@ -48,7 +48,7 @@ An unfinished chart's report has five parts in this order, short and with no com
 
 When the current fork waits on the operator's answer, that fork follows the report in full, in the round shape the chart-issues skill's round file defines, drawing included, with what landed worked in. Settled choices are marked and the option numbers kept. If what landed makes the question wrong, or it is not researched yet, the report says so and charting prepares it on `continue`. This skill never researches a round.
 
-An ended chart gets a shorter report: whether its handed-off work shipped, is running, failed or still owes a step (from `akrogon status` and the leaves' records), then every other open chart of the repo named in one line, or that nothing is left. The five parts belong to unfinished charts only.
+An ended chart gets a shorter report: whether its handed-off work shipped, is running, failed or still owes a step (from `akrogon status` and the leaves' records), then every other open chart of the repo named in one line, with no judgment on those charts, or that nothing is left. The five parts belong to unfinished charts only.
 
 ## The reply
 
