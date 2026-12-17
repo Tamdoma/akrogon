@@ -43,7 +43,7 @@
 
   <rect class="box" x="52" y="340" width="360" height="58" rx="9"/>
   <text x="72" y="364">4 Writes implementation/report.md</text>
-  <text class="soft" x="72" y="386">changed files, results, known limitations</text>
+  <text class="soft" x="72" y="386">changed files, deferred pages, results, limits</text>
 
   <rect class="box frame" x="528" y="76" width="400" height="344" rx="12"/>
   <text class="h2" x="548" y="106">Slot B (the reviewer)</text>
