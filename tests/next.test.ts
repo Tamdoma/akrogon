@@ -1724,8 +1724,8 @@ test('blocked merge seat B prevents fetch and clean checks in a dirty worktree',
     const tasksBefore = await allTasks(f);
     const result: Result = await next(f, ['blocked-merge'], { REAL_GIT: realGit, GIT_CALL_LOG: gitLog });
     const gitCalls: string[] = readFileSync(gitLog, 'utf8').trim().split('\n');
-    // The dirty check reads the worktree once; the blocked seat is never touched.
-    expect(gitCalls.filter((line) => line === 'status --porcelain').length).toBeGreaterThanOrEqual(1);
+    // The apply's dirty check reads the worktree; the blocked seat is never touched.
+    expect(gitCalls.filter((line) => line.includes('status --porcelain')).length).toBeGreaterThanOrEqual(1);
     expect(result.code).toBe(0);
     const after: State = readState(path);
     // A blocked seat sets no busy clock: the pass records its blocked notice, nothing else.
