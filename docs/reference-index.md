@@ -1,8 +1,8 @@
 # Reference
 
-- [Command](../src/AREA.md): lifecycle commands, configuration and dispatch. Prompt delivery is one attempt per pass with timeout settlement. Lifecycle seats use the resolved repo session. `akrogon direct` checks both seats in the caller's `HC_SESSION`. Later checks and broadcasts for direct seats use the sessions stored in their seat refs.
-- [Tests](../tests/AREA.md): command scenarios and isolated fixtures.
-- [Skills](../skills/AREA.md): the twelve agent workflows and their supporting resources.
-- [Documentation](README.md): the human docs home. [reference/where-things-go.md](reference/where-things-go.md) names where each fact lives.
-- [Issue records](../issues/): configuration, charts and lifecycle records.
-- [Learnings](../learnings/): active lessons and preserved history.
+- [Command](../src/AREA.md): `src/` entry points
+- [Tests](../tests/AREA.md): `tests/` entry points
+- [Skills](../skills/AREA.md): `skills/` entry points
+- [Documentation](README.md): docs pages, [pictures](reference/where-things-go.md)
+- [Issue records](../issues/): charts, leaf records
+- [Learnings](../learnings/): lessons, history

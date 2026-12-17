@@ -137,6 +137,15 @@ The refusal starts with `Changed test files need a citation:` and lists one read
 
 Whether a test may change at all is a seat rule, not a trailer question. See [check-issue](../../skills/check-issue/SKILL.md).
 
+## Writing tests
+
+These rules apply to tests in this repo:
+
+- Wait on an event (a file, a line, a unit state) bounded by `WAIT_MS` in [tests/helpers.ts](../../tests/helpers.ts), and never on a fixed sleep or a shorter window. A marker another process reads is published by write-then-rename, and its reader waits on its content (`readMarker`), not on its existence.
+- A name that is host-wide (a systemd unit, a slice, a socket) carries the pid or a random id, so two suites on one host never share it.
+- Tests that share global state use `test.serial`; [bunfig.toml](../../bunfig.toml) otherwise runs test files concurrently.
+- Clean up what a test starts on the host (units, slices, cores, processes); its fixture stops it. The per-test-process scratch setup lives in [tests/isolation.ts](../../tests/isolation.ts).
+
 ## akrogon guard
 
 `akrogon guard` protects checks from picking up packages that are not the checkout's own:
