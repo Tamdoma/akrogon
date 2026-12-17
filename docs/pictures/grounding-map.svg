@@ -65,8 +65,8 @@
 
   <rect class="box" x="348" y="318" width="264" height="84" rx="9"/>
   <text x="480" y="346" text-anchor="middle">Building</text>
-  <text class="soft" x="480" y="368" text-anchor="middle">works from that</text>
-  <text class="soft" x="480" y="384" text-anchor="middle">read-first list</text>
+  <text class="soft" x="480" y="368" text-anchor="middle">works from that list;</text>
+  <text class="soft" x="480" y="384" text-anchor="middle">docs checked before verify</text>
 
   <rect class="box" x="656" y="318" width="264" height="84" rx="9"/>
   <text x="788" y="346" text-anchor="middle">Reviewing</text>

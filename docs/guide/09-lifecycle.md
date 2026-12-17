@@ -97,7 +97,7 @@ Any active phase can also stop in `failed` when a seat hits a blocker only a per
 
 ## Slot A (the builder)
 
-![Slot A (the builder) plans with plan.md and red-first tests, builds the plan, runs akrogon verify and writes implementation/report.md, then passes the work to slot B (the reviewer). Slot B reviews it in check.review, repairs most Fixes in check.repair, and the leaf moves to merge.](../pictures/slot-a-and-b.svg)
+![Slot A (the builder) plans with plan.md and red-first tests, builds the plan, has the docs checked as a step of its own, runs akrogon verify and writes implementation/report.md, then passes the work to slot B (the reviewer). Slot B reviews it in check.review, repairs most Fixes in check.repair, and the leaf moves to merge.](../pictures/slot-a-and-b.svg)
 
 **Slot A** is the fresh builder seat that plans `csv-export`, writes the code, proves every done-criterion, and handles any repair exceptions sent back from review. (Slot A is separate from the charting agent you talked to in `c-client-portal`.)
 
@@ -117,7 +117,7 @@ At the `plan.synthesis` to `implement` transition, Akrogon snapshots every file 
 
 Next, Akrogon prompts slot A with [implement-issue](../../skills/implement-issue/SKILL.md). Slot A refreshes branch `csv-export` onto `<remote>/<default_branch>`, then builds the plan itself: it reads the brief, design, `plan.md` and committed tests and decides the implementation once, in code, keeping every gap decision. Each kept test that never went red and each new test file gets one deliberate break of the real code, except a new test file whose planning run already showed it red for the real reason while the kept tests stayed green. Slot A may use read-only helper agents but never hands an edit or a commit to another agent. When `design.md` holds a tie block, slot A builds the preferred option first and the other only when its result can still change the winner, runs the design's check, keeps only the winner, and stops if neither passes. An older plan written in waves is implemented in wave order. Before the implement prompt, Akrogon clears slot A's planning session in the same terminal (`/clear` or `/new`), or reopens slot A in the same tab when the harness cannot show a fresh session, so building starts from the plan files rather than the planning conversation.
 
-After the last implementation step, slot A refreshes the branch again, has the docs checked as a step of its own by a read-only helper given only the worktree, the diff and the task (or itself in `check.fix` and when no helper returns a usable answer) and corrects what it finds, reruns affected done-criterion proofs through `akrogon run-check`, and runs **`akrogon verify`** in the leaf worktree on the latest committed tip (`HEAD`). `akrogon verify` checks out that commit fresh, runs `setup` and every configured `checks` command, and writes the leaf green receipt that entering review requires. Seats never run `merge_checks` (those belong to the command's merge run).
+After the last implementation step, slot A refreshes the branch again, has the docs checked as a step of its own by a read-only helper given only the worktree, the diff and the task (or itself in `check.fix` and when no helper returns a usable answer) and corrects what it finds, except on a page the design leaves to another named leaf or step which it names in the report, reruns affected done-criterion proofs through `akrogon run-check`, and runs **`akrogon verify`** in the leaf worktree on the latest committed tip (`HEAD`). `akrogon verify` checks out that commit fresh, runs `setup` and every configured `checks` command, and writes the leaf green receipt that entering review requires. Seats never run `merge_checks` (those belong to the command's merge run).
 
 Finally, slot A writes `implementation/report.md` (changed files, commands and pasted results, proof commits, base and HEAD commits, known limitations) and moves the leaf forward with `akrogon phase csv-export check.review --slot A`.
 
@@ -151,7 +151,7 @@ Slot B hands a Fix back to slot A under a `Handed to A` heading in `review-B.md`
 - A refused land gate whose cause needs more than a mechanical fix.
 - Removing an added test that was a criterion's only proof when B cannot run the recorded run that would replace it.
 
-When any `Handed to A` item remains, slot B moves the leaf to `check.fix`, which increments `fix_rounds`. In `check.fix`, slot A repairs only the `Handed to A` list itself, refreshes, verifies, appends to `implementation/report.md`, and moves back to `check.review`.
+When any `Handed to A` item remains, slot B moves the leaf to `check.fix`, which increments `fix_rounds`. In `check.fix`, slot A repairs only the `Handed to A` list itself, refreshes, checks the docs itself as a step of its own, verifies, appends to `implementation/report.md`, and moves back to `check.review`.
 
 On every re-check after a repair round (**`fix_rounds > 0`**), **only slot B** runs `check.review`, inspecting only the repair diff since the prior reviewed head. Once slot B reports `ready` or `nits`, `csv-export` moves to `merge`.
 

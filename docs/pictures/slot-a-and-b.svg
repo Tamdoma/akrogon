@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-labelledby="t d">
   <title id="t">Slot A builds, slot B reviews</title>
-  <desc id="d">Slot A (the builder) plans with plan.md and red-first tests, builds the plan, runs akrogon verify and writes implementation/report.md, then passes the work to slot B (the reviewer). Slot B reviews it in check.review, repairs most Fixes in check.repair, and the leaf moves to merge.</desc>
+  <desc id="d">Slot A (the builder) plans with plan.md and red-first tests, builds the plan, has the docs checked as a step of its own, runs akrogon verify and writes implementation/report.md, then passes the work to slot B (the reviewer). Slot B reviews it in check.review, repairs most Fixes in check.repair, and the leaf moves to merge.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -38,8 +38,8 @@
   <text class="soft" x="72" y="242">builds the plan alone</text>
 
   <rect class="box" x="52" y="268" width="360" height="58" rx="9"/>
-  <text x="72" y="292">3 Runs akrogon verify</text>
-  <text class="soft" x="72" y="314">checks HEAD, writes the green receipt</text>
+  <text x="72" y="292">3 Has docs checked, runs verify</text>
+  <text class="soft" x="72" y="314">docs step first; HEAD + green receipt</text>
 
   <rect class="box" x="52" y="340" width="360" height="58" rx="9"/>
   <text x="72" y="364">4 Writes implementation/report.md</text>
