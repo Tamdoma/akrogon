@@ -117,9 +117,13 @@ At the `plan.synthesis` to `implement` transition, Akrogon snapshots every file 
 
 Next, Akrogon prompts slot A with [implement-issue](../../skills/implement-issue/SKILL.md). Slot A refreshes branch `csv-export` onto `<remote>/<default_branch>`, then builds the plan itself: it reads the brief, design, `plan.md` and committed tests and decides the implementation once, in code, keeping every gap decision. Each kept test that never went red and each new test file gets one deliberate break of the real code, except a new test file whose planning run already showed it red for the real reason while the kept tests stayed green. Slot A may use read-only helper agents but never hands an edit or a commit to another agent. When `design.md` holds a tie block, slot A builds the preferred option first and the other only when its result can still change the winner, runs the design's check, keeps only the winner, and stops if neither passes. An older plan written in waves is implemented in wave order. Before the implement prompt, Akrogon clears slot A's planning session in the same terminal (`/clear` or `/new`), or reopens slot A in the same tab when the harness cannot show a fresh session, so building starts from the plan files rather than the planning conversation.
 
-After the last implementation step, slot A refreshes the branch again, has the docs checked as a step of its own by a read-only helper given only the worktree, the diff and the task (or itself in `check.fix` and when no helper returns a usable answer) and corrects what it finds, except on a page the design leaves to another named leaf or step which it names in the report, reruns affected done-criterion proofs through `akrogon run-check`, and runs **`akrogon verify`** in the leaf worktree on the latest committed tip (`HEAD`). `akrogon verify` checks out that commit fresh, runs `setup` and every configured `checks` command, and writes the leaf green receipt that entering review requires. Seats never run `merge_checks` (those belong to the command's merge run).
+After the last implementation step, slot A refreshes the branch again. A separate docs check follows. One read-only helper on A's model gets only the worktree, the base-to-head diff and the task. A does the check itself in `check.fix` or if no helper returns a usable answer.
 
-Finally, slot A writes `implementation/report.md` (changed files, commands and pasted results, proof commits, base and HEAD commits, known limitations) and moves the leaf forward with `akrogon phase csv-export check.review --slot A`.
+A corrects false claims the diff adds or changes, fixes older errors about what changed and adds missing entries to pages that list or describe it. This includes pages outside the leaf's files. If the design assigns a page to another named leaf or step, A names it in the report and leaves it for that work.
+
+A then reruns affected done-criterion proofs through `akrogon run-check`, and runs **`akrogon verify`** in the leaf worktree on the latest committed tip (`HEAD`). `akrogon verify` checks out that commit fresh, runs `setup` and every configured `checks` command, and writes the leaf green receipt that entering review requires. Seats never run `merge_checks` (those belong to the command's merge run).
+
+Finally, slot A writes `implementation/report.md` (changed files, pages left to another named leaf or step, commands and pasted results, proof commits, base and HEAD commits, known limitations) and moves the leaf forward with `akrogon phase csv-export check.review --slot A`.
 
 Slot A never stops to ask chat questions; if it hits a human-only blocker (such as a missing credential or a conflict with a locked design decision), it writes the blocker and exact operator action into its pass artifact and stops the leaf in `failed`.
 
@@ -131,7 +135,11 @@ Slot A never stops to ask chat questions; if it hits a human-only blocker (such 
 
 ### Initial review (`check.review`)
 
-When `csv-export` enters `check.review`, Akrogon dispatches [check-issue](../../skills/check-issue/SKILL.md) to **slot B only**, at the first round and every later round. Slot B checks the diff against `brief.md`, `design.md`, `plan.md`, `implementation/report.md` and live contracts, searches the tracked text and pictures with terms of its own for statements the diff makes false, and every `Test-Change:` trailer. It writes its findings to `review-B.md` and reports a verdict with `akrogon phase`:
+When `csv-export` enters `check.review`, Akrogon dispatches [check-issue](../../skills/check-issue/SKILL.md) to **slot B only**, at the first round and every later round. Slot B checks the diff against `brief.md`, `design.md`, `plan.md`, `implementation/report.md` and live contracts. It also checks every `Test-Change:` trailer.
+
+B chooses its own terms from the diff, searches tracked text and pictures and records the terms in one line. It checks every new or changed factual claim, including picture labels, against the code, skill or output that decides it. False claims and missing entries in the scope of A's docs check are Fixes, including errors that predate the diff. The same exception applies to pages the design assigns to another named leaf or step.
+
+B writes its findings to `review-B.md` and reports a verdict with `akrogon phase`:
 
 - `ready`: no blocking defects.
 - `nits`: only minor non-blocking notes (reusable Nits are recorded as lessons before moving on).

@@ -142,7 +142,7 @@ Every key in `issues/config.yaml` is documented in [Settings](../reference/confi
 
 **Grounding** gives agents a compact map of your codebase so they open the right files immediately instead of reading the whole repository on every task.
 
-![The top index docs/reference-index.md holds one line per area, and some lines point at an AREA.md map with Commands, Key files, Non-obvious patterns and See also, which says where to look with real repository paths. Planning copies paths into the read-first list, building works from that list and has its docs checked before its last verify, and reviewing searches the tracked text and pictures for statements the diff makes false.](../pictures/grounding-map.svg)
+![The top index docs/reference-index.md holds one line per area, and some lines point at an AREA.md map with Commands, Key files, Non-obvious patterns and See also, which says where to look with real repository paths. Planning copies paths into the read-first list, building works from that list and has its docs checked before its last verify, and reviewing searches the tracked text and pictures for false claims and missing entries about what changed.](../pictures/grounding-map.svg)
 
 It has two layers:
 
@@ -158,9 +158,11 @@ The `/init-akrogon` skill reuses a suitable index if your repository already has
 
 How agents use grounding across a task:
 
-- **Charting and planning** ([plan-issue](../../skills/plan-issue/SKILL.md)): reads `grounding.index`, the relevant `AREA.md` files, and `learnings/LESSONS.md`, and copies useful paths into the plan's read-first list.
-- **Building** ([implement-issue](../../skills/implement-issue/SKILL.md)): works from that read-first list (or directly from the brief, design, `plan.md`, and grounding docs), opens the top index when something is missing, and before its last `akrogon verify` has the docs checked as a step of its own by a read-only helper given only the worktree, the diff and the task (or itself in `check.fix` and when no helper returns a usable answer), correcting every false statement the diff adds or changes or makes about a changed thing, except on a page the design leaves to another named leaf or step, which the report names.
-- **Reviewing** ([check-issue](../../skills/check-issue/SKILL.md)): picks its own terms from the diff, searches the tracked text and pictures people or seats follow for statements the diff makes false, and checks each factual statement the diff adds or changes there against the code, skill or output that decides it.
+- **Charting and planning** ([plan-issue](../../skills/plan-issue/SKILL.md)): both read `grounding.index`, the relevant `AREA.md` files and `learnings/LESSONS.md`. The planner copies useful paths into the plan's read-first list.
+- **Building** ([implement-issue](../../skills/implement-issue/SKILL.md)): works from that read-first list (or directly from the brief, design, `plan.md`, and grounding docs) and opens the top index when something is missing. Before the last `akrogon verify`, one read-only helper on the builder's model checks the docs using only the worktree, the base-to-head diff and the task. The builder does this itself in `check.fix` or if the helper gives no usable answer.
+- **Reviewing** ([check-issue](../../skills/check-issue/SKILL.md)): chooses its own search terms from the diff and searches the tracked text and pictures people or seats follow. It checks every new or changed factual claim, including picture labels, against the code, skill or output that decides it.
+
+The builder corrects false claims the diff adds or changes. It also corrects older errors about what changed and fills in missing entries on pages that list or describe it, even outside the leaf's files. The reviewer marks any of these gaps as a Fix. If the design assigns a page to another named leaf or step, the builder names it in the report and the reviewer leaves the correction to that work.
 
 `akrogon init` refuses a `grounding.index` path that is missing, unreadable, or empty. To run a repository without grounding docs, set `grounding: none` in `issues/config.yaml`. That is an explicit choice, and `/init-akrogon` proposes `grounding: none` only when you ask for it.
 

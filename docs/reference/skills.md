@@ -27,14 +27,14 @@ Chart consultants are different from seats A and B. A consultant is an hc termin
 
 ## implement-issue
 
-- **Result:** code in the leaf worktree fulfilling the brief, design and plan, or repairs for review findings. Seat A builds the leaf itself in a fresh session, with read-only helpers only.
+- **Result:** code in the leaf worktree fulfilling the brief, design and plan, or repairs for review findings. Seat A builds the leaf itself in a fresh session, with read-only helpers only. Before the last `akrogon verify`, A has the docs checked in a separate step, corrects false claims and adds missing entries about what changed. The report names any pages the design leaves to another leaf or step.
 - **When to use:** a leaf is in `implement` or `check.fix`. You can also run it yourself without a leaf for a standalone task in the current checkout.
 - **Who starts it:** the command, dispatching seat A. The chart door also starts it for a Direct-route chart.
 - **Source:** [`skills/implement-issue/SKILL.md`](../../skills/implement-issue/SKILL.md)
 
 ## check-issue
 
-- **Result:** a review file per reviewer with Fix and Nit findings and a verdict. In Lifecycle `check.repair`, B repairs most Fixes itself.
+- **Result:** a review file per reviewer with Fix and Nit findings, the terms used to search the docs and a verdict. In Lifecycle `check.repair`, B repairs most Fixes itself.
 - **When to use:** any leaf in `check.review`, or a Lifecycle leaf in `check.repair`.
 - **Who starts it:** for Lifecycle leaves, the command dispatches B alone for initial review, and B for `check.repair` and later reviews. For Direct leaves, the chart door sends every review to B and handles `check.repair` as A.
 - **Source:** [`skills/check-issue/SKILL.md`](../../skills/check-issue/SKILL.md)

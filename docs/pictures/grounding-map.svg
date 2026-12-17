@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" aria-labelledby="t d">
   <title id="t">Grounding</title>
-  <desc id="d">The top index docs/reference-index.md holds one line per area, and some lines point at an AREA.md map with Commands, Key files, Non-obvious patterns and See also, which says where to look with real repository paths. Planning copies paths into the read-first list, building works from that list and has its docs checked before its last verify, and reviewing searches the tracked text and pictures for statements the diff makes false.</desc>
+  <desc id="d">The top index docs/reference-index.md holds one line per area, and some lines point at an AREA.md map with Commands, Key files, Non-obvious patterns and See also, which says where to look with real repository paths. Planning copies paths into the read-first list, building works from that list and has its docs checked before its last verify, and reviewing searches the tracked text and pictures for false claims and missing entries about what changed.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -71,7 +71,7 @@
   <rect class="box" x="656" y="318" width="264" height="84" rx="9"/>
   <text x="788" y="346" text-anchor="middle">Reviewing</text>
   <text class="soft" x="788" y="368" text-anchor="middle">searches tracked text and pictures</text>
-  <text class="soft" x="788" y="384" text-anchor="middle">for statements the diff makes false</text>
+  <text class="soft" x="788" y="384" text-anchor="middle">for errors and missing entries</text>
 
   <path class="link arrow" d="M306 360 H345"/>
   <path class="link arrow" d="M614 360 H653"/>
