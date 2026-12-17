@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" aria-labelledby="t d">
   <title id="t">Grounding</title>
-  <desc id="d">The top index docs/reference-index.md holds one line per area, and some lines point at an AREA.md of at most 40 lines with Commands, Key files, Non-obvious patterns and See also, which points at real repository paths. Planning copies paths into the read-first list, building works from that list, and reviewing checks that every path named in a changed AREA.md still exists.</desc>
+  <desc id="d">The top index docs/reference-index.md holds one line per area, and some lines point at an AREA.md map with Commands, Key files, Non-obvious patterns and See also, which says where to look with real repository paths. Planning copies paths into the read-first list, building works from that list and has its docs checked before its last verify, and reviewing searches the tracked text and pictures for statements the diff makes false.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -41,7 +41,7 @@
   <!-- AREA.md -->
   <rect class="box" x="350" y="100" width="250" height="156" rx="9"/>
   <text class="mono" x="366" y="126">AREA.md</text>
-  <text class="soft" x="366" y="146">at most 40 lines</text>
+  <text class="soft" x="366" y="146">a map to where to look</text>
   <text x="366" y="176">Commands</text>
   <text x="366" y="198">Key files</text>
   <text x="366" y="220">Non-obvious patterns</text>
@@ -53,8 +53,8 @@
   <rect class="box" x="660" y="100" width="260" height="156" rx="9"/>
   <text x="790" y="160" text-anchor="middle">Real repository paths</text>
   <text class="soft" x="790" y="184" text-anchor="middle">existing files and folders</text>
-  <text class="soft" x="790" y="212" text-anchor="middle">no copied code,</text>
-  <text class="soft" x="790" y="228" text-anchor="middle">no long overview</text>
+  <text class="soft" x="790" y="212" text-anchor="middle">no inventory,</text>
+  <text class="soft" x="790" y="228" text-anchor="middle">nothing on behavior</text>
 
   <!-- readers -->
   <text class="soft" x="40" y="306">How agents use grounding across a task</text>
@@ -70,8 +70,8 @@
 
   <rect class="box" x="656" y="318" width="264" height="84" rx="9"/>
   <text x="788" y="346" text-anchor="middle">Reviewing</text>
-  <text class="soft" x="788" y="368" text-anchor="middle">checks that every path named</text>
-  <text class="soft" x="788" y="384" text-anchor="middle">in a changed <tspan class="mono">AREA.md</tspan> still exists</text>
+  <text class="soft" x="788" y="368" text-anchor="middle">searches tracked text and pictures</text>
+  <text class="soft" x="788" y="384" text-anchor="middle">for statements the diff makes false</text>
 
   <path class="link arrow" d="M306 360 H345"/>
   <path class="link arrow" d="M614 360 H653"/>

@@ -142,25 +142,25 @@ Every key in `issues/config.yaml` is documented in [Settings](../reference/confi
 
 **Grounding** gives agents a compact map of your codebase so they open the right files immediately instead of reading the whole repository on every task.
 
-![The top index docs/reference-index.md holds one line per area, and some lines point at an AREA.md of at most 40 lines with Commands, Key files, Non-obvious patterns and See also, which points at real repository paths. Planning copies paths into the read-first list, building works from that list, and reviewing checks that every path named in a changed AREA.md still exists.](../pictures/grounding-map.svg)
+![The top index docs/reference-index.md holds one line per area, and some lines point at an AREA.md map with Commands, Key files, Non-obvious patterns and See also, which says where to look with real repository paths. Planning copies paths into the read-first list, building works from that list and has its docs checked before its last verify, and reviewing searches the tracked text and pictures for statements the diff makes false.](../pictures/grounding-map.svg)
 
 It has two layers:
 
 1. **Top index (`grounding.index`)**: a short Markdown file named in `issues/config.yaml`, usually `docs/reference-index.md`. It lists one line per area of your codebase, each linking to a real existing file or folder.
-2. **Area files (`AREA.md`)**: placed next to any area that one line in the index cannot explain. Each `AREA.md` is **at most 40 lines** and contains exactly four second-level sections:
+2. **Area files (`AREA.md`)**: placed next to any area that one line in the index cannot explain. An `AREA.md` is a map: it says where to look, one short line per real entry point, with repository-relative paths to real files, with no inventory and nothing on how it behaves. It contains exactly four second-level sections:
    - `Commands`
    - `Key files`
    - `Non-obvious patterns`
    - `See also`
-   Each file points to real repository-relative paths instead of copying code or writing a long overview.
+   Its Non-obvious patterns name only what sends a reader to the wrong place.
 
 The `/init-akrogon` skill reuses a suitable index if your repository already has one. Otherwise it creates `docs/reference-index.md` and adds `AREA.md` files only where an area needs one.
 
 How agents use grounding across a task:
 
 - **Charting and planning** ([plan-issue](../../skills/plan-issue/SKILL.md)): reads `grounding.index`, the relevant `AREA.md` files, and `learnings/LESSONS.md`, and copies useful paths into the plan's read-first list.
-- **Building** ([implement-issue](../../skills/implement-issue/SKILL.md)): works from that read-first list (or directly from the brief, design, `plan.md`, and grounding docs), opens the top index when something is missing, and updates any `AREA.md` or doc its change makes stale.
-- **Reviewing** ([check-issue](../../skills/check-issue/SKILL.md)): checks that every path named in a changed `AREA.md` still exists in the repository.
+- **Building** ([implement-issue](../../skills/implement-issue/SKILL.md)): works from that read-first list (or directly from the brief, design, `plan.md`, and grounding docs), opens the top index when something is missing, and before its last `akrogon verify` has the docs checked as a step of its own by a read-only helper given only the worktree, the diff and the task (or itself in `check.fix` and when no helper returns a usable answer), correcting every false statement the diff adds or changes or makes about a changed thing.
+- **Reviewing** ([check-issue](../../skills/check-issue/SKILL.md)): picks its own terms from the diff, searches the tracked text and pictures people or seats follow for statements the diff makes false, and checks each factual statement the diff adds or changes there against the code, skill or output that decides it.
 
 `akrogon init` refuses a `grounding.index` path that is missing, unreadable, or empty. To run a repository without grounding docs, set `grounding: none` in `issues/config.yaml`. That is an explicit choice, and `/init-akrogon` proposes `grounding: none` only when you ask for it.
 

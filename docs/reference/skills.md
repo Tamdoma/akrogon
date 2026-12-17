@@ -20,7 +20,7 @@ Chart consultants are different from seats A and B. A consultant is an hc termin
 
 ## plan-issue
 
-- **Result:** the leaf's `plan.md` and any planned criterion tests. Planning is a test step whose short `plan.md` holds gap decisions, each criterion's proof form, non-test criteria, affected docs and the red run (no implementation steps).
+- **Result:** the leaf's `plan.md` and any planned criterion tests. Planning is a test step whose short `plan.md` holds gap decisions, each criterion's proof form, non-test criteria, read-first paths and the red run (no implementation steps).
 - **When to use:** a leaf is in `plan.synthesis`.
 - **Who starts it:** the command, dispatching seat A for `plan.synthesis`.
 - **Source:** [`skills/plan-issue/SKILL.md`](../../skills/plan-issue/SKILL.md)

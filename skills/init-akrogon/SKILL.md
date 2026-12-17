@@ -57,7 +57,7 @@ Toolkit selection records a choice without installing a framework, changing the 
 
 Reuse a valid configured or discovered top index, or, when no suitable index exists even if the configured path names a missing file, create a small top Markdown index at `docs/reference-index.md` with one line per area linking to a real existing entry point or document and set `grounding.index` to that path.
 
-For an area that cannot be explained in one index line, create an adjacent `AREA.md` and link it from the top index. Use `# <folder> area` and exactly four second-level sections: Commands, Key files, Non-obvious patterns and See also. Keep it at most 40 lines, with repository-relative paths to real files and no overview or exhaustive inventory.
+For an area that cannot be explained in one index line, create an adjacent `AREA.md` and link it from the top index. Use `# <folder> area` and exactly four second-level sections: Commands, Key files, Non-obvious patterns and See also. An `AREA.md` says where to look, one short line per real entry point, with repository-relative paths to real files, with no inventory and nothing on how it behaves. Its Non-obvious patterns name only what sends a reader to the wrong place.
 
 The top index and these needed area documents are the only direct skill-authored repo writes outside `issues/`. Propose `grounding: none` only when the operator chose it.
 
