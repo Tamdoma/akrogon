@@ -35,7 +35,7 @@ When that misses and the previous red merge run sits on the same recorded holder
 
 ### Exits
 
-An exit writes `state.merge_exit` and clears `batch`, then moves the leaf to `check.repair`; the exit fields are listed once in the [state reference](../../docs/reference/state-and-phases.md):
+An exit writes `state.merge_exit` and clears `batch`, then moves the leaf to `check.repair`; the exit fields are listed once in `docs/reference/state-and-phases.md`:
 
 | Reason     | When                                                                      |
 | ---------- | ------------------------------------------------------------------------- |
