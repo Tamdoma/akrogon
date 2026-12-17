@@ -355,6 +355,7 @@ test('a refused push whose restack conflicts exits to check.repair', async () =>
     expect(state.batch).toBeUndefined();
     expect(state.merge_exit?.reason).toBe('conflict');
     expect(state.merge_exit?.base).toBe(await remoteTip(g));
+    expect(z.string().parse(state.merge_exit?.refusal).trim()).not.toBe('');
     expect(attemptRows(g)).toEqual([{ outcome: 'red', attempt, cause: 'conflict' }]);
   } finally {
     await g.clean();
@@ -438,6 +439,7 @@ test('an unrebaseable holder exits to check.repair without a land run', async ()
     expect(state.batch).toBeUndefined();
     expect(state.merge_exit?.reason).toBe('conflict');
     expect(state.merge_exit?.base).toBe(await remoteTip(f));
+    expect(z.string().parse(state.merge_exit?.refusal).trim()).not.toBe('');
     expect(landLaunches(f).filter((line) => line.includes('land aa '))).toEqual([]);
     const unrebaseableRows = attemptRows(f);
     expect(unrebaseableRows).toHaveLength(1);
