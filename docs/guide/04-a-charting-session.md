@@ -147,7 +147,7 @@ Every chart stays saved under `issues/chart/<slug>/` even after hand-off:
 - `CHART.md`: destination, chosen Build route, the `Checked:` line (time and fetched remote commit from the map or last complete check), settled forks, open forks in order, Fog, Off route (exclusions only), Waiting steps and Done steps, mode history, and final status marker (`Handed off`, `Closed`, or `Held`).
 - `INTAKE.md`: your original notes and any mirrored GitHub issues, kept separate from agent findings.
 - `forks/signposts.md`: the session's signposts and needs sheet.
-- `forks/<fork-slug>.md`: each question, its evidence, and its settled answer.
+- `forks/<fork-slug>.md`: each question, its evidence, and its settled answer when taken.
 - `slots/`: blind notes and rebuttals. Git keeps the merged notes in `merged/` and the label keys in `keys/` for later grading. A batch with one consultant reply records the seat in the merged notes and has no key.
 - `seats.yaml` and `USAGE.md`: recorded terminals and turn and token (AI usage) summary for the chart.
 

@@ -159,7 +159,7 @@ function takenTitle(title: string): boolean {
   return dated !== null && calendarDate(Number(dated[1]), Number(dated[2]), Number(dated[3])) !== null;
 }
 
-const pendingOnly: RegExp = /^(?:[-*]\s*)?pending$/i;
+const pendingOnly: RegExp = /^(?:[-*]\s+)?pending$/i;
 
 // A fork is taken when any `## Taken` section (plain, or a dated whole-title form with a
 // calendar-valid date) holds a non-blank line that is not a heading and is not a lone
