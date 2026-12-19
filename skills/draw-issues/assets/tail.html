@@ -1,0 +1,25 @@
+<script>
+(function () {
+  var heading = document.querySelector('h1');
+  if (heading) {
+    document.title = heading.textContent.trim();
+  }
+  var button = document.getElementById('motion-toggle');
+  if (button) {
+    button.addEventListener('click', function () {
+      var paused = document.documentElement.classList.toggle('motion-paused');
+      document.getAnimations().forEach(function (animation) {
+        if (paused) {
+          animation.pause();
+        } else {
+          animation.play();
+        }
+      });
+      button.textContent = paused ? 'Resume motion' : 'Pause motion';
+      button.setAttribute('aria-pressed', String(paused));
+    });
+  }
+})();
+</script>
+</body>
+</html>

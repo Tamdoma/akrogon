@@ -9,6 +9,7 @@
 ## Key files
 
 - `skills/chart-issues/SKILL.md`, `skills/chart-issues/assets/questions.md`, `skills/chart-issues/scripts/exchange.ts`: chart door, consultant exchange
+- `skills/draw-issues/SKILL.md`: dated plan picture pages
 - `skills/revisit-issues/SKILL.md`: chart revisit reports
 - `skills/init-akrogon/SKILL.md`: repository setup
 - `skills/plan-issue/SKILL.md`: leaf plans

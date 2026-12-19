@@ -64,9 +64,9 @@
   <text x="428" y="262">The docs shelf</text>
   <text x="428" y="292">Other tools</text>
   <text class="mono" x="428" y="316">revisit-issues, seed-issue</text>
-  <text class="mono" x="428" y="336">learn-issues, mine-issues</text>
-  <text class="mono" x="428" y="356">timing, flaky, sync</text>
-  <text class="mono" x="428" y="376">prune, rollback</text>
+  <text class="mono" x="428" y="336">draw-issues, learn-issues</text>
+  <text class="mono" x="428" y="356">mine-issues, timing, flaky</text>
+  <text class="mono" x="428" y="376">sync, prune, rollback</text>
   <path class="link" d="M656 282 V380"/>
   <text x="680" y="292">Reference</text>
   <text class="soft" x="680" y="316">Commands</text>

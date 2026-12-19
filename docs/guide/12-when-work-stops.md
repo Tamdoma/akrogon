@@ -180,7 +180,7 @@ These are **not** failed leaves. A command refuses and tells you why; fix the co
 
 ![The path csv-export and scheduled-email took, from charting and hand-off on pages 04 to 08 through lifecycle, merging, the night and one stop, ending at the docs shelf of Other tools and Reference.](../pictures/journey.svg)
 
-You have followed a feature all the way from charting through lifecycle execution, merging, overnight watching, and failure recovery. For standalone tools (`revisit-issues`, `seed-issue`, `learn-issues`, `mine-issues`, `timing`, `flaky`, `sync`, `prune`, and `rollback`) and complete lookup tables, head to the docs shelf:
+You have followed a feature all the way from charting through lifecycle execution, merging, overnight watching, and failure recovery. For standalone tools (`revisit-issues`, `draw-issues`, `seed-issue`, `learn-issues`, `mine-issues`, `timing`, `flaky`, `sync`, `prune`, and `rollback`) and complete lookup tables, head to the docs shelf:
 
 - [Other tools](../README.md#other-tools)
 - [Reference](../README.md#reference) and [Commands](../reference/commands.md)
