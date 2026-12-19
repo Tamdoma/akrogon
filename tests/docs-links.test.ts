@@ -560,3 +560,29 @@ test('where-things-go describes docs/guide and drops retired folders', () => {
   expect(text).not.toContain('docs/use/');
   expect(text).not.toContain('docs/examples/');
 });
+
+test('draw-issues skill names an existing chart-issues heading and script', (): void => {
+  const skill: string = proseOnly(readFileSync(join(repoRoot, 'skills/draw-issues/SKILL.md'), 'utf8'));
+  expect(skill.includes('`## Blind peer exchange`'), 'draw-issues SKILL.md names the chart-issues heading').toBe(true);
+  const questions: string = readFileSync(join(repoRoot, 'skills/chart-issues/assets/questions.md'), 'utf8');
+  expect(
+    proseHeadings(questions).has('## Blind peer exchange'),
+    'questions.md holds the ## Blind peer exchange heading',
+  ).toBe(true);
+  expect(skill.includes('`scripts/exchange.ts`'), 'draw-issues SKILL.md names the chart-issues script').toBe(true);
+  expect(existsSync(join(repoRoot, 'skills/chart-issues/scripts/exchange.ts'))).toBe(true);
+});
+
+test('draw-issues components list names only classes defined in its head CSS', (): void => {
+  const components: string = readFileSync(join(repoRoot, 'skills/draw-issues/assets/components.md'), 'utf8');
+  const head: string = readFileSync(join(repoRoot, 'skills/draw-issues/assets/head.html'), 'utf8');
+  const classes: Set<string> = new Set<string>();
+  for (const match of components.matchAll(/`\.([a-z][a-z0-9]*(?:-[a-z0-9]+)*)`/g)) {
+    if (match[1].length >= 3) classes.add(match[1]);
+  }
+  expect(classes.size).toBeGreaterThan(0);
+  const missing: string[] = [...classes].filter(
+    (name: string): boolean => !new RegExp(`\\.${name}(?![a-z0-9-])`).test(head),
+  );
+  expect(missing).toEqual([]);
+});
