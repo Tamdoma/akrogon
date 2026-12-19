@@ -17,6 +17,7 @@
 - `src/akrogon.ts`: CLI dispatch
 - `src/config.ts`, `src/state.ts`, `src/routing.ts`: config, state, phases
 - `src/status.ts`: status output
+- `src/waiting.ts`: chart-record readers
 - `src/run-check.ts`, `src/admission.ts`: check runs, waiting runs
 - `src/verify.ts`, `src/verify-pass.ts`: verify passes, receipts
 - `src/deadline.ts`, `src/land.ts`: land deadlines, land run
@@ -37,6 +38,7 @@
 - Waiting check runs live in `src/admission.ts`, not only in `src/run-check.ts`.
 - Land time limits live in `src/deadline.ts`, not in `src/land.ts`.
 - Phase options live in `src/routing.ts` and `docs/reference/state-and-phases.md`, not in `src/phase.ts` alone.
+- Chart-record readers live in `src/waiting.ts`, not in `src/status.ts`, `src/prune.ts` or `skills/chart-issues/scripts/door-open.ts`.
 
 ## See also
 
