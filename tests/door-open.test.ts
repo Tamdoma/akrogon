@@ -212,7 +212,6 @@ test('one-chart-reader: due checks run only the genuine waiting step', async () 
     expect(run.code).toBe(0);
     const dueBlock: string = block(run.stdout, 'due');
     expect(dueBlock).toContain('$ printf genuineonly');
-    expect(dueBlock).toContain('genuineonly');
     for (const token of [
       'decoyexamples',
       'decoydone',

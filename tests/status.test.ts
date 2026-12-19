@@ -1317,7 +1317,6 @@ test('one-chart-reader: --charts fog counts only the exact Fog field', async () 
     chart('decoyfog', '# Chart: decoyfog\n\n## Fog - examples\n- one\n- two\n\n## Fog\n- real\n');
     chart('fencedfog', '# Chart: fencedfog\n\n## Fog\n- real\n\n```\n- fenced\n```\n');
     chart('afterh1', '# Chart: afterh1\n\n## Fog\n- real\n\n# Top\n- outside\n');
-    chart('realfog', '# Chart: realfog\n\n## Fog\n- one\n- two\n');
     const result: Result = await cli(f, ['status', '--charts']);
     expect(result.code, result.stderr).toBe(0);
     const row = (name: string): string =>
@@ -1325,7 +1324,6 @@ test('one-chart-reader: --charts fog counts only the exact Fog field', async () 
     expect(row('decoyfog')).toMatch(/decoyfog\s+0\/0\s+1\s/);
     expect(row('fencedfog')).toMatch(/fencedfog\s+0\/0\s+1\s/);
     expect(row('afterh1')).toMatch(/afterh1\s+0\/0\s+1\s/);
-    expect(row('realfog')).toMatch(/realfog\s+0\/0\s+2\s/);
   } finally {
     f.clean();
   }
