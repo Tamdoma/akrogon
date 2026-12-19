@@ -26,7 +26,7 @@ import { command, CommandError, run, type Result } from './shell';
 import { integrate, eligibleRecord } from './sync';
 import { isPaused } from './pause';
 import { procRoot } from './scope';
-import { hasWaitingSteps } from './waiting';
+import { hasPruneProtection, lastEndMarker, type EndMarker } from './waiting';
 
 const WINDOW_MS: number = 60 * 24 * 60 * 60 * 1000;
 
@@ -123,24 +123,6 @@ function ownerCuts(root: string, merged: Map<string, number>, now: number): Owne
   return cuts;
 }
 
-type ChartEnd = { stage: 'handed off' | 'closed'; date: number | null } | null;
-
-// The last end marker of a chart, with the UTC midnight its date names; a marker without a
-// parseable date ends the chart but proves no age, so the chart itself is never cut on it.
-function chartEnd(markdown: string): ChartEnd {
-  // The door's contract makes the last marker of all three kinds authoritative: a Held that
-  // follows an end marker re-holds the chart, so the end kind yields to it.
-  const matches: RegExpMatchArray[] = [
-    ...markdown.matchAll(/^(Handed off|Closed|Held)(?:[^\S\r\n]+(\d{4})-(\d{2})-(\d{2}))?[^\S\r\n]*$/gm),
-  ];
-  const last: RegExpMatchArray | undefined = matches.at(-1);
-  if (last === undefined || last[1] === 'Held') return null;
-  return {
-    stage: last[1] === 'Closed' ? 'closed' : 'handed off',
-    date: last[2] === undefined ? null : Date.UTC(Number(last[2]), Number(last[3]) - 1, Number(last[4])),
-  };
-}
-
 // Non-text files under a chart's direct/, descending into plain folders only: a folder holding
 // .git is a nested checkout and is left intact. `.md` and `.yaml` names are the text files.
 function directCaptures(direct: string): string[] {
@@ -169,10 +151,11 @@ function chartCuts(root: string, now: number): ChartCut[] {
     const chart: string = resolve(folder, 'CHART.md');
     if (!existsSync(chart)) continue;
     const markdown: string = readFileSync(chart, 'utf8');
-    if (hasWaitingSteps(markdown)) continue;
-    const end: ChartEnd = chartEnd(markdown);
-    if (end === null) continue;
-    if (end.date !== null && now - end.date >= WINDOW_MS) {
+    const signposts: string = resolve(folder, 'forks/signposts.md');
+    if (hasPruneProtection(markdown, existsSync(signposts) ? readFileSync(signposts, 'utf8') : null)) continue;
+    const end: EndMarker | null = lastEndMarker(markdown);
+    if (end === null || end.kind === 'held' || end.date === null || end.date > now) continue;
+    if (now - end.date >= WINDOW_MS) {
       const sized = measure(walkFiles(folder));
       cuts.push({ name: entry.name, whole: true, ...sized });
       continue;

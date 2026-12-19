@@ -8,11 +8,10 @@ import { tmpdir } from 'node:os';
 import { relative, resolve } from 'node:path';
 import { commonDirectory, expandPath, globalHome, readGlobal } from '../../../src/config';
 import { seedFiles } from '../../../src/pull';
-import { section } from '../../../src/waiting';
+import { isSeedDecisionHeading, section, unfencedLines } from '../../../src/waiting';
 
 const entry: string = resolve(import.meta.dir, '../../../src/akrogon.ts');
 const DUE_TIMEOUT_MS: number = 15_000;
-const LINE: RegExp = /\r\n|[\n\r\u2028\u2029]/;
 
 type Outcome = { output: string; exit: string };
 
@@ -91,21 +90,11 @@ async function dueChecks(root: string): Promise<void> {
 function seedScan(root: string): void {
   const found: string[] = seedFiles(root).flatMap(({ path }) => {
     const file: string = relative(root, path);
-    let fence: string | null = null;
-    return readFileSync(path, 'utf8')
-      .split(LINE)
-      .flatMap((line) => {
-        const marker: string | undefined = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
-        if (marker !== undefined) {
-          if (fence === null) fence = marker;
-          else if (marker.startsWith(fence) && line.trim() === marker) fence = null;
-          return [];
-        }
-        if (fence !== null || !/^#{1,6}\s/.test(line)) return [];
-        if (/^## Operator decision \([^(),]+, \d{4}-\d{2}-\d{2}\)/.test(line))
-          return [`decision heading: ${file}: ${line}`];
-        return /decision/i.test(line) ? [`marked differently: ${file}: ${line}`] : [];
-      });
+    return unfencedLines(readFileSync(path, 'utf8')).flatMap((line) => {
+      if (!/^#{1,6}\s/.test(line)) return [];
+      if (isSeedDecisionHeading(line)) return [`decision heading: ${file}: ${line}`];
+      return /decision/i.test(line) ? [`marked differently: ${file}: ${line}`] : [];
+    });
   });
   console.log(found.length === 0 ? 'none' : found.join('\n'));
 }

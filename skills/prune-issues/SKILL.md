@@ -15,7 +15,7 @@ Needs the installed `akrogon` command. Runs only when the operator starts it.
 
 Run `akrogon prune <repo>` and show its output. The lines name what `--apply` would delete, untrack or trim: closed owners and charts past the window, end-marked chart `direct/` captures, the ledger trims and the adoption untracks, plus the state-home report, which deletes nothing. Use `--paths` when the operator asks which files.
 
-A chart holding a waiting step holds one untouched in both the dry run and `--apply`: no whole cut and no `direct/` capture trim, like an un-ended chart, and the root `issues/chart/CHART.md` is never cut. Plain `akrogon status` names such charts on the repo's `waiting steps:` line, so a chart prune leaves alone can be found there.
+A chart prune leaves alone is left untouched in both the dry run and `--apply` (no whole cut and no `direct/` capture trim), like an un-ended chart, when it holds a live `## Waiting steps` or live `## Pending steps` bullet, when `forks/signposts.md` `## Needs` holds a `pending` or `late` row, when its last end line is Held, or when its end date is missing, unclear or impossible, or in the future. The root `issues/chart/CHART.md` is never cut. Plain `akrogon status` names only charts with live `## Waiting steps` bullets on the repo's `waiting steps:` line, so a chart prune leaves alone for a Pending bullet, a needs row, a hold or a missing, unclear or future end date is not named there.
 
 ## What the cut would lose
 

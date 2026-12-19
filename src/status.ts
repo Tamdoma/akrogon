@@ -48,7 +48,7 @@ import { docGet, repoSpace, type SpaceResolution } from './hc';
 import { expectedTabName } from './seat';
 import { sessionBusEnv } from './scope';
 import { spawnCaptured, type SpawnResult } from './shell';
-import { section, waitingCharts } from './waiting';
+import { forkTaken, lastEndMarker, section, waitingCharts, type EndMarker } from './waiting';
 
 type ScannedLeaf = Leaf & {
   missing: Gap[];
@@ -408,15 +408,6 @@ function lineText(runs: RunRecord[], now: number): string[] {
   ]);
 }
 
-export type ChartStage = 'handed off' | 'closed' | 'held';
-
-export function lastStage(markdown: string): ChartStage | undefined {
-  return markdown
-    .match(/^(Handed off|Closed|Held)\b/gm)
-    ?.at(-1)
-    ?.toLowerCase() as ChartStage | undefined;
-}
-
 function chartFolders(root: string): string[] {
   const store: string = resolve(root, 'issues/chart');
   if (!existsSync(store)) return [];
@@ -473,11 +464,9 @@ function chartRow(folder: string, name: string, now: number): string[] {
   const markdown: string = readFileSync(chart, 'utf8');
   const forks: string = resolve(folder, 'forks');
   const files: string[] = existsSync(forks) ? readdirSync(forks).filter((entry) => entry.endsWith('.md')) : [];
-  const taken: number = files.filter((entry) =>
-    /^## Taken\s*\n\s*\S/m.test(readFileSync(resolve(forks, entry), 'utf8')),
-  ).length;
+  const taken: number = files.filter((entry) => forkTaken(readFileSync(resolve(forks, entry), 'utf8'))).length;
   const fog: number = section(markdown, 'Fog').length;
-  const stage: string = lastStage(markdown) ?? (files.length + fog > 0 ? 'charting' : 'empty');
+  const stage: string = lastEndMarker(markdown)?.kind ?? (files.length + fog > 0 ? 'charting' : 'empty');
   return [`  ${name}`, `${taken}/${files.length}`, String(fog), stage, since(now - statSync(chart).mtimeMs)];
 }
 
@@ -495,8 +484,9 @@ function provenanceSources(intake: string): string[] {
   });
 }
 
-// Owners come only from files that still act on a report: open or parked leaves and charts with no
-// end marker. Closed leaves and ended charts are named on a no-owner line, never counted as owners.
+// Owners come only from files that still act on a report: open or parked leaves, charts with no
+// end marker, and held charts. Closed leaves and charts ended by Closed or Handed off are named
+// on a no-owner line, never counted as owners.
 function reportHolders(global: GlobalConfig, now: number): { holders: Map<string, Holders>; failures: LeafFailure[] } {
   const holders: Map<string, Holders> = new Map();
   const failures: LeafFailure[] = [];
@@ -527,9 +517,10 @@ function reportHolders(global: GlobalConfig, now: number): { holders: Map<string
       if (!existsSync(intake)) continue;
       const chart: string = resolve(folder, 'CHART.md');
       const label: string = `${name}/${basename(folder)}`;
-      const ended: boolean = lastStage(readFileSync(chart, 'utf8')) !== undefined;
+      const end: EndMarker | null = lastEndMarker(readFileSync(chart, 'utf8'));
       for (const source of provenanceSources(readFileSync(intake, 'utf8')))
-        if (ended) add(source, 'ended', `ended chart ${label}`);
+        if (end?.kind === 'held') add(source, 'charts', `held chart ${label} ${since(now - statSync(chart).mtimeMs)}`);
+        else if (end !== null) add(source, 'ended', `ended chart ${label}`);
         else add(source, 'charts', `chart ${label} ${since(now - statSync(chart).mtimeMs)}`);
     }
   }
