@@ -35,7 +35,7 @@ Read this reference at build time. Use only the classes listed here.
 - `.diagram-wide`: modifier on `.diagram` giving the SVG a 900 px minimum width. Use when a wide flow needs horizontal scroll on narrow screens.
 - `.diagram-xwide`: modifier on `.diagram` giving the SVG a 1080 px minimum width. Use for dense multi-stage diagrams.
 - `.legend`: wrapping key row below a diagram. Use to explain node fills or line strokes.
-- `.legend-swatch`: 14 px inline square inside `.legend`. Pair with a short text label.
+- `.legend-swatch`: 14 px inline square carrying the same diagonal hatch as `.segment-estimate`. Use it inside `.legend` for estimated durations and other estimated items so a reader can match legend entries to hatched bars.
 - `.node-box`: neutral SVG box (`--beige-light` fill, `--beige-main` stroke). Use for standard system parts.
 - `.node-box-sage`: sage SVG box (`--sage-100` fill, `--sage-300` stroke). Use for active or system-owned nodes.
 - `.node-box-ink`: solid `--ink` SVG box. Use for external boundaries or key anchors.
@@ -124,6 +124,7 @@ Read this reference at build time. Use only the classes listed here.
 
 ## Motion
 
-- Motion comes only from `.flow-line`, `.flow-line-sage`, `.loop-ring`, `.loop-ring-dark`, `.bar-fill`, `.bar-fill-light`, `.segment`, `.segment-fixed`, `.segment-own`, `.segment-estimate`, and `.segment-open`.
+- Motion comes only from `.flow-line`, `.flow-line-sage`, `.flow-token`, `.loop-ring`, `.loop-ring-dark`, `.bar-fill`, `.bar-fill-light`, `.segment`, `.segment-fixed`, `.segment-own`, `.segment-estimate`, and `.segment-open`.
 - Flow lines and loop rings use slow, linear motion solely to show direction; bars and segments grow once on load.
+- `.flow-token`: put it on an SVG circle in a swimlane and set the circle's inline `offset-path` in the fragment; the head animates the travel slowly and linearly. It stays under the same pause and reduced-motion rules as the other motion classes.
 - The pause button (`.motion-toggle`, which toggles `.motion-paused`) and the `prefers-reduced-motion` rule live in the head and tail. Fragments add no animations or animating scripts.
