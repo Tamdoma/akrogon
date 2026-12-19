@@ -34,7 +34,7 @@ When a session's only intake is one note, with no operator decision section that
 
 After a few days away, go back to the `c-` tab and type `/revisit-issues`. It tells you where the chart stands and whether it still makes sense. Nothing in the chart changes until you reply.
 
-It picks the chart this tab worked on last. Name another one with `/revisit-issues <chart>`. When it finds no chart for this tab, it lists the open ones and asks which to read. When another terminal holds the chart, or nobody can say who holds it, you get the report and no offer to write.
+It picks the chart this tab worked on last. Name another one with `/revisit-issues <chart>`. When it finds no chart for this tab, it first prints every owed question and step in the repo in full, then lists the open charts and asks which to read. When another terminal holds a chart, replies touching its files are not written and the report names the blocked record and where the reply must go. One exception: for a handed-off or closed chart whose last tab is gone (`hc` answers for this tab and reports that tab `not_found`), settled steps can still be recorded in that chart — dated lines and step retirements only, nothing else — and the report says the holder is gone.
 
 For an unfinished chart the report has five short parts:
 
@@ -44,16 +44,21 @@ For an unfinished chart the report has five short parts:
 4. **What is left**, with anything that could not be checked.
 5. **One next step**, with the exact words to reply.
 
-If a question is waiting for your answer, it follows in full, with what landed worked in. A finished chart gets a shorter report: what happened to the work it handed off, and which other charts are open.
+If a question is waiting for your answer, it follows in full, with what landed worked in. A finished chart gets a shorter report: what happened to the work it handed off, and which other charts are open. Either way, the report then prints every live step only you can do and every still-open needs row in the whole repo in full, grouped by chart, ended charts included — approvals, names or keys to supply, and needs such as a login — each with its context, what it blocks, and a recommendation. Steps already settled are listed in one line each, and that list ends with one numbered offer to record them.
 
-| Your reply | What happens |
-|---|---|
-| `yes`, when it proposes to close | The chart is marked closed, with a note of what stays open. No folder is deleted. |
-| `continue` | Charting goes on in this conversation from the next step, with the signposts you already gave. |
-| An answer to the printed question, such as `1a` | The same as `continue`, with your answer recorded. |
-| Anything else | Nothing is written. |
+Every printed item carries one number for the whole report. You reply with the number and the printed word or code, such as `2 1a` for a question or `4 approved` for a step; a bare `yes` or `continue` never answers a numbered item.
 
-In a new conversation, plain `continue` or a bare answer goes on under **No autopilot**. To bring an autopilot mode back, reply with the words the report prints, such as `continue semi-autopilot`.
+| Your reply                                                            | What happens                                                                                                                                                                                                                                         |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `yes`, when it proposes to close                                      | The chart is marked closed, with a note of what stays open. No folder is deleted.                                                                                                                                                                    |
+| `continue`                                                            | Charting goes on in this conversation from the next step, with the signposts you already gave. Other open questions of the chart are then taken one by one, in order.                                                                                |
+| `<number> <code>`, such as `2 1a`                                     | The same as `continue`, with your answer to that printed question recorded.                                                                                                                                                                          |
+| `<number> <word>` for a step, such as `4 approved` or `5 later`       | An approval given or a step withdrawn moves that step to the chart's done list with your words as the ground. `later` leaves the step open with your dated words added under it.                                                                     |
+| `<number> <word>` for the settle offer at the end of the settled list | Only the listed settled steps are recorded as done, each with the ground the check found. Needs rows are never settled this way.                                                                                                                     |
+| `<number> <word>` for a needs row                                     | Your dated status (for example, that access was obtained) is recorded on the needs original, with no value written down, and copied to the session's open charts. A row that needs a grant or approval instead goes through charting for that chart. |
+| Anything else, or an unclear item number                              | Nothing is written for that item.                                                                                                                                                                                                                    |
+
+In a new conversation, plain `continue` or a numbered answer to the printed question goes on under **No autopilot**. To bring an autopilot mode back, reply with the words the report prints, such as `continue semi-autopilot`.
 
 For example, you left the `weekly-client-report` chart of `client-portal` for four days:
 
@@ -61,7 +66,7 @@ For example, you left the `weekly-client-report` chart of `client-portal` for fo
 /revisit-issues weekly-client-report
 ```
 
-The report says that a shared report query landed on `main`, that the chart is still needed, and that the question about the date window is still open. The question follows. You reply `1a`, and charting goes on from there.
+The report says that a shared report query landed on `main`, that the chart is still needed, and that the question about the date window is still open. The question follows, numbered as item 2, along with every owed step in the repo. You reply `2 1a`, and charting goes on from there.
 
 Charting runs the same [check](../../skills/chart-check.md) by itself when it picks up an existing chart, after compaction, and when you write on a later day. The full rules are in the [revisit-issues skill](../../skills/revisit-issues/SKILL.md).
 
@@ -113,7 +118,7 @@ Because the map checks real code first, it often removes work you did not need o
 
 ### 4. One fork per round
 
-An open choice sharp enough to decide is called a **fork**, such as *"Which columns and date window belong in the weekly client report export?"* or *"Should the first version ship CSV only, or CSV and PDF together?"*
+An open choice sharp enough to decide is called a **fork**, such as *"Which columns and date window belong in the weekly client report export?"_ or _"Should the first version ship CSV only, or CSV and PDF together?"_
 
 The charting agent works through one fork per round, starting with the answerable question that reshapes the most remaining decisions. Each round follows the same readable layout:
 
@@ -123,7 +128,7 @@ The charting agent works through one fork per round, starting with the answerabl
 - **Pitfalls avoided**: the traps behind the choice and how each option prevents them.
 - **Reply key and challenge check**: a short reply format (such as `1a 2b`, or any answer in your own words) plus any remaining consultant disagreements.
 
-Not everything is clear right away. Unclear ground (such as *"reports are slow for clients with 50+ campaigns"*) stays in **Fog** inside `CHART.md` until investigation sharpens it into a fork. Work you decide not to build goes under **Off route**, exclusions only, with its reason so no agent brings it back later. Work owed later that a settled fork or your words commit someone to act on or observe goes under **Waiting steps** as one `- Owner:` bullet per step naming its origin, action, a free read-only due check and a done check; plain `akrogon status` names the charts holding a waiting step, and `akrogon prune` leaves such a chart untouched.
+Not everything is clear right away. Unclear ground (such as *"reports are slow for clients with 50+ campaigns"_) stays in **Fog** inside `CHART.md` until investigation sharpens it into a fork. Work you decide not to build goes under **Off route**, exclusions only, with its reason so no agent brings it back later. Work owed later that a settled fork or your words commit someone to act on or observe goes under **Waiting steps** as one `- Owner:` bullet per step naming its origin, action, a free read-only due check and a done check; plain `akrogon status` names the charts holding a waiting step, and `akrogon prune` leaves such a chart untouched.
 
 After every answer, the charting agent saves your words and reason in `forks/<fork-slug>.md`, moves newly clear items out of Fog, and reshapes the remaining forks before asking the next round.
 
