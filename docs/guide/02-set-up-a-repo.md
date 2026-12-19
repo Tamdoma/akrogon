@@ -109,7 +109,7 @@ client-portal
   no open leaves
 ```
 
-Running `akrogon status` inside a registered repository limits the leaf table to that repository (the `waiting steps:` lines and the run line still cover every registered repository); running it outside any registered repository lists every registered repository on the machine.
+Running `akrogon status` inside a registered repository shows only that repository: its leaf table, `waiting steps:` lines and run-line block. `--charts` inside a repository shows only that repository's chart table and run-line block, with no `waiting steps:` line. Running plain `akrogon status` outside any registered repository lists every registered repository on the machine.
 
 Once `akrogon status` shows `client-portal`, commit the generated setup files (`issues/config.yaml`, `learnings/LESSONS.md`, `.gitignore`, `.gitattributes`, and your grounding docs) to your default branch so every future task worktree starts with them.
 

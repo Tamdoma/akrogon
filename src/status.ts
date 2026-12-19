@@ -851,14 +851,10 @@ export async function statusCommand(
   }
   const now: number = Date.now();
   const current: Repo | null = json ? null : await currentRepo(global, process.cwd());
-  const boards: { name: string; path: string; scan: Scan | null }[] = Object.entries(global.repos)
+  const scans: Scan[] = Object.entries(global.repos)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, path]) => ({
-      name,
-      path,
-      scan: current === null || name === current.name ? scanRepo(name, path, global) : null,
-    }));
-  const scans: Scan[] = boards.flatMap(({ scan }) => (scan === null ? [] : [scan]));
+    .filter(([name]) => current === null || name === current.name)
+    .map(([name, path]) => scanRepo(name, path, global));
   if (json) {
     const home: string = globalHome();
     const deploy: ReturnType<typeof readDeployRecord> = readDeployRecord();
@@ -964,10 +960,11 @@ export async function statusCommand(
         console.log(`Closing: ${entry.path}${entry.command === null ? '' : `: run ${entry.command}`}`);
   }
   console.log(await listenerLine());
-  for (const { name, path, scan } of boards) {
-    const root: string = scan?.ok ? scan.repo.root : expandPath(path, globalHome());
+  for (const scan of scans) {
+    const name: string = scan.ok ? scan.repo.name : scan.repo;
+    const root: string = scan.ok ? scan.repo.root : scan.root;
     const waiting: string[] = charts ? [] : waitingCharts(root);
-    if (!scan?.ok && waiting.length === 0) continue;
+    if (!scan.ok && waiting.length === 0) continue;
     console.log(paint('1;4', paused.has(name) ? `${name} (paused)` : name));
     if (charts) {
       const lines: string[][] = chartRows(root, now);
@@ -977,7 +974,7 @@ export async function statusCommand(
       continue;
     }
     if (waiting.length > 0) console.log(`  waiting steps: ${waiting.join(', ')}`);
-    if (!scan?.ok) continue;
+    if (!scan.ok) continue;
     const parked: string[][] = scan.parked.map((name) => [`${indent(0)}${name}`, 'parked', '', '', '', '']);
     const separator: string[][] = scan.leaves.length > 0 && parked.length > 0 ? [['', '', '', '', '', '']] : [];
     const lines: string[][] = [
@@ -988,7 +985,7 @@ export async function statusCommand(
     if (lines.length > 0) console.log(render(header, [['  LEAF', ...header.slice(1)], ...lines]).join('\n'));
     else if (scan.failures.length === 0) console.log('  no open leaves');
   }
-  const runs: RunRecord[] = lineRuns();
+  const runs: RunRecord[] = lineRuns().filter((run) => current === null || run.repo === current.name);
   if (runs.some((run) => run.state === 'waiting')) {
     console.log(paint('1;4', 'run line (one queue per repo)'));
     console.log(lineText(runs, now).join('\n'));

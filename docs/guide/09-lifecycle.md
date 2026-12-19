@@ -165,7 +165,7 @@ On every re-check after a repair round (**`fix_rounds > 0`**), **only slot B** r
 
 ## Watching progress from `t-client-portal`
 
-![Three commands run from t-client-portal. akrogon status shows the whole repository board: the listener live or down, Failed: and Missing: lines, a table of every open leaf and parked issue or epic, and any waiting check run line. akrogon status csv-export shows one leaf in detail: its state.yaml, flags, History: and the next harness, model and effort. akrogon log prints a saved run-check or verify log by its path.](../pictures/watching-progress.svg)
+![Three commands run from t-client-portal. akrogon status shows the whole repository board: the listener live or down, Failed: and Missing: lines, a table of every open leaf and parked issue or epic, and any waiting check run line of this repo. akrogon status csv-export shows one leaf in detail: its state.yaml, flags, History: and the next harness, model and effort. akrogon log prints a saved run-check or verify log by its path.](../pictures/watching-progress.svg)
 
 Check the whole repository board at any time from `t-client-portal`:
 
@@ -173,9 +173,9 @@ Check the whole repository board at any time from `t-client-portal`:
 akrogon status
 ```
 
-This prints whether `akrogon-listener.service` is `live` or `down`, any `Failed:` or `Missing:` lines, a run line while any check run waits (including one held behind a land run), and a table showing every open leaf's `PHASE`, elapsed `TIME`, `BLOCKED BY`, `NOTE` (active busy timers, verdicts, fix rounds, `land`, `broadcast pending`), and merge `TURN`, plus a `parked` row for every parked issue or epic. Outside a repository, `akrogon status` covers every registered repository.
+This prints whether `akrogon-listener.service` is `live` or `down`, any `Failed:` or `Missing:` lines, a run line while any check run of this repository waits (including one held behind a land run), and a table showing every open leaf's `PHASE`, elapsed `TIME`, `BLOCKED BY`, `NOTE` (active busy timers, verdicts, fix rounds, `land`, `broadcast pending`), and merge `TURN`, plus a `parked` row for every parked issue or epic. `akrogon status --charts` here shows only this repository's chart table and run-line block, with no `waiting steps:` line. Outside a repository, `akrogon status` covers every registered repository.
 
-Plain `akrogon status` also prints, per repository, one `waiting steps: <charts>` line naming every chart (in either layout, ended or open) whose `## Waiting steps` holds a step; these lines cover every registered repository, also when the table covers only the repository you are in. Charts record work owed later there, while `## Off route` holds exclusions only. `akrogon prune` leaves a chart holding a waiting step untouched, so the owed work survives the records cut.
+Plain `akrogon status` also prints, per repository, one `waiting steps: <charts>` line naming every chart (in either layout, ended or open) whose `## Waiting steps` holds a step. Inside a registered repository these lines cover only that repository; outside one they cover every registered repository. Charts record work owed later there, while `## Off route` holds exclusions only. `akrogon prune` leaves a chart holding a waiting step untouched, so the owed work survives the records cut.
 
 To inspect one leaf in detail:
 
