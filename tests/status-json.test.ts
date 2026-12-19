@@ -123,6 +123,26 @@ test('status --json covers every registered repo from any folder', async () => {
   }
 });
 
+test('status --json run text from inside still shows a foreign-only wait', async () => {
+  const f: Fixture = await fixture();
+  const g: Fixture = await fixture();
+  try {
+    leaf(f, 'home-leaf', 'implement');
+    register(f, { [f.repo]: f.root, other: g.root });
+    seedRunRecord(f, { run: 'foreign-only-wait', repo: 'other', leaf: 'foreign-leaf', state: 'waiting' });
+    const inside: Result = await cli(f, ['status', '--json'], f.root);
+    expect(inside.code, inside.stderr).toBe(0);
+    const env: Envelope = envelope(inside);
+    expect(env.repos.map((r) => r.name)).toEqual([f.repo, 'other']);
+    expect(env.run).toContain('run line (one queue per repo)');
+    expect(env.run).toContain('foreign-leaf');
+    expect(env.run).toContain('foreign-only-wait');
+  } finally {
+    f.clean();
+    g.clean();
+  }
+});
+
 test('envelope carries every board alert fact', async () => {
   const f: Fixture = await fixture();
   try {

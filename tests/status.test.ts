@@ -906,8 +906,12 @@ test('invalid readiness.yaml reports its path in overview and detail', async () 
     const bad: string = leaf(f, 'bad-readiness', 'implement');
     const file: string = resolve(bad, 'readiness.yaml');
     writeFileSync(file, 'inputs: [\n');
+    const chart: string = resolve(f.root, 'issues/chart/local-waiting/CHART.md');
+    mkdirSync(resolve(chart, '..'), { recursive: true });
+    writeFileSync(chart, '# local\n\n## Waiting steps\n- Local step is owed.\n');
     const overview: Result = await cli(f, ['status']);
     expect(overview.code).toBe(1);
+    expect(overview.stdout).toContain('  waiting steps: local-waiting');
     const diagnostic: { unreadable: string; path: string; error: string } = z
       .object({ unreadable: z.string(), path: z.string(), error: z.string() })
       .parse(JSON.parse(overview.stdout.split('\n')[0]));
@@ -1146,9 +1150,7 @@ test('status shows the run line only while a listed run waits', async () => {
     seedRunRecord(f, { run: 'r-live', since: '2026-10-26T10:00:00Z' });
     seedRunRecord(f, { run: 'r-ended', state: 'ended', since: '2026-10-26T10:00:01Z' });
     expect((await cli(f, ['status'])).stdout).not.toMatch(/run line/);
-    // While listed runs wait: the holder first per repo, then waiters numbered per repo.
-    seedRunRecord(f, { run: 'repo-w1', leaf: 'leaf-two', state: 'waiting', since: '2026-10-26T10:00:02Z' });
-    seedRunRecord(f, { run: 'repo-w2', leaf: 'leaf-one', state: 'waiting', since: '2026-10-26T10:00:03Z' });
+    // A foreign-only wait prints no run line inside this repo, in plain status or --charts.
     seedRunRecord(f, { run: 'other-h', repo: 'other', leaf: 'oleaf', since: '2026-10-26T10:00:04Z' });
     seedRunRecord(f, {
       run: 'other-w',
@@ -1157,7 +1159,17 @@ test('status shows the run line only while a listed run waits', async () => {
       state: 'waiting',
       since: '2026-10-26T10:00:05Z',
     });
-    const board: string = (await cli(f, ['status'])).stdout;
+    const foreignOnly: string = (await cli(f, ['status'])).stdout;
+    expect(foreignOnly).not.toMatch(/run line/);
+    expect(foreignOnly).not.toMatch(/other-w/);
+    expect((await cli(f, ['status', '--charts'])).stdout).not.toMatch(/run line/);
+    const foreignOutside: string = (await cli(f, ['status'], '/')).stdout;
+    expect(foreignOutside).toMatch(/run line/);
+    expect(foreignOutside).toMatch(/waiting\s+oleaf2 · test · queued \d+h \d+m ago\s+other-w/);
+    // While listed runs wait: the holder first per repo, then waiters numbered per repo.
+    seedRunRecord(f, { run: 'repo-w1', leaf: 'leaf-two', state: 'waiting', since: '2026-10-26T10:00:02Z' });
+    seedRunRecord(f, { run: 'repo-w2', leaf: 'leaf-one', state: 'waiting', since: '2026-10-26T10:00:03Z' });
+    const board: string = (await cli(f, ['status'], '/')).stdout;
     expect(board).toMatch(/run line/);
     const at = (text: string): number => board.indexOf(text);
     expect(board.match(new RegExp(`^  ${f.repo}$`, 'gm'))).toHaveLength(1);
@@ -1172,6 +1184,20 @@ test('status shows the run line only while a listed run waits', async () => {
     expect(board).not.toMatch(/unlisted/);
     // An ended record still holds its repo's line until removal, so it shows its real state.
     expect(board).toMatch(/ended\s+seeded · test · queued \d+h \d+m ago\s+r-ended/);
+    // Inside this repo only this repo's run block shows, in plain status and --charts.
+    const inside: string = (await cli(f, ['status'])).stdout;
+    expect(inside).toMatch(/run line/);
+    expect(inside).toMatch(/running\s+seeded · test · queued \d+h \d+m ago\s+r-live/);
+    expect(inside).toMatch(/waiting\s+leaf-two · test · queued \d+h \d+m ago\s+repo-w1/);
+    expect(inside).toMatch(/waiting\s+leaf-one · test · queued \d+h \d+m ago\s+repo-w2/);
+    expect(inside).toMatch(/ended\s+seeded · test · queued \d+h \d+m ago\s+r-ended/);
+    expect(inside).not.toMatch(/^  other$/m);
+    expect(inside).not.toMatch(/other-h|other-w|oleaf/);
+    const insideCharts: string = (await cli(f, ['status', '--charts'])).stdout;
+    expect(insideCharts).toMatch(/run line/);
+    expect(insideCharts).toMatch(/repo-w1/);
+    expect(insideCharts).not.toMatch(/^  other$/m);
+    expect(insideCharts).not.toMatch(/other-w|oleaf2/);
   } finally {
     f.clean();
   }
@@ -1204,10 +1230,39 @@ test('plain status names charts with waiting steps in both layouts', async () =>
     write(resolve(store, 'offroute-only/CHART.md'), `# off\n\n## Off route\n${waiting}`);
     write(resolve(store, 'empty-chart/CHART.md'), '# empty\n\n## Waiting steps\n');
     write(resolve(g.root, 'issues/chart/quiet/CHART.md'), '# quiet\n\n## Waiting steps\n- nothing\n');
-    const result: Result = await cli(f, ['status'], '/');
-    expect(result.code, result.stderr).toBe(0);
-    const lines: string[] = result.stdout.split('\n').filter((line: string) => line.includes('waiting steps:'));
-    expect(lines).toEqual(['  waiting steps: chart, waiting-ended, waiting-open']);
+    write(resolve(g.root, 'issues/chart/foreign-open/CHART.md'), `# foreign\n\n## Waiting steps\n${waiting}`);
+    expect((await cli(f, ['pause'], g.root)).code).toBe(0);
+    const outsideResult: Result = await cli(f, ['status'], '/');
+    expect(outsideResult.code, outsideResult.stderr).toBe(0);
+    const outsideLines: string[] = outsideResult.stdout
+      .split('\n')
+      .filter((line: string) => line.includes('waiting steps:'));
+    expect(outsideLines).toEqual([
+      '  waiting steps: chart, waiting-ended, waiting-open',
+      '  waiting steps: foreign-open',
+    ]);
+    expect(outsideResult.stdout).toMatch(/^other \(paused\)$/m);
+    const inside: Result = await cli(f, ['status'], f.root);
+    expect(inside.code, inside.stderr).toBe(0);
+    expect(inside.stdout.split('\n')).toContain(f.repo);
+    expect(inside.stdout).toContain('  waiting steps: chart, waiting-ended, waiting-open');
+    expect(inside.stdout.split('\n').filter((line: string) => line.includes('waiting steps:'))).toHaveLength(1);
+    expect(inside.stdout).not.toMatch(/^other\b/m);
+    expect(inside.stdout).not.toContain('foreign-open');
+    expect(inside.stdout).not.toContain('(paused)');
+    const inverse: Result = await cli(f, ['status'], g.root);
+    expect(inverse.code, inverse.stderr).toBe(0);
+    expect(inverse.stdout).toMatch(/^other \(paused\)$/m);
+    expect(inverse.stdout).toContain('  waiting steps: foreign-open');
+    expect(inverse.stdout.split('\n').filter((line: string) => line.includes('waiting steps:'))).toHaveLength(1);
+    expect(inverse.stdout).not.toMatch(new RegExp(`^${f.repo}$`, 'm'));
+    expect(inverse.stdout).not.toContain('waiting-ended');
+    // A foreign chart that cannot be read leaves status inside this repo unchanged.
+    const before: string = inside.stdout;
+    mkdirSync(resolve(g.root, 'issues/chart/bad-chart/CHART.md'), { recursive: true });
+    const afterBadForeign: Result = await cli(f, ['status'], f.root);
+    expect(afterBadForeign.code, afterBadForeign.stderr).toBe(0);
+    expect(afterBadForeign.stdout).toEqual(before);
   } finally {
     f.clean();
     g.clean();
