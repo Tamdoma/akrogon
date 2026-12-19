@@ -56,6 +56,8 @@ svg .node-box-sage{fill:var(--sage-100);stroke:var(--sage-300);stroke-width:1}
 svg .node-box-ink{fill:var(--ink)}
 svg .flow-line{fill:none;stroke:var(--beige-dark);stroke-width:2;stroke-dasharray:6 6;animation:dash 24s linear infinite}
 svg .flow-line-sage{fill:none;stroke:var(--sage-500);stroke-width:2;stroke-dasharray:6 6;animation:dash 24s linear infinite}
+svg .flow-token{fill:var(--sage-700);animation:travel 16s linear infinite}
+@keyframes travel{to{offset-distance:100%}}
 svg .lane-line{fill:none;stroke:var(--beige-main)}
 @keyframes dash{to{stroke-dashoffset:-240}}
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--ink-soft);margin-top:10px}
