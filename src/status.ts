@@ -48,7 +48,7 @@ import { docGet, repoSpace, type SpaceResolution } from './hc';
 import { expectedTabName } from './seat';
 import { sessionBusEnv } from './scope';
 import { spawnCaptured, type SpawnResult } from './shell';
-import { forkTaken, lastEndMarker, section, waitingCharts, type EndMarker } from './waiting';
+import { forkTaken, lastEndMarker, provenanceLines, section, waitingCharts, type EndMarker } from './waiting';
 
 type ScannedLeaf = Leaf & {
   missing: Gap[];
@@ -478,10 +478,14 @@ function chartRows(root: string, now: number): string[][] {
 type Holders = { leaves: string[]; charts: string[]; ended: string[] };
 
 function provenanceSources(intake: string): string[] {
-  return section(intake, 'Provenance').flatMap((line) => {
-    const source: string | undefined = /^- GitHub: (\S+)/.exec(line)?.[1];
-    return source !== undefined && sourcePattern.test(source) ? [source] : [];
-  });
+  return [
+    ...new Set(
+      provenanceLines(intake).flatMap((line) => {
+        const source: string | undefined = /^- GitHub: (\S+)/.exec(line)?.[1];
+        return source !== undefined && sourcePattern.test(source) ? [source] : [];
+      }),
+    ),
+  ];
 }
 
 // Owners come only from files that still act on a report: open or parked leaves, charts with no

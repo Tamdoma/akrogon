@@ -58,6 +58,55 @@ export function section(markdown: string, title: string): string[] {
     .map((line: ScannedLine) => line.text);
 }
 
+// One calendar-validity check for every YYYY-MM-DD capture; each caller keeps its own capture.
+function calendarDate(year: number, month: number, day: number): number | null {
+  const ms: number = Date.UTC(year, month - 1, day);
+  const parsed: Date = new Date(ms);
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day
+    ? ms
+    : null;
+}
+
+function datedProvenanceTitle(title: string): boolean {
+  const match: RegExpExecArray | null =
+    /^Provenance (\d{4})-(\d{2})-(\d{2})$/.exec(title) ??
+    /^Provenance \(imported (\d{4})-(\d{2})-(\d{2})\)$/.exec(title);
+  return match !== null && calendarDate(Number(match[1]), Number(match[2]), Number(match[3])) !== null;
+}
+
+const githubLine: RegExp = /^- GitHub: (\S+)/;
+
+// The first exact `## Provenance` field as `section()` reads it, plus every dated Provenance field
+// anywhere in the file, whose `- GitHub:` identities each hold an unfenced `## Source: <identity>`
+// heading in the same intake. A dated field ends at the next unfenced level-1 or level-2 heading.
+export function provenanceLines(markdown: string): string[] {
+  const lines: ScannedLine[] = scannedLines(markdown);
+  const sources: Set<string> = new Set(
+    lines.flatMap((line: ScannedLine): string[] => {
+      if (line.fenced || headingLevel(line.text) !== 2) return [];
+      const title: string = headingTitle(line.text);
+      return title.startsWith('Source: ') ? [title.slice('Source: '.length)] : [];
+    }),
+  );
+  const dated: string[] = [];
+  for (const [index, line] of lines.entries()) {
+    if (line.fenced || headingLevel(line.text) !== 2 || !datedProvenanceTitle(headingTitle(line.text))) continue;
+    const rest: ScannedLine[] = lines.slice(index + 1);
+    const end: number = rest.findIndex((entry: ScannedLine) => {
+      const level: number | null = headingLevel(entry.text);
+      return !entry.fenced && (level === 1 || level === 2);
+    });
+    const body: ScannedLine[] = end === -1 ? rest : rest.slice(0, end);
+    for (const entry of body.filter(
+      (entry: ScannedLine) => !entry.fenced && bullet.test(entry.text) && !noBullet.test(entry.text),
+    )) {
+      const source: string | undefined = githubLine.exec(entry.text)?.[1];
+      if (source === undefined || sources.has(source)) dated.push(entry.text);
+    }
+  }
+  return [...section(markdown, 'Provenance'), ...dated];
+}
+
 export function hasWaitingSteps(markdown: string): boolean {
   return section(markdown, 'Waiting steps').length > 0;
 }
@@ -90,15 +139,7 @@ export function lastEndMarker(markdown: string): EndMarker | null {
       marker[1] === 'Handed off' ? 'handed off' : marker[1] === 'Closed' ? 'closed' : 'held';
     let date: number | null = null;
     const found: RegExpExecArray | null = endDate.exec(line.text);
-    if (found !== null) {
-      const year: number = Number(found[1]);
-      const month: number = Number(found[2]);
-      const day: number = Number(found[3]);
-      const ms: number = Date.UTC(year, month - 1, day);
-      const parsed: Date = new Date(ms);
-      if (parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day)
-        date = ms;
-    }
+    if (found !== null) date = calendarDate(Number(found[1]), Number(found[2]), Number(found[3]));
     last = { kind, date };
   }
   return last;
@@ -108,9 +149,22 @@ export function isSeedDecisionHeading(line: string): boolean {
   return /^## Operator decision \([^(),]+, \d{4}-\d{2}-\d{2}\)/.test(line);
 }
 
-// A fork is taken when any exact `## Taken` section holds a non-blank line that is not a heading.
-// A section runs to the next unfenced level-1 or level-2 heading, except a full-form seed heading,
-// which stays inside it. Fenced lines are content.
+function takenTitle(title: string): boolean {
+  if (title === 'Taken') return true;
+  const parenthesised: RegExpExecArray | null = /^Taken \((\d{4})-(\d{2})-(\d{2})\)$/.exec(title);
+  if (parenthesised !== null)
+    return calendarDate(Number(parenthesised[1]), Number(parenthesised[2]), Number(parenthesised[3])) !== null;
+  const dated: RegExpExecArray | null =
+    /^Taken, (?:round \d+(?: and \d+)?, )?(\d{4})-(\d{2})-(\d{2})(?: \(operator, verbatim\))?$/.exec(title);
+  return dated !== null && calendarDate(Number(dated[1]), Number(dated[2]), Number(dated[3])) !== null;
+}
+
+const pendingOnly: RegExp = /^(?:[-*]\s*)?pending$/i;
+
+// A fork is taken when any `## Taken` section (plain, or a dated whole-title form with a
+// calendar-valid date) holds a non-blank line that is not a heading and is not a lone
+// `pending` placeholder. A section runs to the next unfenced level-1 or level-2 heading,
+// except a full-form seed heading, which stays inside it. Fenced lines are content.
 export function forkTaken(markdown: string): boolean {
   let taken: boolean = false;
   for (const line of scannedLines(markdown)) {
@@ -118,12 +172,12 @@ export function forkTaken(markdown: string): boolean {
       if (taken && isSeedDecisionHeading(line.text)) continue;
       const level: number | null = headingLevel(line.text);
       if (level !== null) {
-        if (level === 2) taken = headingTitle(line.text) === 'Taken';
+        if (level === 2) taken = takenTitle(headingTitle(line.text));
         else if (level === 1) taken = false;
         continue;
       }
     }
-    if (taken && line.text.trim() !== '') return true;
+    if (taken && line.text.trim() !== '' && (line.fenced || !pendingOnly.test(line.text.trim()))) return true;
   }
   return false;
 }
