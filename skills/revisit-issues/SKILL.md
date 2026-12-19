@@ -1,6 +1,6 @@
 ---
 name: revisit-issues
-description: Come back to a chart after time away. Reports on the chart this tab works on in plain words, prints every unanswered fork of that chart and every live operator-owned owed step and pending needs row in the repo in full, grouped by chart — ended charts too — and acts only on the operator's numbered reply. Operator-invoked only.
+description: Come back to a chart after time away. Reports on the chart this tab works on in plain words, prints every unanswered fork of that chart (researched ones in full) and every live operator-owned owed step and pending needs row in the repo in full, grouped by chart — ended charts too — and acts only on the operator's reply. Operator-invoked only.
 ---
 
 Re-read this file and the shared check after compaction; a file already read in this thread and not edited since is not read again.
@@ -38,7 +38,7 @@ The holder is judged per file written (an original and each open copy are separa
 
 Run the shared check in [chart-check.md](chart-check.md) on the picked chart. It fetches first and reads the chart, the other open charts, ended charts and unfinished handed-off work, landed code since the starting point, and — for every chart, ended and older ones included, whatever the landed-code skip decides — its owed steps (`## Waiting steps`, the older `## Pending steps`, `## Done steps`) and its unresolved signposts needs rows from the signposts original. Before the operator replies this skill changes no chart, leaf, worktree or GitHub record.
 
-Every run, with or without a picked chart, prints in full every unanswered fork of the picked chart and every live operator-owned owed step and pending needs row in the repo, grouped by chart, ended charts too. One-line summaries are not enough. Each item is judged at its source first (owner, route, prerequisites, done check, landed facts) before it is counted or printed. Every full item gets one report-wide number, counted across the whole report in print order: a fork item keeps its original question and option codes and is answered `<item> <code>` (for example `2 1a`); an action item is answered `<item> <word>`. A reply binds to its item by that number only, and a bare `yes` or `continue` never answers a numbered item.
+Every run, with or without a picked chart, prints every unanswered fork of the picked chart (researched ones in full; the rest as below) and every live operator-owned owed step and pending needs row in the repo in full, grouped by chart under that chart's heading, ended charts too. One-line summaries are not enough: each full item carries every part of its block, and a compressed summary of an item is not printing it in full. Each item is judged at its source first (owner, route, prerequisites, done check, landed facts) before it is counted or printed. Every full item gets one report-wide number, counted across the whole report in print order: a fork item keeps its original question and option codes and is answered `<item> <code>` (for example `2 1a`); an action item is answered `<item> <word>`. A reply binds to its item by that number only, and a bare `yes` or `continue` never answers a numbered item.
 
 An unfinished chart's report has five parts in this order, short and with no commit list:
 
@@ -54,7 +54,7 @@ An ended chart gets a shorter report: whether its handed-off work shipped, is ru
 
 After the picked chart's forks, the repo-wide owed list follows, grouped by chart with the picked chart's group first (with no chart picked, the list prints in full and the selection prompt follows it). Each live operator-owned step and each unresolved needs row (latest dated status `pending` or `late`) prints once, in full, in the action-step block the chart-issues skill's round file defines, from its source record — a needs row from the signposts original, or from a copy marked unverified with the gap named when the original cannot be verified. Steps owned by the door or a leaf are not full items: one line each, naming the owner.
 
-Items judged settled, moot or history are listed next, one line each with the ground the check found; history already under `## Done steps` is never offered again. The settled list ends with one numbered item offering to record the listed items that are not yet recorded as settled. Needs rows are never part of that offer.
+Items judged settled, moot or history are listed next, one line each with the ground the check found; history already under `## Done steps` is never offered again. The settled list ends with its own last numbered item, after those one-line items, offering to record the listed items that are not yet recorded as settled. Needs rows are never part of that offer.
 
 ## The reply
 

@@ -58,7 +58,7 @@ The needs sheet lists every foreseeable item that only you can supply or approve
 - **Approvals**: permission for live changes on external accounts (a scoped grant), keeping a test resource alive after a check, or approving a narrow secret-saving step.
 - **Human-only actions**: steps an agent physically cannot perform, such as adding a DNS record or clicking a vendor confirmation email.
 
-Each row states its purpose, which tasks use it, exact permissions or resources, where it goes, and what done looks like. The rows live under `## Needs` in `forks/signposts.md` with status `pending`, `supplied`, or `late` (or `none` when the session needs nothing from you).
+Each row states its purpose, which tasks use it, exact permissions or resources, where it goes, and what done looks like. The rows live under `## Needs` in `forks/signposts.md` with status `pending`, `supplied`, or `late` (or `none` when the session needs nothing from you). When you come back with `/revisit-issues`, every still-pending or late row is printed in full and your numbered reply records a dated status on the original, with no value written down; a row that needs a grant or approval is never marked supplied that way.
 
 Two rules keep the needs sheet practical:
 
