@@ -162,3 +162,68 @@ test('seed scan lists full-form decision headings and differently marked ones, i
     f.clean();
   }
 }, 120_000);
+
+test('one-chart-reader: due checks run only the genuine waiting step', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const due = (token: string): string => `- Owner: the door. Due check: \`printf ${token}\` here. Done check: x.`;
+    chart(
+      f,
+      'alpha',
+      [
+        '# Chart: alpha',
+        '',
+        '## Waiting steps - examples',
+        '',
+        due('decoyexamples'),
+        '',
+        '## Waiting steps: done',
+        '',
+        due('decoydone'),
+        '',
+        '## Provenance (example)',
+        '',
+        due('decoyprov'),
+        '',
+        '## Fogbank',
+        '',
+        due('decoyfog'),
+        '',
+        '```md',
+        '## Waiting steps',
+        due('fencedheading'),
+        '```',
+        '',
+        '## Waiting steps',
+        '',
+        '```',
+        due('fencedbullet'),
+        '```',
+        '',
+        due('genuineonly'),
+        '',
+        '# Top',
+        '',
+        due('afterh1'),
+        '',
+      ].join('\n'),
+    );
+    const run: SpawnResult = await open(f, f.root);
+    expect(run.code).toBe(0);
+    const dueBlock: string = block(run.stdout, 'due');
+    expect(dueBlock).toContain('$ printf genuineonly');
+    expect(dueBlock).toContain('genuineonly');
+    for (const token of [
+      'decoyexamples',
+      'decoydone',
+      'decoyprov',
+      'decoyfog',
+      'fencedheading',
+      'fencedbullet',
+      'afterh1',
+    ])
+      expect(dueBlock).not.toContain(token);
+  } finally {
+    f.clean();
+  }
+}, 120_000);

@@ -479,6 +479,14 @@ test('prune-records: waiting steps keep an ended chart whole and its direct capt
       'pending-old',
       `# pending-old\n\n## Pending steps\n${waiting}\nClosed ${chartDate(61)}\n`,
     );
+    const pendingNone: string = writeChart(
+      'pending-none',
+      `# pending-none\n\n## Pending steps\n- none\n\nClosed ${chartDate(61)}\n`,
+    );
+    const frameworkShape: string = writeChart(
+      'framework-shape',
+      `# framework-shape\n\n## Pending steps\n${waiting}\nHanded off ${chartDate(60)} into x\n`,
+    );
     const rootChart: string = resolve(f.root, 'issues/chart/CHART.md');
     writeFileSync(rootChart, `# root\n\n## Waiting steps\n${waiting}\n\nClosed ${chartDate(61)}\n`);
     const dry: Result = await cli(f, ['prune', f.repo]);
@@ -486,7 +494,9 @@ test('prune-records: waiting steps keep an ended chart whole and its direct capt
     expect(dry.stdout).not.toContain('waiting-old');
     expect(dry.stdout).not.toContain('waiting-young');
     expect(dry.stdout).toContain('none-old');
-    expect(dry.stdout).toContain('pending-old');
+    expect(dry.stdout).not.toContain('pending-old');
+    expect(dry.stdout).toContain('pending-none');
+    expect(dry.stdout).not.toContain('framework-shape');
     expect((await cli(f, ['pause'])).code).toBe(0);
     const applied: Result = await cli(f, ['prune', f.repo, '--apply']);
     expect(applied.code, applied.stderr).toBe(0);
@@ -495,7 +505,159 @@ test('prune-records: waiting steps keep an ended chart whole and its direct capt
     expect(existsSync(resolve(youngWaiting, 'direct/shot.png'))).toBe(true);
     expect(existsSync(rootChart)).toBe(true);
     expect(existsSync(noneOld)).toBe(false);
-    expect(existsSync(pendingOld)).toBe(false);
+    expect(existsSync(pendingOld)).toBe(true);
+    expect(existsSync(resolve(pendingOld, 'direct/shot.png'))).toBe(true);
+    expect(existsSync(pendingNone)).toBe(false);
+    expect(existsSync(frameworkShape)).toBe(true);
+    expect(existsSync(resolve(frameworkShape, 'direct/shot.png'))).toBe(true);
+  } finally {
+    f.clean();
+  }
+});
+
+test('one-chart-reader: prune cuts by the last suffixed end marker and its valid date', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const writeChart = (name: string, body: string): string => {
+      const path: string = resolve(f.root, 'issues/chart', name);
+      mkdirSync(resolve(path, 'direct'), { recursive: true });
+      writeFileSync(resolve(path, 'CHART.md'), body);
+      writeFileSync(resolve(path, 'direct/report.md'), 'report\n');
+      writeFileSync(resolve(path, 'direct/shot.png'), 'png-bytes');
+      return path;
+    };
+    const heldToday: string = writeChart(
+      'oldclose-heldtoday',
+      `# oldclose-heldtoday\n\nClosed ${chartDate(61)}\n\nHeld ${chartDate(0)}: text\n`,
+    );
+    const handedToday: string = writeChart(
+      'oldclose-handedtoday',
+      `# oldclose-handedtoday\n\nClosed ${chartDate(61)}\n\nHanded off ${chartDate(0)} into x\n`,
+    );
+    const suffixed60: string = writeChart('suffixed60', `# suffixed60\n\nHanded off ${chartDate(60)} into x\n`);
+    const suffixed59: string = writeChart('suffixed59', `# suffixed59\n\nClosed ${chartDate(59)}: done\n`);
+    const dateless: string = writeChart('datelessend', '# datelessend\n\nClosed at intake 2026-09-18: x\n');
+    const impossible: string = writeChart('impossibledate', '# impossibledate\n\nClosed 2026-02-31\n');
+    const future: string = writeChart('futuredate', '# futuredate\n\nClosed 2999-01-01\n');
+    const heldLast: string = writeChart(
+      'heldlast',
+      `# heldlast\n\nHanded off ${chartDate(61)}\n\nHeld ${chartDate(61)}\n`,
+    );
+    const closedown: string = writeChart('closedown', `# closedown\n\nClosedown ${chartDate(61)}\n`);
+    const oops: string = writeChart('oopsdate', `# oopsdate\n\nClosed ${chartDate(61)}oops\n`);
+    const bullet: string = writeChart('bulletmarker', `# bulletmarker\n\n- Closed ${chartDate(61)}\n`);
+    const fenced: string = writeChart('fencedmarker', `# fencedmarker\n\n\`\`\`\nClosed ${chartDate(61)}\n\`\`\`\n`);
+    const bare60: string = writeChart('bare60', `# bare60\n\nClosed ${chartDate(60)}\n`);
+    const dry: Result = await cli(f, ['prune', f.repo]);
+    expect(dry.code, dry.stderr).toBe(0);
+    expect(dry.stdout).toContain('suffixed60');
+    expect(dry.stdout).toContain('bare60');
+    expect(dry.stdout).not.toContain('oldclose-heldtoday');
+    expect(dry.stdout).not.toContain('futuredate');
+    expect(dry.stdout).not.toContain('impossibledate');
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    const applied: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(applied.code, applied.stderr).toBe(0);
+    for (const kept of [heldToday, dateless, impossible, future, heldLast, closedown, oops, bullet, fenced]) {
+      expect(existsSync(resolve(kept, 'CHART.md'))).toBe(true);
+      expect(existsSync(resolve(kept, 'direct/shot.png'))).toBe(true);
+    }
+    expect(existsSync(resolve(handedToday, 'CHART.md'))).toBe(true);
+    expect(existsSync(resolve(handedToday, 'direct/report.md'))).toBe(true);
+    expect(existsSync(resolve(handedToday, 'direct/shot.png'))).toBe(false);
+    expect(existsSync(resolve(suffixed59, 'CHART.md'))).toBe(true);
+    expect(existsSync(resolve(suffixed59, 'direct/report.md'))).toBe(true);
+    expect(existsSync(resolve(suffixed59, 'direct/shot.png'))).toBe(false);
+    expect(existsSync(suffixed60)).toBe(false);
+    expect(existsSync(bare60)).toBe(false);
+  } finally {
+    f.clean();
+  }
+});
+
+test('one-chart-reader: prune keeps charts with a pending or late needs row', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const writeChart = (name: string, needs: string): string => {
+      const path: string = resolve(f.root, 'issues/chart', name);
+      mkdirSync(resolve(path, 'direct'), { recursive: true });
+      mkdirSync(resolve(path, 'forks'), { recursive: true });
+      writeFileSync(resolve(path, 'CHART.md'), `# ${name}\n\nClosed ${chartDate(61)}\n`);
+      writeFileSync(resolve(path, 'forks/signposts.md'), `# Signposts\n\n## Needs\n\n${needs}\n`);
+      writeFileSync(resolve(path, 'direct/report.md'), 'report\n');
+      writeFileSync(resolve(path, 'direct/shot.png'), 'png-bytes');
+      return path;
+    };
+    const pending: string = writeChart('needs-pending', '- N1 pending: thing');
+    const late: string = writeChart('needs-late', '- N2 LATE: thing');
+    const supplied: string = writeChart('needs-supplied', '- N1 thing. Status: supplied 2026-12-12');
+    const none: string = writeChart('needs-none', '- none');
+    const fenced: string = writeChart('needs-fenced', '```\n- N1 pending: thing\n```');
+    const dry: Result = await cli(f, ['prune', f.repo]);
+    expect(dry.code, dry.stderr).toBe(0);
+    expect(dry.stdout).not.toContain('needs-pending');
+    expect(dry.stdout).not.toContain('needs-late');
+    expect(dry.stdout).toContain('needs-supplied');
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    const applied: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(applied.code, applied.stderr).toBe(0);
+    for (const kept of [pending, late]) {
+      expect(existsSync(resolve(kept, 'CHART.md'))).toBe(true);
+      expect(existsSync(resolve(kept, 'direct/shot.png'))).toBe(true);
+    }
+    expect(existsSync(supplied)).toBe(false);
+    expect(existsSync(none)).toBe(false);
+    expect(existsSync(fenced)).toBe(false);
+  } finally {
+    f.clean();
+  }
+});
+
+test('one-chart-reader: prune protection ignores decoy and fenced waiting steps', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const writeChart = (name: string, body: string): string => {
+      const path: string = resolve(f.root, 'issues/chart', name);
+      mkdirSync(resolve(path, 'direct'), { recursive: true });
+      writeFileSync(resolve(path, 'CHART.md'), body);
+      writeFileSync(resolve(path, 'direct/report.md'), 'report\n');
+      writeFileSync(resolve(path, 'direct/shot.png'), 'png-bytes');
+      return path;
+    };
+    const step: string = '- Owner: the door. Action: open a later chart.\n';
+    const decoyWaiting: string = writeChart(
+      'decoy-waiting',
+      `# decoy-waiting\n\n## Waiting steps - examples\n${step}\nClosed ${chartDate(61)}\n`,
+    );
+    const decoyPending: string = writeChart(
+      'decoy-pending',
+      `# decoy-pending\n\n## Pending steps: done\n${step}\nClosed ${chartDate(61)}\n`,
+    );
+    const realAfterDecoy: string = writeChart(
+      'real-after-decoy',
+      `# real-after-decoy\n\n## Waiting steps - examples\n${step}\n## Waiting steps\n${step}\nClosed ${chartDate(61)}\n`,
+    );
+    const fencedWaiting: string = writeChart(
+      'fenced-waiting',
+      `# fenced-waiting\n\n## Waiting steps\n\n\`\`\`\n${step}\`\`\`\n\nClosed ${chartDate(61)}\n`,
+    );
+    const afterH1: string = writeChart(
+      'after-h1',
+      `# after-h1\n\n## Waiting steps\n\n# Top\n${step}\nClosed ${chartDate(61)}\n`,
+    );
+    const dry: Result = await cli(f, ['prune', f.repo]);
+    expect(dry.code, dry.stderr).toBe(0);
+    expect(dry.stdout).toContain('decoy-waiting');
+    expect(dry.stdout).not.toContain('real-after-decoy');
+    expect((await cli(f, ['pause'])).code).toBe(0);
+    const applied: Result = await cli(f, ['prune', f.repo, '--apply']);
+    expect(applied.code, applied.stderr).toBe(0);
+    expect(existsSync(decoyWaiting)).toBe(false);
+    expect(existsSync(decoyPending)).toBe(false);
+    expect(existsSync(fencedWaiting)).toBe(false);
+    expect(existsSync(afterH1)).toBe(false);
+    expect(existsSync(realAfterDecoy)).toBe(true);
+    expect(existsSync(resolve(realAfterDecoy, 'direct/shot.png'))).toBe(true);
   } finally {
     f.clean();
   }

@@ -1198,6 +1198,9 @@ test('plain status names charts with waiting steps in both layouts', async () =>
     write(resolve(store, 'waiting-open/CHART.md'), `# open\n\n## Waiting steps\n${waiting}`);
     write(resolve(store, 'none-chart/CHART.md'), '# none\n\n## Waiting steps\n- none\n');
     write(resolve(store, 'pending-only/CHART.md'), `# pending\n\n## Pending steps\n${waiting}`);
+    write(resolve(store, 'pending-only/forks/signposts.md'), '# Signposts\n\n## Needs\n\n- N1 pending: thing\n');
+    write(resolve(store, 'needs-only/CHART.md'), '# needs\n\n## Waiting steps\n- none\n');
+    write(resolve(store, 'needs-only/forks/signposts.md'), '# Signposts\n\n## Needs\n\n- N1 late: thing\n');
     write(resolve(store, 'offroute-only/CHART.md'), `# off\n\n## Off route\n${waiting}`);
     write(resolve(store, 'empty-chart/CHART.md'), '# empty\n\n## Waiting steps\n');
     write(resolve(g.root, 'issues/chart/quiet/CHART.md'), '# quiet\n\n## Waiting steps\n- nothing\n');
@@ -1208,5 +1211,179 @@ test('plain status names charts with waiting steps in both layouts', async () =>
   } finally {
     f.clean();
     g.clean();
+  }
+});
+
+test('one-chart-reader: --charts taken counts only answered Taken sections and json agrees', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const store: string = resolve(f.root, 'issues/chart');
+    const chart = (name: string, fork: string): void => {
+      mkdirSync(resolve(store, name, 'forks'), { recursive: true });
+      writeFileSync(resolve(store, name, 'CHART.md'), `# Chart: ${name}\n\n## Fog\n- None.\n`);
+      writeFileSync(resolve(store, name, 'forks', 'one.md'), fork);
+    };
+    chart('open-empty', '# One\n\n## Taken\n\n## Needs\nnone\n');
+    chart('open-subheads', '# One\n\n## Taken\n\n### Detail\n\n## Needs\nnone\n');
+    chart('open-seedonly', '# One\n\n## Taken\n\n## Operator decision (alice, 2026-01-01)\n\n## Needs\nnone\n');
+    chart(
+      'taken-seedbody',
+      '# One\n\n## Taken\n\n## Operator decision (alice, 2026-01-01)\n\nthe answer\n\n## Needs\nnone\n',
+    );
+    chart(
+      'taken-seedfooter',
+      '# One\n\n## Taken\n\n## Operator decision (alice, 2026-01-01)\n\nthe answer\n\nseed decision from acme/p#1, taken at import\n\n## Needs\nnone\n',
+    );
+    chart('taken-fenced', '# One\n\n## Taken\n\n```\nthe answer\n```\n');
+    chart('taken-crlf', '# One\r\n\r\n## Taken\r\nthe answer\r\n');
+    chart('taken-second', '# One\n\n## Taken\n\n## Research (x)\n\ntext\n\n## Taken\n\nthe answer\n');
+    chart('open-fencedfake', '# One\n\n```md\n## Taken\nthe answer\n```\n\n## Needs\nnone\n');
+    const result: Result = await cli(f, ['status', '--charts']);
+    expect(result.code, result.stderr).toBe(0);
+    const row = (name: string): string =>
+      result.stdout.split('\n').find((line) => new RegExp(`^\\s*${name}\\s`).test(line))!;
+    expect(row('open-empty')).toMatch(/open-empty\s+0\/1\s/);
+    expect(row('open-subheads')).toMatch(/open-subheads\s+0\/1\s/);
+    expect(row('open-seedonly')).toMatch(/open-seedonly\s+0\/1\s/);
+    expect(row('taken-seedbody')).toMatch(/taken-seedbody\s+1\/1\s/);
+    expect(row('taken-seedfooter')).toMatch(/taken-seedfooter\s+1\/1\s/);
+    expect(row('taken-fenced')).toMatch(/taken-fenced\s+1\/1\s/);
+    expect(row('taken-crlf')).toMatch(/taken-crlf\s+1\/1\s/);
+    expect(row('taken-second')).toMatch(/taken-second\s+1\/1\s/);
+    expect(row('open-fencedfake')).toMatch(/open-fencedfake\s+0\/1\s/);
+    const json: Result = await cli(f, ['status', '--json']);
+    expect(json.code, json.stderr).toBe(0);
+    const envelope: { repos: { name: string; charts: string[][] }[] } = JSON.parse(json.stdout);
+    const charts: string[][] = envelope.repos.find((repo) => repo.name === f.repo)!.charts;
+    const cell = (name: string): string | undefined => charts.find((line) => line[0].trim() === name)?.[1];
+    expect(cell('open-empty')).toBe('0/1');
+    expect(cell('open-subheads')).toBe('0/1');
+    expect(cell('open-seedonly')).toBe('0/1');
+    expect(cell('taken-seedbody')).toBe('1/1');
+    expect(cell('taken-seedfooter')).toBe('1/1');
+    expect(cell('taken-fenced')).toBe('1/1');
+    expect(cell('taken-crlf')).toBe('1/1');
+    expect(cell('taken-second')).toBe('1/1');
+    expect(cell('open-fencedfake')).toBe('0/1');
+  } finally {
+    f.clean();
+  }
+});
+
+test('one-chart-reader: --charts stage follows the last unfenced end marker', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const store: string = resolve(f.root, 'issues/chart');
+    const chart = (name: string, body: string): void => {
+      mkdirSync(resolve(store, name), { recursive: true });
+      writeFileSync(resolve(store, name, 'CHART.md'), body);
+    };
+    chart('fencedmarker', '# Chart: fencedmarker\n\n## Fog\n- a gap\n\n```\nClosed 2026-01-01\n```\n');
+    chart('wordsbefore', '# Chart: wordsbefore\n\n## Fog\n- None.\n\nClosed at intake 2026-09-18: x\n');
+    chart('impossible', '# Chart: impossible\n\n## Fog\n- None.\n\nClosed 2026-02-31\n');
+    chart('futuredate', '# Chart: futuredate\n\n## Fog\n- None.\n\nClosed 2999-01-01\n');
+    chart('oopsdate', '# Chart: oopsdate\n\n## Fog\n- None.\n\nClosed 2026-01-01oops\n');
+    chart('closedown', '# Chart: closedown\n\n## Fog\n- a gap\n\nClosedown 2026-01-01\n');
+    chart('bulletmarker', '# Chart: bulletmarker\n\n## Fog\n- a gap\n\n- Closed 2026-01-01\n');
+    chart(
+      'suffixedheld',
+      '# Chart: suffixedheld\n\n## Fog\n- None.\n\nClosed 2026-01-01\n\nHeld 2026-12-01 (dropped x)\n',
+    );
+    const result: Result = await cli(f, ['status', '--charts']);
+    expect(result.code, result.stderr).toBe(0);
+    const row = (name: string): string =>
+      result.stdout.split('\n').find((line) => new RegExp(`^\\s*${name}\\s`).test(line))!;
+    expect(row('fencedmarker')).toMatch(/charting\s+\d+m$/);
+    expect(row('wordsbefore')).toMatch(/closed\s+\d+m$/);
+    expect(row('impossible')).toMatch(/closed\s+\d+m$/);
+    expect(row('futuredate')).toMatch(/closed\s+\d+m$/);
+    expect(row('oopsdate')).toMatch(/closed\s+\d+m$/);
+    expect(row('closedown')).toMatch(/charting\s+\d+m$/);
+    expect(row('bulletmarker')).toMatch(/charting\s+\d+m$/);
+    expect(row('suffixedheld')).toMatch(/held\s+\d+m$/);
+  } finally {
+    f.clean();
+  }
+});
+
+test('one-chart-reader: --charts fog counts only the exact Fog field', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const store: string = resolve(f.root, 'issues/chart');
+    const chart = (name: string, body: string): void => {
+      mkdirSync(resolve(store, name), { recursive: true });
+      writeFileSync(resolve(store, name, 'CHART.md'), body);
+    };
+    chart('decoyfog', '# Chart: decoyfog\n\n## Fog - examples\n- one\n- two\n\n## Fog\n- real\n');
+    chart('fencedfog', '# Chart: fencedfog\n\n## Fog\n- real\n\n```\n- fenced\n```\n');
+    chart('afterh1', '# Chart: afterh1\n\n## Fog\n- real\n\n# Top\n- outside\n');
+    chart('realfog', '# Chart: realfog\n\n## Fog\n- one\n- two\n');
+    const result: Result = await cli(f, ['status', '--charts']);
+    expect(result.code, result.stderr).toBe(0);
+    const row = (name: string): string =>
+      result.stdout.split('\n').find((line) => new RegExp(`^\\s*${name}\\s`).test(line))!;
+    expect(row('decoyfog')).toMatch(/decoyfog\s+0\/0\s+1\s/);
+    expect(row('fencedfog')).toMatch(/fencedfog\s+0\/0\s+1\s/);
+    expect(row('afterh1')).toMatch(/afterh1\s+0\/0\s+1\s/);
+    expect(row('realfog')).toMatch(/realfog\s+0\/0\s+2\s/);
+  } finally {
+    f.clean();
+  }
+});
+
+test('one-chart-reader: --reports held chart owns its reports and a later end releases them', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const seeds: string = resolve(f.root, 'issues/seeds');
+    mkdirSync(seeds, { recursive: true });
+    for (let n: number = 1; n <= 7; n++)
+      writeFileSync(
+        resolve(seeds, `${n}-report-${n}.md`),
+        `# Report ${n}\n\nSource: acme/p#${n}\nURL: https://github.com/acme/p/issues/${n}\n\nbody\n`,
+      );
+    const chart = (name: string, intake: string, marker: string = ''): void => {
+      mkdirSync(resolve(f.root, 'issues/chart', name), { recursive: true });
+      const path: string = resolve(f.root, 'issues/chart', name, 'CHART.md');
+      writeFileSync(path, `# Chart: ${name}\n\n## Fog\n- None.\n${marker}`);
+      const old: number = Date.now() / 1000 - 2 * 86400;
+      utimesSync(path, old, old);
+      writeFileSync(resolve(f.root, 'issues/chart', name, 'INTAKE.md'), intake);
+    };
+    const intake = (source: string): string => `# Intake\n\n## Provenance\n\n- GitHub: ${source}\n`;
+    chart('heldchart', intake('acme/p#1'), '\nHeld 2026-12-01 (dropped x)\n');
+    chart('heldfuture', intake('acme/p#2'), '\nHeld 2999-01-01\n');
+    chart('closedafter', intake('acme/p#3'), '\nHeld 2026-12-01\n\nClosed 2026-12-02: done\n');
+    chart('handedafter', intake('acme/p#4'), '\nHeld 2026-12-01\n\nHanded off 2026-12-02 into x\n');
+    chart('leafwins', intake('acme/p#5'), '\nHeld 2026-12-01\n');
+    chart('decoyprov', '# Intake\n\n## Provenance (example)\n\n- GitHub: acme/p#6\n');
+    chart(
+      'realprov',
+      '# Intake\n\n## Provenance (example)\n\n- GitHub: acme/p#99\n\n## Provenance\n\n- GitHub: acme/p#7\n',
+    );
+    mkdirSync(resolve(f.root, 'issues/open/owner/leafwins'), { recursive: true });
+    writeFileSync(
+      resolve(f.root, 'issues/open/owner/leafwins/state.yaml'),
+      Bun.YAML.stringify({
+        slug: 'leafwins',
+        phase: 'implement',
+        created: '2026-09-10',
+        repo: f.repo,
+        'blocked-by': [],
+        sources: ['acme/p#5'],
+      }),
+    );
+    const result: Result = await cli(f, ['status', '--reports']);
+    expect(result.code, result.stderr).toBe(0);
+    const line = (source: string): string =>
+      result.stdout.split('\n').find((entry) => entry.startsWith(`  ${source} `))!;
+    expect(line('acme/p#1')).toBe(`  acme/p#1  held chart ${f.repo}/heldchart 2d`);
+    expect(line('acme/p#2')).toBe(`  acme/p#2  held chart ${f.repo}/heldfuture 2d`);
+    expect(line('acme/p#3')).toBe(`  acme/p#3  none: ended chart ${f.repo}/closedafter`);
+    expect(line('acme/p#4')).toBe(`  acme/p#4  none: ended chart ${f.repo}/handedafter`);
+    expect(line('acme/p#5')).toBe(`  acme/p#5  leaf ${f.repo}/leafwins`);
+    expect(line('acme/p#6')).toBe('  acme/p#6  none');
+    expect(line('acme/p#7')).toBe(`  acme/p#7  chart ${f.repo}/realprov 2d`);
+  } finally {
+    f.clean();
   }
 });
