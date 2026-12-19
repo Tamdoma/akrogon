@@ -34,7 +34,7 @@ When a session's only intake is one note, with no operator decision section that
 
 After a few days away, go back to the `c-` tab and type `/revisit-issues`. It tells you where the chart stands and whether it still makes sense. Nothing in the chart changes until you reply.
 
-It picks the chart this tab worked on last. Name another one with `/revisit-issues <chart>`. When it finds no chart for this tab, it first prints every live step only you can do and every still-open needs row in the repo in full, then lists the open charts and asks which to read. When another terminal holds a chart, replies touching its files are not written and the report names the blocked record and where the reply must go. One exception: for a handed-off or closed chart whose last tab is gone — `hc` answers for this tab and reports that tab `not_found` — only dated lines, settled-step retirements, a `- none` in an emptied field and a missing done-list heading can still be written in that chart, nothing else, and the report says the holder is gone.
+It picks the chart this tab worked on last. Name another one with `/revisit-issues <chart>`. When it finds no chart for this tab, it first prints every live step only you can do and every still-open needs row in the repo in full, then lists the open charts and asks which to read. When another terminal holds a chart, replies touching its files are not written and the report names the blocked record and where the reply must go. One exception: for a handed-off or closed chart whose last tab is gone (`hc` answers for this tab and reports that tab `not_found`): only dated lines, settled-step retirements, a `- none` in an emptied field and a missing done-list heading can still be written in that chart, nothing else, and the report says the holder is gone.
 
 For an unfinished chart the report has five short parts:
 
@@ -44,7 +44,7 @@ For an unfinished chart the report has five short parts:
 4. **What is left**, with anything that could not be checked.
 5. **One next step**, with the exact words to reply.
 
-If a question is waiting for your answer, it follows in full, with what landed worked in. A finished chart gets a shorter report: what happened to the work it handed off, and which other charts are open. Either way, the report then prints every live step only you can do and every still-open needs row in the whole repo in full, grouped by chart, ended charts included — approvals, names or keys to supply, and needs such as a login — each with its context, what it blocks, and a recommendation. Steps already settled are listed in one line each, and that list ends with one numbered offer to record them.
+If a question is waiting for your answer, it follows in full, with what landed worked in. A finished chart gets a shorter report: what happened to the work it handed off, and which other charts are open. Either way, the report then prints every live step only you can do and every still-open needs row in the whole repo in full, grouped by chart, ended charts included (approvals, names or keys to supply, and needs such as a login), each with its context, what it blocks, and a recommendation. Steps already settled are listed in one line each, and that list ends with one numbered offer to record them.
 
 Every item printed in full carries one number for the whole report (one-line settled items and door-owned steps carry none). You reply with the number and the printed word or code, such as `2 1a` for the current question or `4 approved` for a step; a bare `yes` or `continue` never answers a numbered item.
 
