@@ -1385,3 +1385,136 @@ test('one-chart-reader: --reports held chart owns its reports and a later end re
     f.clean();
   }
 });
+
+test('taken-provenance-heading-forms: --charts counts dated Taken forms and pending placeholders only, json agrees', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const store: string = resolve(f.root, 'issues/chart');
+    const chart = (name: string, fork: string): void => {
+      mkdirSync(resolve(store, name, 'forks'), { recursive: true });
+      writeFileSync(resolve(store, name, 'CHART.md'), `# Chart: ${name}\n\n## Fog\n- None.\n`);
+      writeFileSync(resolve(store, name, 'forks', 'one.md'), fork);
+    };
+    chart('taken-datedparen', '# One\n\n## Taken (2026-10-13)\n\nthe answer\n');
+    chart('taken-roundsand', '# One\n\n## Taken, round 2 and 3, 2026-12-18 (operator, verbatim)\n\nthe answer\n');
+    chart('taken-roundone', '# One\n\n## Taken, round 4, 2026-12-18 (operator, verbatim)\n\nthe answer\n');
+    chart('taken-datedcomma', '# One\n\n## Taken, 2026-12-18\n\nthe answer\n');
+    chart('open-questionlist', '# One\n\n## Taken (Q1, Q2)\n\nthe answer\n');
+    chart('open-partialdated', '# One\n\n## Taken, partial 2026-12-18\n\nthe answer\n');
+    chart('open-baddate', '# One\n\n## Taken (2026-02-31)\n\nthe answer\n');
+    chart('open-backtickprose', '# One\n\n## Taken` is a heading form\n\nthe answer\n');
+    chart(
+      'taken-datedseed',
+      '# One\n\n## Taken (2026-10-13)\n\n## Operator decision (alice, 2026-01-01)\n\nthe answer\n\n## Needs\nnone\n',
+    );
+    chart(
+      'open-datedseedonly',
+      '# One\n\n## Taken (2026-10-13)\n\n## Operator decision (alice, 2026-01-01)\n\n## Needs\nnone\n',
+    );
+    chart('taken-multisection', '# One\n\n## Taken (2026-10-13)\n\nfirst\n\n## Taken, 2026-12-18\n\nsecond\n');
+    chart('open-pendingdash', '# One\n\n## Taken\n\n- pending\n');
+    chart('open-pendingstar', '# One\n\n## Taken\n\n* Pending\n');
+    chart('open-pendingbare', '# One\n\n## Taken\n\npending\n');
+    chart('open-pendingspaced', '# One\n\n## Taken\n\n-   PENDING\n');
+    chart('taken-pendingasked', '# One\n\n## Taken\n\n- pending (asked 2026-12-19)\n');
+    chart('taken-pendingthenanswer', '# One\n\n## Taken\n\n- pending\n\nthe answer\n');
+    chart('taken-pendinglater', '# One\n\n## Taken\n\n- pending\n\n## Taken, 2026-12-18\n\nthe answer\n');
+    chart('taken-fencedpending', '# One\n\n## Taken\n\n```\n- pending\n```\n');
+    const result: Result = await cli(f, ['status', '--charts']);
+    expect(result.code, result.stderr).toBe(0);
+    const row = (name: string): string =>
+      result.stdout.split('\n').find((line) => new RegExp(`^\\s*${name}\\s`).test(line))!;
+    const taken: string[] = [
+      'taken-datedparen',
+      'taken-roundsand',
+      'taken-roundone',
+      'taken-datedcomma',
+      'taken-datedseed',
+      'taken-multisection',
+      'taken-pendingasked',
+      'taken-pendingthenanswer',
+      'taken-pendinglater',
+      'taken-fencedpending',
+    ];
+    const open: string[] = [
+      'open-questionlist',
+      'open-partialdated',
+      'open-baddate',
+      'open-backtickprose',
+      'open-datedseedonly',
+      'open-pendingdash',
+      'open-pendingstar',
+      'open-pendingbare',
+      'open-pendingspaced',
+    ];
+    for (const name of taken) expect(row(name), name).toMatch(new RegExp(`${name}\\s+1/1\\s`));
+    for (const name of open) expect(row(name), name).toMatch(new RegExp(`${name}\\s+0/1\\s`));
+    const json: Result = await cli(f, ['status', '--json']);
+    expect(json.code, json.stderr).toBe(0);
+    const envelope: { repos: { name: string; charts: string[][] }[] } = JSON.parse(json.stdout);
+    const charts: string[][] = envelope.repos.find((repo) => repo.name === f.repo)!.charts;
+    const cell = (name: string): string | undefined => charts.find((line) => line[0].trim() === name)?.[1];
+    for (const name of taken) expect(cell(name), name).toBe('1/1');
+    for (const name of open) expect(cell(name), name).toBe('0/1');
+  } finally {
+    f.clean();
+  }
+});
+
+test('taken-provenance-heading-forms: --reports owns dated Provenance identities only with a matching Source heading', async () => {
+  const f: Fixture = await fixture();
+  try {
+    const seeds: string = resolve(f.root, 'issues/seeds');
+    mkdirSync(seeds, { recursive: true });
+    for (let n: number = 1; n <= 8; n++)
+      writeFileSync(
+        resolve(seeds, `${n}-report-${n}.md`),
+        `# Report ${n}\n\nSource: acme/p#${n}\nURL: https://github.com/acme/p/issues/${n}\n\nbody\n`,
+      );
+    const chart = (name: string, intake: string): void => {
+      mkdirSync(resolve(f.root, 'issues/chart', name), { recursive: true });
+      const path: string = resolve(f.root, 'issues/chart', name, 'CHART.md');
+      writeFileSync(path, `# Chart: ${name}\n\n## Fog\n- None.\n`);
+      const old: number = Date.now() / 1000 - 2 * 86400;
+      utimesSync(path, old, old);
+      writeFileSync(resolve(f.root, 'issues/chart', name, 'INTAKE.md'), intake);
+    };
+    chart(
+      'importedowner',
+      '# Intake\n\n## Provenance (imported 2026-12-19)\n\n- GitHub: acme/p#1\n\n## Source: acme/p#1\n\nbody\n',
+    );
+    chart('datedowner', '# Intake\n\n## Provenance 2026-12-19\n\n- GitHub: acme/p#2\n\n## Source: acme/p#2\n\nbody\n');
+    chart('nosource', '# Intake\n\n## Provenance (imported 2026-12-19)\n\n- GitHub: acme/p#3\n');
+    chart(
+      'copiedreport',
+      '# Intake\n\n## Provenance\n\n- GitHub: acme/p#4\n\n## Source: acme/p#4\n\ncopied\n\n## Provenance 2026-12-19\n\n- GitHub: acme/p#5\n',
+    );
+    chart(
+      'baddateprov',
+      '# Intake\n\n## Provenance (imported 2026-02-31)\n\n- GitHub: acme/p#6\n\n## Source: acme/p#6\n\nbody\n',
+    );
+    chart(
+      'dupechart',
+      '# Intake\n\n## Provenance\n\n- GitHub: acme/p#7\n\n## Provenance 2026-12-19\n\n- GitHub: acme/p#7\n\n## Source: acme/p#7\n\nbody\n',
+    );
+    chart('secondlist', '# Intake\n\n## Provenance\n\n- GitHub: acme/p#7\n');
+    chart(
+      'outsidefield',
+      '# Intake\n\n## Provenance 2026-12-19\n\n- none\n\n## Source: acme/p#8\n\n- GitHub: acme/p#8\n',
+    );
+    const result: Result = await cli(f, ['status', '--reports']);
+    expect(result.code, result.stderr).toBe(0);
+    const line = (source: string): string =>
+      result.stdout.split('\n').find((entry) => entry.startsWith(`  ${source} `))!;
+    expect(line('acme/p#1')).toBe(`  acme/p#1  chart ${f.repo}/importedowner 2d`);
+    expect(line('acme/p#2')).toBe(`  acme/p#2  chart ${f.repo}/datedowner 2d`);
+    expect(line('acme/p#3')).toBe('  acme/p#3  none');
+    expect(line('acme/p#4')).toBe(`  acme/p#4  chart ${f.repo}/copiedreport 2d`);
+    expect(line('acme/p#5')).toBe('  acme/p#5  none');
+    expect(line('acme/p#6')).toBe('  acme/p#6  none');
+    expect(line('acme/p#7')).toBe(`  acme/p#7  chart ${f.repo}/dupechart 2d, chart ${f.repo}/secondlist 2d`);
+    expect(line('acme/p#8')).toBe('  acme/p#8  none');
+  } finally {
+    f.clean();
+  }
+});
