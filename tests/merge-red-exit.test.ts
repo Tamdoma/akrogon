@@ -1251,3 +1251,168 @@ test('a land whose head pass leg is deadline-stopped ends red with the check nam
     await f.clean();
   }
 });
+
+function addSlotD(f: GreenFixture): void {
+  const path: string = resolve(f.home, 'config.yaml');
+  const global = z
+    .object({ slots: z.record(z.string(), z.unknown()) })
+    .passthrough()
+    .parse(Bun.YAML.parse(readFileSync(path, 'utf8')));
+  yaml(path, { ...global, slots: { ...global.slots, d: { harness: 'fake', model: 'work', effort: 'low' } } });
+}
+
+// Harden entry: the last leaf of a finished issue (here a merged sibling in closed/) enters
+// `harden` instead of its land run, with the batch cleared and no land unit launched.
+test('harden entry: the last leaf of a finished issue enters harden instead of its land run', async () => {
+  const f: GreenFixture = await greenFixture({ ok: 'true' });
+  try {
+    const aa: string = await allocated(f, 'aa', 'issue-aa');
+    addSlotD(f);
+    const sib: string = resolve(f.root, 'issues/closed/issue-aa/sib');
+    mkdirSync(sib, { recursive: true });
+    yaml(resolve(sib, 'state.yaml'), {
+      slug: 'sib',
+      phase: 'merged',
+      created: '2026-09-10',
+      repo: f.repo,
+      'blocked-by': [],
+    });
+    await commitIn(aa, 'aa-file', 'aa\n');
+    toMerge(aa);
+    const before: string = await remoteTip(f);
+    await idleAll(f);
+    expect((await next(f)).code).toBe(0);
+    const state: State = readState(aa);
+    expect(state.phase).toBe('harden');
+    expect(state.batch).toBeUndefined();
+    const entry: string = state.harden!.entry;
+    expect(entry).toMatch(/^[0-9a-f]{40}$/);
+    expect(state.harden!.recipe).toEqual({ harness: 'fake', model: 'work', effort: 'low' });
+    const worktree: string = z.string().parse(state.worktree);
+    expect(await command(['git', 'rev-parse', 'HEAD'], worktree)).toBe(entry);
+    expect(await remoteTip(f)).toBe(before);
+    expect(landLaunches(f)).toEqual([]);
+    expect(attemptRows(f)).toEqual([expect.objectContaining({ outcome: 'harden' })]);
+  } finally {
+    await f.clean();
+  }
+});
+
+// Harden strip: a red land run over D commits resets branch and worktree to the entry, clears
+// the permission and retries in merge; the retry's red exit keeps the permission cleared, and a
+// later B repair commit is never taken off.
+test('harden strip: a red land run strips D commits once and a B repair commit is never stripped', async () => {
+  const f: GreenFixture = await greenFixture({ bad: 'false' });
+  try {
+    const aa: string = await allocated(f, 'aa', 'issue-aa');
+    await commitIn(aa, 'aa-file', 'aa\n');
+    toMerge(aa);
+    const { attempt, top } = await claimed(f, aa);
+    await commitIn(aa, 'd-fix', 'd\n', 'harden fix');
+    const worktree: string = z.string().parse(readState(aa).worktree);
+    const dHead: string = await command(['git', 'rev-parse', 'HEAD'], worktree);
+    saveState(aa, {
+      ...readState(aa),
+      harden: { entry: top, recipe: { harness: 'fake', model: 'work', effort: 'low' }, reported: dHead },
+    });
+    expect((await land(f, 'aa', attempt)).code).toBe(0);
+    let state: State = readState(aa);
+    expect(state.phase).toBe('merge');
+    expect(state.batch).toBeUndefined();
+    expect(await command(['git', 'rev-parse', 'HEAD'], worktree)).toBe(top);
+    expect(existsSync(resolve(worktree, 'd-fix'))).toBe(false);
+    expect(state.harden!.reported).toBeUndefined();
+    const retry: { attempt: string; top: string } = await claimed(f, aa);
+    expect((await land(f, 'aa', retry.attempt)).code).toBe(0);
+    state = readState(aa);
+    expect(state.phase).toBe('check.repair');
+    expect(await command(['git', 'rev-parse', 'HEAD'], worktree)).toBe(retry.top);
+    expect(existsSync(resolve(worktree, 'aa-file'))).toBe(true);
+    expect(existsSync(resolve(worktree, 'd-fix'))).toBe(false);
+    await commitIn(aa, 'b-fix', 'b\n', 'repair');
+    const bHead: string = await command(['git', 'rev-parse', 'HEAD'], worktree);
+    saveState(aa, {
+      ...readState(aa),
+      phase: 'merge',
+      batch: {
+        attempt: 'a9',
+        built_on: retry.top,
+        holder: { base: retry.top, head: retry.top },
+        applied: true,
+        top: retry.top,
+      },
+    });
+    expect((await land(f, 'aa', 'a9')).code).toBe(0);
+    state = readState(aa);
+    expect(state.phase).toBe('check.repair');
+    expect(await command(['git', 'rev-parse', 'HEAD'], worktree)).toBe(bHead);
+    expect(existsSync(resolve(worktree, 'b-fix'))).toBe(true);
+  } finally {
+    await f.clean();
+  }
+});
+
+// Harden drop: D commits and dirties the worktree, its terminal is lost, and the next pass
+// restores the entry head and a clean worktree, returns the leaf to merge with the drop reason
+// recorded, keeps A live and starts no second D.
+test('harden drop: a lost D terminal restores the entry head and a clean worktree', async () => {
+  const f: GreenFixture = await greenFixture({ ok: 'true' });
+  try {
+    const hook: string = resolve(f.core.standin, 'hook');
+    writeFileSync(
+      hook,
+      [
+        '#!/bin/sh',
+        'case "$2" in',
+        "harden-issue*) printf 'd\\n' > d-fix; git add d-fix; git commit -qm harden-fix; printf 'u\\n' > d-untracked; printf 'dirty\\n' >> aa-file ;;",
+        'esac',
+        '',
+      ].join('\n'),
+    );
+    chmodSync(hook, 0o755);
+    const aa: string = await allocated(f, 'aa', 'issue-aa');
+    addSlotD(f);
+    await commitIn(aa, 'aa-file', 'aa\n');
+    toMerge(aa);
+    await idleAll(f);
+    expect((await next(f)).code).toBe(0);
+    const deadline: number = Date.now() + WAIT_MS;
+    let entry: string = '';
+    for (;;) {
+      const state: State = readState(aa);
+      if (state.phase === 'harden' && state.harden?.entry !== undefined && state.worktree !== undefined) {
+        entry = state.harden.entry;
+        const head: string = await command(['git', 'rev-parse', 'HEAD'], state.worktree);
+        if (head !== entry) break;
+      }
+      if (Date.now() > deadline) throw new Error('harden D never committed past the entry head');
+      await Bun.sleep(200);
+      expect((await next(f)).code).toBe(0);
+    }
+    const entered: State = readState(aa);
+    const worktree: string = z.string().parse(entered.worktree);
+    expect(entered.phase).toBe('harden');
+    expect(existsSync(resolve(worktree, 'd-untracked'))).toBe(true);
+    const dTerms = await f.core.terminals({ akrogon: '1', 'akrogon.leaf': 'aa', 'akrogon.seat': 'd' }, false);
+    expect(dTerms).toHaveLength(1);
+    expect((await f.core.hc(['kill', dTerms[0].address])).code).toBe(0);
+    expect((await f.core.hc(['rm', dTerms[0].address])).code).toBe(0);
+    expect((await next(f)).code).toBe(0);
+    const dropped: State = readState(aa);
+    expect(dropped.phase).toBe('merge');
+    expect(dropped.harden!.entry).toBe(entry);
+    expect(dropped.harden!.dropped!.length).toBeGreaterThan(0);
+    expect(await command(['git', 'rev-parse', 'HEAD'], worktree)).toBe(entry);
+    expect(await command(['git', 'rev-parse', 'refs/heads/aa'], f.root)).toBe(entry);
+    expect(existsSync(resolve(worktree, 'd-fix'))).toBe(false);
+    expect(existsSync(resolve(worktree, 'd-untracked'))).toBe(false);
+    expect(await command(['git', 'status', '--porcelain'], worktree)).toBe('');
+    const aTerms = await f.core.terminals({ akrogon: '1', 'akrogon.leaf': 'aa', 'akrogon.seat': 'a' }, false);
+    expect(aTerms).toHaveLength(1);
+    expect((await next(f)).code).toBe(0);
+    expect(await f.core.terminals({ akrogon: '1', 'akrogon.leaf': 'aa', 'akrogon.seat': 'd' }, false)).toEqual([]);
+    expect(readState(aa).phase).toBe('merge');
+  } finally {
+    await f.clean();
+  }
+});
