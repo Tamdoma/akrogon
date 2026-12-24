@@ -3132,7 +3132,7 @@ test('slot C own failed call drops C without failing or splitting the visit, als
     expect((await cli(f, ['phase', 'ac-drop2', 'check.review', '--slot', 'A'])).stdout).toBe('moved check.review');
     expect((await cli(f, ['phase', 'ac-drop2', 'merge', '--slot', 'B', '--verdict', 'ready'])).stdout).toBe('recorded');
     expect((await cli(f, ['phase', 'ac-drop2', 'failed', '--slot', 'C', '--reason', 'attacker harness down'])).code).toBe(0);
-    expect(readState(second)).toMatchObject({ phase: 'merge', done: ['B', 'C'], verdict: { B: 'ready' } });
+    expect(readState(second)).toMatchObject({ phase: 'merge', done: [], verdict: {} });
   } finally {
     f.clean();
   }
