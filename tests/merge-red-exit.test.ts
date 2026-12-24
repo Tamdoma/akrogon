@@ -1268,7 +1268,7 @@ test('harden entry: the last leaf of a finished issue enters harden instead of i
   try {
     const aa: string = await allocated(f, 'aa', 'issue-aa');
     addSlotD(f);
-    const sib: string = resolve(f.root, 'issues/closed/issue-aa/sib');
+    const sib: string = resolve(f.root, 'issues/open/issue-aa/sib');
     mkdirSync(sib, { recursive: true });
     yaml(resolve(sib, 'state.yaml'), {
       slug: 'sib',
