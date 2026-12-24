@@ -64,7 +64,7 @@ Chart consultants are different from seats A, B, C and D. A consultant is an hc 
 
 - **Result:** fix commits (one per proven serious fault) and `harden-D.md` in the leaf folder, or `harden-D.md` reporting nothing found, ending with `akrogon phase <slug> merge --slot D`. Fixes only serious faults (lost work, wrong result, leaked secret, wasted money or stuck run) after making each happen first; writes smaller faults down and opens no new issue.
 - **When to use:** the last unmerged Lifecycle leaf of an issue when a `slots.d` recipe resolves and no leaf of that issue has had `harden` yet.
-- **Who starts it:** the command, from the merge turn, once per issue. Never started manually (`akrogon seat` refuses D). If D cannot finish, it is dropped and the leaf lands as reviewed.
+- **Who starts it:** the command, from the merge turn, once per issue. Never started manually (`akrogon seat` refuses D). D can report partial work and keep proven fixes. If Akrogon drops D, the leaf lands as reviewed.
 - **Source:** [`skills/harden-issue/SKILL.md`](../../skills/harden-issue/SKILL.md)
 
 ## merge-issue

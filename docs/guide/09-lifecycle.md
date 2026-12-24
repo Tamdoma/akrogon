@@ -94,7 +94,7 @@ Every Lifecycle leaf moves through the same sequence of phases:
 | `harden` | Slot D (when a `slots.d` recipe resolves for the issue's last leaf) | `harden-issue` | fix commits + `harden-D.md` | `merge` |
 | `merged` | None | None | closed owner when last leaf lands | Terminal |
 
-Any active phase except `harden` can also stop in `failed` when a seat hits a blocker only a person can resolve. `harden` has no `failed` move: if slot D cannot finish, Akrogon drops D and returns the leaf to `merge`.
+Any active phase except `harden` can also stop in `failed` when a seat hits a blocker only a person can resolve. `harden` always returns to `merge`. If slot D can report but cannot finish all the work, it keeps proven fixes, discards unproven edits and submits its report. If Akrogon drops D after it starts, the leaf returns without D's work.
 
 ### Whole-issue hardening (slot D)
 
