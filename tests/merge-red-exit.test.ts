@@ -1318,7 +1318,8 @@ test('harden strip: a red land run strips D commits once and a B repair commit i
     expect((await land(f, 'aa', attempt)).code).toBe(0);
     let state: State = readState(aa);
     expect(state.phase).toBe('merge');
-    expect(state.batch).toBeUndefined();
+    // The strip cleared the old batch; the retry the land wake already started holds a new attempt.
+    expect(state.batch?.attempt).not.toBe(attempt);
     expect(await command(['git', 'rev-parse', 'HEAD'], worktree)).toBe(top);
     expect(existsSync(resolve(worktree, 'd-fix'))).toBe(false);
     expect(state.harden!.reported).toBeUndefined();
