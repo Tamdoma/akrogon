@@ -1358,7 +1358,7 @@ test('harden drop: a lost D terminal restores the entry head and a clean worktre
       [
         '#!/bin/sh',
         'case "$2" in',
-        "harden-issue*) printf 'd\\n' > d-fix; git add d-fix; git commit -qm harden-fix; printf 'u\\n' > d-untracked; printf 'dirty\\n' >> aa-file ;;",
+        "harden-issue*) printf 'u\\n' > d-untracked; printf 'dirty\\n' >> aa-file; printf 'd\\n' > d-fix; git add d-fix; git commit -qm harden-fix ;;",
         'esac',
         '',
       ].join('\n'),
