@@ -3,7 +3,7 @@ import { relative, resolve, sep } from 'node:path';
 import { type GlobalConfig, type Repo, within } from './config';
 import { mergedSlugs, type LogRecord } from './log';
 import { type Gap, gaps, readReadiness, type Readiness } from './readiness';
-import { closedLeaf, hasLeafFolder, isParked, type Leaf } from './state';
+import { closedLeaf, hasLeafFolder, isParked, leafFolders, type Leaf } from './state';
 import { isStopped } from './stop';
 
 export type Block =
@@ -31,12 +31,15 @@ export function unmergedDeps(repo: Repo, leaf: Leaf, leaves: Leaf[]): DepDetail[
     merged ??= mergedSlugs(repo.root);
     return merged.has(slug);
   };
+  let closed: string[] | undefined;
   return leaf.state['blocked-by'].flatMap((slug: string): DepDetail[] => {
-    const dependency: Leaf | undefined = leaves.find((item) => item.state.slug === slug) ?? closedLeaf(repo, slug);
+    const dependency: Leaf | undefined =
+      leaves.find((item) => item.state.slug === slug) ??
+      closedLeaf(repo, slug, (closed ??= leafFolders(resolve(repo.root, 'issues/closed'))));
     if (dependency !== undefined && dependency.state.phase === 'merged') return [];
     if (dependency !== undefined) return [{ slug, label: dependency.state.phase }];
     if (isParked(repo, slug)) return [{ slug, label: 'parked' }];
-    if (hasLeafFolder(repo, slug)) return [{ slug, label: 'unreadable' }];
+    if (hasLeafFolder(repo, slug, undefined, closed)) return [{ slug, label: 'unreadable' }];
     if (byLog(slug)) return [];
     return [{ slug, label: 'missing' }];
   });

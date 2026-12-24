@@ -518,22 +518,24 @@ export function leafFolders(root: string): string[] {
   return found;
 }
 
-function slugFolders(repo: Pick<Repo, 'root'>, slug: string): string[] {
-  return ['open', 'closed'].flatMap((area) =>
-    leafFolders(resolve(repo.root, 'issues', area)).filter((path) => basename(path) === slug),
-  );
+function slugFolders(
+  repo: Pick<Repo, 'root'>,
+  slug: string,
+  closed: string[] = leafFolders(resolve(repo.root, 'issues/closed')),
+): string[] {
+  return [...leafFolders(resolve(repo.root, 'issues/open')), ...closed].filter((path) => basename(path) === slug);
 }
 
 // The repo's one readable closed leaf under the slug; only that folder's state is read.
-export function closedLeaf(repo: Pick<Repo, 'name' | 'root'>, slug: string): Leaf | undefined {
+export function closedLeaf(repo: Pick<Repo, 'name' | 'root'>, slug: string, listed?: string[]): Leaf | undefined {
   const closedRoot: string = resolve(repo.root, 'issues/closed');
-  const folders: string[] = leafFolders(closedRoot).filter((path) => basename(path) === slug);
+  const folders: string[] = (listed ?? leafFolders(closedRoot)).filter((path) => basename(path) === slug);
   const leaves: Leaf[] = folders.length === 1 ? leavesUnder(folders[0], closedRoot) : [];
   return leaves.find((leaf) => leaf.state.repo === repo.name && leaf.state.slug === slug);
 }
 
-export function hasLeafFolder(repo: Repo, slug: string, exceptPath?: string): boolean {
-  return slugFolders(repo, slug).some((path) => path !== exceptPath);
+export function hasLeafFolder(repo: Repo, slug: string, exceptPath?: string, closed?: string[]): boolean {
+  return slugFolders(repo, slug, closed).some((path) => path !== exceptPath);
 }
 
 export function missingLeafMessage(repo: Repo, slug: string): string {

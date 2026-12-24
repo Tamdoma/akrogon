@@ -1629,6 +1629,7 @@ async function resumeRepos(
       invocation,
       false,
       isAutomatic,
+      waiting.keys(),
     );
   }
   await refill(global, unpaused, invocation);
@@ -1656,20 +1657,48 @@ async function sweep(
   invocation: Invocation,
   picked: boolean,
   isAutomatic: boolean,
+  waiting: Iterable<string> = [],
 ): Promise<void> {
   if (isAutomatic && isPaused(repo.name)) return;
-  const counts: Map<string, number> = dependentCounts(discover(repo, invocation).leaves);
+  const open: Leaf[] = discover(repo, invocation).leaves;
+  const counts: Map<string, number> = dependentCounts(open);
   const closedRoot: string = resolve(repo.root, 'issues/closed');
-  const ordered: Leaf[] = leaves
+  // The selection names the leaves; their phase is read here, under the lock.
+  const seen: Set<string> = new Set();
+  const pending: Leaf[] = leaves
     .filter((leaf) => !within(leaf.path, closedRoot))
-    .sort(
+    .map((leaf) => open.find((item) => item.state.slug === leaf.state.slug) ?? leaf)
+    .filter((leaf) => {
+      if (seen.has(leaf.state.slug)) return false;
+      seen.add(leaf.state.slug);
+      return true;
+    });
+  const named: Set<string> = new Set(pending.map((leaf) => leaf.state.slug));
+  const reached: Set<string> = new Set([...named, ...waiting]);
+  // Each completed leaf adds its dependents once, so no leaf is dispatched twice in one sweep.
+  while (pending.length > 0) {
+    pending.sort(
       (a, b) =>
         Number(b.state.phase === 'merged') - Number(a.state.phase === 'merged') ||
         (counts.get(b.state.slug) ?? 0) - (counts.get(a.state.slug) ?? 0),
     );
-  for (const leaf of ordered) {
-    const outcome: DispatchOutcome = await dispatchLeaf(global, repo, leaf, picked, invocation, isAutomatic);
-    if (outcome === 'completed') await dispatchDependents(global, repo, leaf.state.slug, invocation, isAutomatic);
+    const leaf: Leaf = pending.shift()!;
+    const slug: string = leaf.state.slug;
+    const outcome: DispatchOutcome = await dispatchLeaf(
+      global,
+      repo,
+      leaf,
+      picked && named.has(slug),
+
+      invocation,
+      isAutomatic,
+    );
+    if (outcome !== 'completed') continue;
+    const woken: Leaf[] = open.filter(
+      (item) => item.state['blocked-by'].includes(slug) && !reached.has(item.state.slug),
+    );
+    for (const item of woken) reached.add(item.state.slug);
+    pending.push(...woken);
   }
 }
 
