@@ -50,7 +50,7 @@ From your `t-client-portal` tab:
 
    Only the operator can recover a failed leaf; any `akrogon phase` call carrying `--slot` on a failed leaf is refused. Pick the active phase that matches the remaining work (`plan.synthesis`, `implement`, `check.review`, `check.repair`, `check.fix`, or `merge`; never `merged`).
 
-   **Never edit `state.yaml` by hand** to clear a failure. Akrogon writes `state.yaml` read-only so commands own those fields. Using `akrogon phase` clears `failure`, removes any pending failed notice, renames the tab back to `scheduled-email`, and **keeps `fix_rounds`**. Slot B handles every review round, with slot C beside it only in a first review visit; a recovery into `check.review` at `fix_rounds` 0 records C anew when a recipe resolves. Recovery straight into `check.review` or `merge` still runs the `Test-Change:` checks.
+   **Never edit `state.yaml` by hand** to clear a failure. Akrogon writes `state.yaml` read-only so commands own those fields. Using `akrogon phase` clears `failure`, removes any pending failed notice, renames the tab back to `scheduled-email`, and **keeps `fix_rounds`**. Slot B handles every review round, with slot C beside it only in a first review visit; a recovery into `check.review` before any `check.fix` records C anew when a recipe resolves. Recovery straight into `check.review` or `merge` still runs the `Test-Change:` checks.
 
 4. **Start the leaf again**:
 

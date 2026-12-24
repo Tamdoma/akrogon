@@ -42,7 +42,7 @@ The required seat can stop the leaf with this command.
 akrogon phase <slug> failed --slot <A|B|C> --reason "<what blocks the work>"
 ```
 
-`--reason` is only allowed with failed, and failed needs it. The command records the reason in `failure`, shows a desktop notice and renames the leaf's tab, when it has one, to `<slug> failed`. The one exception is slot C while C is required in the current visit: its `failed` call drops C (see `c_recipe` below) and the leaf stays in the same review visit.
+`--reason` is only allowed with failed, and failed needs it. The command records the reason in `failure`, shows a desktop notice and renames the leaf's tab, when it has one, to `<slug> failed`. The one exception is slot C while C is required in the current visit: its `failed` call drops C and records the reason in a `seat_drop` timing event. If B has already reported, its verdict immediately sends the leaf to `check.repair` or `merge`. Otherwise the same visit continues until B reports.
 
 A call with `--slot` cannot move a failed leaf. After the blocker is fixed, the operator recovers it with no `--slot`, picking the active phase that fits the remaining work:
 
@@ -51,7 +51,7 @@ akrogon phase <slug> implement
 akrogon next <slug>
 ```
 
-Recovery keeps `fix_rounds`. Slot B reviews every round; slot C joins only a first review visit, so a recovery into `check.review` at `fix_rounds` 0 records a C recipe anew when one resolves, and at later rounds never does. A merged leaf never moves again.
+Recovery keeps `fix_rounds`. Slot B reviews every round; slot C joins only a first review visit, so recovery into `check.review` before any `check.fix` records a C recipe anew when one resolves. A review after `check.fix` always runs with B alone, even if recovery kept `fix_rounds` at zero. A merged leaf never moves again.
 
 ## State fields
 

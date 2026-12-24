@@ -79,7 +79,7 @@ Because progress lives in plain-text files under `issues/open/weekly-client-repo
 
 ## Lifecycle phases at a glance
 
-![Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. A fix verdict sends it to check.repair, or straight to check.fix when every Fix is handed to A, Fixes handed to A go through check.fix and back to check.review, and any active phase can stop in failed. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/lifecycle-phases.svg)
+![Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. Once all required reviewers finish, any fix sends it to check.repair. Only B reviewing alone can skip to check.fix when every Fix belongs to A. After check.fix, B reviews alone. Any active phase can stop in failed. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/lifecycle-phases.svg)
 
 Every Lifecycle leaf moves through the same sequence of phases:
 
@@ -145,7 +145,7 @@ B writes its findings to `review-B.md` and reports a verdict with `akrogon phase
 - `nits`: only minor non-blocking notes (reusable Nits are recorded as lessons before moving on).
 - `fix`: at least one concrete defect backed by a realistic source, a consequence today, and the criterion, check, or gap it breaks.
 
-The leaf leaves this review only when every required reviewer has reported (a dropped C counts, with no verdict): any `fix` verdict sends it to `check.repair`, while `ready` or `nits` from both sends it to `merge`. In `check.repair`, B checks each Fix of `review-C.md` on the code first and records in `review-B.md` which it took and which it did not confirm; only `review-B.md` counts from then on. When B is the sole required reviewer of a non-direct leaf and every Fix in the latest reviewed head's review files goes under `Handed to A`, B writes the list at review and requests `check.fix` instead, skipping the repair turn; any Fix that is B's own keeps the `check.repair` path.
+The leaf leaves this review only when every required reviewer has reported (a dropped C counts, with no verdict): any `fix` verdict sends it to `check.repair`, and otherwise it moves to `merge`. In `check.repair`, B checks each Fix of `review-C.md` on the code first and records in `review-B.md` which it took and which it did not confirm; only `review-B.md` counts from then on. When B is the sole required reviewer of a non-direct leaf and every Fix in the latest reviewed head's review files goes under `Handed to A`, B writes the list at review and requests `check.fix` instead, skipping the repair turn; any Fix that is B's own keeps the `check.repair` path.
 
 ### Repair (`check.repair`) and exceptions (`check.fix`)
 

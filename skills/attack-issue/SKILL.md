@@ -23,7 +23,7 @@ Write the base and head, each Fix, each Nit, what you checked, and a verdict of 
 
 ```text
 Last operation: <attack findings and actual phase result>
-Next: none <on ready/nits the leaf waits for B's report; on fix B repairs in check.repair>
+Next: none <recorded means B still owes a report, moved means the command started the named phase>
 ```
 
 B meets your Fixes in `check.repair`; a ready or nits verdict settles the leaf only together with B's report. You are not prompted again after reporting.

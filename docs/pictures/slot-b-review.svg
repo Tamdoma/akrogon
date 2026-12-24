@@ -40,7 +40,7 @@
   <text class="h2" x="548" y="106">Slot B (the reviewer)</text>
 
   <rect class="box" x="548" y="124" width="360" height="96" rx="9"/>
-  <text x="568" y="150">Review by slot B</text>
+  <text x="568" y="150">B and any configured C</text>
   <text class="mono" x="892" y="150" text-anchor="end">check.review</text>
   <rect class="key" x="568" y="164" width="64" height="26" rx="6"/>
   <text class="code" x="600" y="182" text-anchor="middle">ready</text>
@@ -49,10 +49,10 @@
   <rect class="box" x="716" y="164" width="64" height="26" rx="6"/>
   <text class="code" x="748" y="182" text-anchor="middle">fix</text>
   <text class="mono" x="568" y="210">review-B.md</text>
-  <text class="soft" x="892" y="210" text-anchor="end">ready or nits: merge</text>
+  <text class="soft" x="892" y="210" text-anchor="end">all reports, no fix: merge</text>
 
   <path class="link arrow" d="M748 222 V241"/>
-  <text class="soft" x="760" y="236">fix verdict</text>
+  <text class="soft" x="760" y="236">all reports, any fix</text>
 
   <rect class="box" x="548" y="244" width="360" height="66" rx="9"/>
   <text x="568" y="270">Repairs most Fixes itself</text>
