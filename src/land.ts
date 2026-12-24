@@ -9,6 +9,7 @@ import {
   landGates,
   landPush,
   restack,
+  stripHarden,
   StaleLandError,
   type LandPush,
   type Restacked,
@@ -101,14 +102,19 @@ export async function repairExit(
   red: RedWrite,
   end?: PressureSnapshot,
 ): Promise<void> {
-  await withLock(resolve(globalHome(), '.lock'), async () => {
+  const stripped: boolean = await withLock(resolve(globalHome(), '.lock'), async (): Promise<boolean> => {
     const { leaf, record } = landClaim(repo, slug, attempt);
     appendAttempt(repo, slug, record, { outcome: 'red', ...red }, end);
+    // A refused landing over D's commits strips them once and retries in merge; a dirty
+    // exit keeps today's repair move, D commits or not.
+    if (exit.reason !== 'dirty' && (await stripHarden(repo, leaf, `stripped after the ${exit.reason} land exit`)))
+      return true;
     await commitMove(repo, leaf, leaf.state, 'check.repair', null, undefined, undefined, exit);
+    return false;
   });
   console.log(`repair ${slug} attempt=${attempt} reason=${exit.reason}`);
   await mergeWake(global, repo);
-  await phaseWake(global, repo, slug);
+  if (!stripped) await phaseWake(global, repo, slug);
 }
 
 // A second non-fast-forward refusal: the attempt is spent but the leaf keeps its queue place and
