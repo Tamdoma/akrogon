@@ -50,9 +50,10 @@ import {
   type Verdict,
 } from './routing';
 import { command, run, CommandError, type Result } from './shell';
-import { renameTab as renameAppTab, repoSpace, windowOpen, type SpaceResolution } from './hc';
+import { end, renameTab as renameAppTab, repoSpace, windowOpen, type SpaceResolution } from './hc';
 import { noticeFolder, noticeId, removeNotice, writeNotice } from './notice';
 import { logMove, readLog } from './log';
+import { leafSeats } from './reconcile';
 import { appendTiming, currentVisit } from './timing';
 import { appendAttempt, readPressure, type PressureSnapshot } from './attempts';
 import { mergeQueue } from './turn';
@@ -246,8 +247,15 @@ export async function commitMove(
         ? undefined
         : { ...recorded.batch, notified: undefined }
       : recorded.batch;
+  // The old attacker belongs to the failed visit, even if its model is still configured.
+  if (leavingFailed && cleared.seat.C !== undefined) {
+    const { session } = cleared.seat.C;
+    const { C } = await leafSeats(session, repo, cleared);
+    if (C !== undefined) await end(session, C.address);
+  }
   const after: State = {
     ...cleared,
+    seat: leavingFailed ? { ...cleared.seat, C: undefined } : cleared.seat,
     phase: to,
     done: [],
     verdict: {},
