@@ -907,7 +907,19 @@ async function dispatchSlot(
     return lost >= 3 && dropC(`seat C reached ${lost} losses: ${reason}`, address);
   };
   const start = async (): Promise<Started | undefined> => {
-    const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
+    const started: Started | undefined = await startSeat(
+      global,
+      repo,
+      { path: leaf.path, state: recorded },
+      slot,
+      prompt,
+      place,
+    ).catch(async (error: Error): Promise<undefined> => {
+      if (slot !== 'C' || !(error instanceof HcError) || error.argv[1] !== 'run') throw error;
+      if (!(await chargeStartLoss(`hc refused to start C (${error.kind})`))) throw error;
+      return undefined;
+    });
+    if (started === undefined) return;
     if (started.outcome !== 'failed') return started;
     const message: string = `Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`;
     if (slot === 'C') {
@@ -1008,18 +1020,18 @@ async function dispatchSlot(
       // An agy A still starting gets its first task on a later pass; an idle one gets it now.
       const status: string | null = launched.status?.state ?? null;
       const recordedError: DeliveryError | undefined = state.delivery_error[slot];
-  const error: SeatDeliveryError | undefined =
-    recordedError !== undefined && 'address' in recordedError && recordedError.address === seat.address
-      ? recordedError
-      : undefined;
-  // An undelivered C can be stuck at a permission prompt or have no status at all.
-  if (slot === 'C' && status !== 'working' && error !== undefined && error.turn >= seat.turn) {
-    await end(place.session, seat.address);
-    await clearBlockedNotices(repo, leaf.path, state, slot);
-    await dropC(`seat C prompt failed ${error.code} at turn ${error.turn} and its turn did not move`, seat.address);
-    return;
-  }
-  if (status !== 'idle' && status !== 'done') return;
+      const error: SeatDeliveryError | undefined =
+        recordedError !== undefined && 'address' in recordedError && recordedError.address === seat.address
+          ? recordedError
+          : undefined;
+      // An undelivered C can be stuck at a permission prompt or have no status at all.
+      if (slot === 'C' && status !== 'working' && error !== undefined && error.turn >= seat.turn) {
+        await end(place.session, seat.address);
+        await clearBlockedNotices(repo, leaf.path, state, slot);
+        await dropC(`seat C prompt failed ${error.code} at turn ${error.turn} and its turn did not move`, seat.address);
+        return;
+      }
+      if (status !== 'idle' && status !== 'done') return;
       return deliver(launched.address, { retired, pi: false });
     }
     if (old !== undefined) await end(place.session, old.address);
