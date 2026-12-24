@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: kept status tests and their fixture helpers (register, seedRunRecord, cli with a cwd)
+    command: akrogon run-check --holder <chart>/direct --name status-scope -- bun test ./tests/status.test.ts -t "run line only while|names charts with waiting steps|invalid"
+    identity: local shell, no account
+    target: akrogon checkout at origin/main 3e553a1a
+    version: release 3e553a1a
+    date: '2026-12-19'
+    result: 'check status-scope: 0, 7 pass, 0 fail'
+    cleanup: none needed, fixtures remove themselves
+    limits: shows the tests the leaf extends run green today and the helpers reach inside and outside calls; does not show the new behaviour
+    record: issues/chart/status-current-repo/forks/selection.md

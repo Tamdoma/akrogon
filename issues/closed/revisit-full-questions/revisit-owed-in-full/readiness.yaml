@@ -1,0 +1,50 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: leaf seats
+    account: logged-in claude account
+    credential:
+      name: claude login
+      holder: machine
+    targets: [headless claude sessions]
+    fixtures: []
+    operations: [headless runs of the revisit-issues skill text for the done-criteria scenarios]
+    effects: paid model sessions on the logged-in account, writing only in disposable repos and homes plus the harness's own session records, which are deleted after the runs
+    bounds: none
+    stop_line: no write outside the disposable repos and homes and the deleted session records, no GitHub write, no other provider
+retained: []
+proofs:
+  - operation: one headless claude session under run-check
+    command: akrogon run-check --holder <chart>/direct --name headless-probe -- sh -c 'cd /tmp && timeout 120 claude -p "Reply with the single word ok." --model claude-haiku-5-5'
+    identity: logged-in claude account
+    target: headless claude session
+    version: Claude Code 2.1.347, claude-haiku-5-5, akrogon release e4a87d1e
+    date: '2026-12-19'
+    result: check headless-probe exit 0, output ok
+    cleanup: nothing written outside the capture folder
+    limits: one turn, no skill text, no writes
+    record: issues/chart/chart-markers-revisit/forks/revisit-report.md
+  - operation: hc get on an absent and a live terminal
+    command: hc get tzzzz; hc get t6vb
+    identity: door terminal t65r
+    target: local hc server
+    version: hc 0.1.23
+    date: '2026-12-19'
+    result: absent exits 3 with kind not_found; live exits 0 with the terminal record
+    cleanup: none needed
+    limits: caller's hc server only; a finished terminal's state not observed
+    record: issues/chart/chart-markers-revisit/forks/revisit-report.md
+  - operation: headless claude session that writes in a small registered repo inside hc, and a two-turn resume
+    command: akrogon run-check -- env -C <repo> AKROGON_HOME=<home> HC_TERMINAL_ID=<tab> HC_SESSION=<session> claude -p <prompt> --permission-mode acceptEdits --allowedTools <list>; claude -p yes --resume <id>
+    identity: logged-in claude account
+    target: small disposable repo registered as akrogon
+    version: claude-haiku-5-5, akrogon release 581b400a
+    date: '2026-12-17'
+    result: the CHART.md line was written, hc get found the live tab, the second turn acted on the first
+    cleanup: repo and home deleted
+    limits: observed for the earlier revisit leaf on release 581b400a; one file edit, no charting session
+    record: issues/closed/revisit-issues/revisit-skill/readiness.yaml

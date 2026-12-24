@@ -1,0 +1,48 @@
+slug: rebase-failure-truth
+phase: merged
+created: 2026-12-17
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akff12f3e429d4d204b1ef07367c5dff
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6m5
+  B:
+    session: infra
+    address: t6mp
+prompted:
+  B:
+    turn: 2
+    address: t6mp
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T10:03:12.798Z
+broadcast:
+  kind: issue
+  name: merge-conflicts
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/merge-conflicts
+  pushed: 581b400ad1060bf3793752b14278e82ed325c08b
+  sources: []
+frozen:
+  tests/merge-red-exit.test.ts: 9eaa62fc84ad2e80934af491174503708f1fe3cf
+frozen_cited: []

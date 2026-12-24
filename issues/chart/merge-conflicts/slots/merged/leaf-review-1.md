@@ -1,0 +1,13 @@
+# Merged: leaf review 1 (2026-12-17)
+
+- c7 F1 land proof needs dirt after the gates: fixed (design, Open for the plan and Standing design)
+- c7 F2, q3 F4 wrong AREA.md line: fixed (design, docs item)
+- c7 F3, q3 F4 two more field lists in merge-issue, and repair.md's: fixed (design, brief 6; repair.md keeps the prompt fields)
+- q3 F4 relaunch sentence needs a top: held (design `## Held disagreements`, third entry)
+- c7 F4 false claim about the operator's `merged` call: fixed (design, brief 6)
+- c7 F5 no rule for a cause outside the leaf: fixed with the existing `failed` stop (brief 5, design)
+- c7 F6, q3 F2 criterion 1 read as covering the operator's call: fixed (brief What and 1, design restack item)
+- c7 F7, q3 F5 the probe does not show the whole prompt: fixed (design, Standing design)
+- c7 F8 survivors named as gate tests: fixed (design, lessons test item)
+- q3 F1 direct leaves get no prompt: fixed (brief 1)
+- q3 F3 a topless record may be live or landed: fixed (brief 4, design mergeTurn item)

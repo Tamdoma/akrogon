@@ -1,0 +1,54 @@
+slug: taken-provenance-heading-forms
+phase: merged
+created: 2026-12-19
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#222"
+  - "Tamdoma/akrogon#223"
+  - "Tamdoma/akrogon#224"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aka7b552ac2e1a7deb3733827c4ab7fa
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6xk
+  B:
+    session: infra
+    address: t6xy
+prompted:
+  B:
+    turn: 2
+    address: t6xy
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-19T11:53:48.333Z
+broadcast:
+  kind: issue
+  name: heading-forms
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/heading-forms
+  pushed: 126a2362cd57b0367976d8184eb0f2c5052869fd
+  sources:
+    - "Tamdoma/akrogon#222"
+    - "Tamdoma/akrogon#223"
+    - "Tamdoma/akrogon#224"
+frozen:
+  tests/status.test.ts: 730e160df816707e7ade421e2b0254adb4d2d139
+frozen_cited: []

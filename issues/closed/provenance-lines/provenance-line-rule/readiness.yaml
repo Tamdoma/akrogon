@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: akrogon status --reports reads a bare `- GitHub:` line and one followed by a space and a parenthetical
+    command: akrogon run-check --holder <chart>/direct --name reports-reader -- bun test ./tests/status.test.ts -t 'reports prints each open report with the owner'
+    identity: local user
+    target: temporary repos built by the test helpers
+    version: origin/main e5b1c203
+    date: '2026-12-19'
+    result: exit 0, 1 pass
+    cleanup: none needed
+    limits: proves today's reader counts the two prescribed forms; proves nothing about writers following the text
+    record: issues/chart/provenance-line-forms/forks/line-rule.md

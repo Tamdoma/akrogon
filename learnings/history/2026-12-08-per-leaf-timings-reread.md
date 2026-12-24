@@ -14,3 +14,5 @@ Leaf `state-home-scratch/scratch-sweep` (`src/reconcile.ts:1440-1452`). When `sc
 `issues/timings.jsonl` grows to megabytes and `readTimings` JSON-parses and Zod-validates every line. Never call `readTimings(repo.root)` inside a per-leaf loop; read once per repo outside the inner loop or use `wakeRows(repo.root)` when only `visit_start`, `prompt` or `wait` rows are needed.
 
 Report: https://github.com/Tamdoma/akrogon/issues/209
+
+Applied 2026-12-17 by 94fd58a9 and d7be566b: both per-leaf reads are gone. The scratch sweep reads once per repo (src/reconcile.ts:1517) and the finish lookup uses the cached wakeRows (src/next.ts:867); every other readTimings caller in src runs once per repo, command or verify pass.

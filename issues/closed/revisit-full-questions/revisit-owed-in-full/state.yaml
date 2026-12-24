@@ -1,0 +1,49 @@
+slug: revisit-owed-in-full
+phase: merged
+created: 2026-12-19
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#220"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 5
+verdict: {}
+tab: ak434e9bb1dccf65cccf7f1d68a8a076
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6wj
+  B:
+    session: infra
+    address: t6wr
+prompted:
+  B:
+    turn: 7
+    address: t6wr
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-19T12:55:03.308Z
+broadcast:
+  kind: issue
+  name: revisit-full-questions
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/revisit-full-questions
+  pushed: cc2e43acdce3d2f31df8e80db26ee14f2e94a962
+  sources:
+    - "Tamdoma/akrogon#220"
+frozen: {}
+frozen_cited: []

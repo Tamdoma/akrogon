@@ -1,0 +1,49 @@
+slug: provenance-line-rule
+phase: merged
+created: 2026-12-19
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#225"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak33c34b1c7d6a2ad585cd98ee4af1bb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6yj
+  B:
+    session: infra
+    address: t6yk
+prompted:
+  B:
+    turn: 1
+    address: t6yk
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-19T15:13:41.058Z
+broadcast:
+  kind: issue
+  name: provenance-lines
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/provenance-lines
+  pushed: 3e553a1acccc9e780c94f8811450583cfa2d0e44
+  sources:
+    - "Tamdoma/akrogon#225"
+frozen: {}
+frozen_cited: []

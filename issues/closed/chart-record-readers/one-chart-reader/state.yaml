@@ -1,0 +1,54 @@
+slug: one-chart-reader
+phase: merged
+created: 2026-12-19
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#218"
+  - "Tamdoma/akrogon#219"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aka47e4026060228072a3cc52cc78efc
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6wh
+  B:
+    session: infra
+    address: t6wq
+prompted:
+  B:
+    turn: 2
+    address: t6wq
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-19T10:53:31.580Z
+broadcast:
+  kind: issue
+  name: chart-record-readers
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/chart-record-readers
+  pushed: 4369e14710096e256c11154d389d7a8bd462ce3b
+  sources:
+    - "Tamdoma/akrogon#218"
+    - "Tamdoma/akrogon#219"
+frozen:
+  tests/door-open.test.ts: e3d563cbd3ba838b246b8d27b273c8c03b33915c
+  tests/prune.test.ts: 4c3e7ce8955e83364e9fa24602369c0beff456ea
+  tests/status.test.ts: bb5b6ebc037abf90f61d18965ab3bf64acb83750
+frozen_cited: []

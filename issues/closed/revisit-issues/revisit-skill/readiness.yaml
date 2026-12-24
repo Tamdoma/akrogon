@@ -1,0 +1,70 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: leaf seats
+    account: logged-in claude account
+    credential:
+      name: claude login
+      holder: machine
+    targets: [headless claude sessions]
+    fixtures: []
+    operations: [headless runs of the revisit-issues and chart-issues skill text for the done-criteria]
+    effects: paid model sessions on the logged-in account, writing only in disposable repos
+    bounds: none
+    stop_line: no write outside the disposable repos and homes, no GitHub write, no other provider
+retained: []
+proofs:
+  - operation: registered disposable copy of a real repo
+    command: git clone --shared <framework> <copy>, then AKROGON_HOME=<home> akrogon status --charts in the copy
+    identity: local user
+    target: framework at 09af4f928940bd6f870c4602ec39e1786eed98ba
+    version: akrogon release 581b400a
+    date: '2026-12-17'
+    result: lists emdash-start-flakes, lean-walk-control and lean-removals as charting
+    cleanup: the copy and its home are deleted at handoff
+    limits: file times are reset and uncommitted files are missing
+    record: issues/chart/chart-catchup/forks/leaves.md
+  - operation: two-turn headless claude session
+    command: claude -p <prompt> --session-id <id>, then claude -p yes --resume <id>, under akrogon run-check
+    identity: logged-in claude account
+    target: headless claude session
+    version: claude-haiku-5-5
+    date: '2026-12-17'
+    result: exit 0, the second turn acted on the question of the first
+    cleanup: nothing was written
+    limits: does not prove a session can write in a framework copy, its hook refused that
+    record: issues/chart/chart-catchup/forks/leaves.md
+  - operation: conversation lookup for a tab inside a checked run
+    command: akrogon run-check -- env HC_TERMINAL_ID=<tab> bun skills/chart-issues/scripts/transcript.ts <tab>
+    identity: local user
+    target: a live charting tab
+    version: akrogon release 581b400a
+    date: '2026-12-17'
+    result: printed the path of the live conversation
+    cleanup: none needed
+    limits: claude tab only, and plain hc get answered not_found in the same run
+    record: issues/chart/chart-catchup/forks/leaves.md
+  - operation: headless claude session that writes in a small registered repo inside hc
+    command: akrogon run-check -- env -C <repo> AKROGON_HOME=<home> HC_TERMINAL_ID=<tab> HC_SESSION=<session> claude -p <prompt> --permission-mode acceptEdits --allowedTools <list>
+    identity: logged-in claude account
+    target: small disposable repo registered as akrogon
+    version: claude-haiku-5-5, akrogon release 581b400a
+    date: '2026-12-17'
+    result: the CHART.md line was written, hc get found the live tab, and after adding grounding none akrogon status --charts and transcript.ts answered
+    cleanup: repo and home deleted at handoff
+    limits: one file edit, no charting session
+    record: issues/chart/chart-catchup/forks/leaves.md
+  - operation: framework copy pinned to one commit
+    command: git clone --bare --shared, git update-ref refs/heads/main <commit>, git clone --shared from it, git fetch
+    identity: local user
+    target: framework at 09af4f928940bd6f870c4602ec39e1786eed98ba
+    version: git on this machine
+    date: '2026-12-17'
+    result: origin/main stays at the commit after a fetch
+    cleanup: copies deleted at handoff
+    limits: untracked records are missing
+    record: issues/chart/chart-catchup/forks/leaves.md

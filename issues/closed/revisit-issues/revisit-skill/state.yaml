@@ -1,0 +1,48 @@
+slug: revisit-skill
+phase: merged
+created: 2026-12-17
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akbcd82302dd83aa3f57d236f18d95cf
+worktree: /home/ivan/.akrogon/worktrees/akrogon/revisit-skill
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6pp
+  B:
+    session: infra
+    address: t6pt
+prompted:
+  B:
+    turn: 3
+    address: t6pt
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T17:00:51.330Z
+broadcast:
+  kind: issue
+  name: revisit-issues
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/revisit-issues
+  pushed: d71f9412dc0aead015e0017bf549d0e60873f949
+  sources: []
+frozen: {}
+frozen_cited: []

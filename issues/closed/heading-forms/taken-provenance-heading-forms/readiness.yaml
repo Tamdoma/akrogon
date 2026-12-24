@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: akrogon status --charts and --reports over every registered repo
+    command: akrogon run-check --holder <chart>/direct --name status-charts -- sh -c 'cd /tmp && akrogon status --charts' (and --reports)
+    identity: local user
+    target: every repo in akrogon config
+    version: akrogon release 4369e147
+    date: '2026-12-19'
+    result: exit 0, every registered repo listed, read-only
+    cleanup: none needed
+    limits: the before side only; --reports prints mirrored open reports only
+    record: issues/chart/taken-provenance-headings/forks/heading-forms.md

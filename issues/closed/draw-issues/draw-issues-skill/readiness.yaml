@@ -1,0 +1,120 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: '3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval'
+    principal: the leaf's seats on this host (uid 1000)
+    account: the logged-in agy harness account
+    credential:
+      name: harness logins
+      holder: machine
+    targets: [one agy neon-high prose-revision session for draw-issues-skill check.fix, started through hc in the leaf worktree]
+    fixtures: []
+    operations: [free sign-in read (agy models), one hc run of agy neon-high for the SKILL.md and components.md prose revision, hc wait, folder-trust answer if prompted]
+    effects: one paid model session on the logged-in agy account; writes only skills/draw-issues/SKILL.md and skills/draw-issues/assets/components.md in the leaf worktree
+    bounds: 3 launch attempts, 45 minutes total; recorded in implementation/report.md before launch
+    stop_line: no writes outside those two files; a fourth launch attempt needs new coverage recorded first
+retained: []
+proofs:
+  - operation: headless chromium screenshot
+    command: chromium --headless --disable-gpu --window-size=390,800 --screenshot=<scratch>/s.png file://<scratch>/t.html
+    identity: local user
+    target: this machine
+    version: Chromium 159.0.8154.58
+    date: '2026-12-19'
+    result: PNG written
+    cleanup: scratch folder removed
+    limits: the driver runs headless here; says nothing about a page's look
+    record: issues/chart/mental-model-page/forks/skill-design.md
+  - operation: forced reduced motion in headless chromium
+    command: chromium --headless --disable-gpu --force-prefers-reduced-motion --virtual-time-budget=5000 --dump-dom file://<scratch>/t.html
+    identity: local user
+    target: this machine
+    version: Chromium 159.0.8154.58
+    date: '2026-12-19'
+    result: matchMedia reduce true with the flag, false without
+    cleanup: scratch folder removed
+    limits: the media query is forced; not that a page stops its motion
+    record: issues/chart/mental-model-page/forks/skill-design.md
+  - operation: offline font fallback in headless chromium
+    command: chromium --headless --disable-gpu --host-resolver-rules="MAP * ~NOTFOUND" --virtual-time-budget=5000 --dump-dom file://<scratch>/t.html
+    identity: local user
+    target: this machine
+    version: Chromium 159.0.8154.58
+    date: '2026-12-19'
+    result: online 1 web font face loaded, offline 0 (system fallback)
+    cleanup: scratch folder removed
+    limits: the flag blocks the font load; not how labels lay out offline
+    record: issues/chart/mental-model-page/forks/skill-design.md
+  - operation: Google Fonts stylesheet for the three brand families
+    command: curl -s -o /dev/null -w '%{http_code}' 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Schibsted+Grotesk:wght@400;500;700&family=Spline+Sans+Mono:wght@400;500&display=swap'
+    identity: none (public)
+    target: fonts.googleapis.com
+    version: n/a
+    date: '2026-12-19'
+    result: '200'
+    cleanup: none needed
+    limits: availability on that day only
+    record: issues/chart/mental-model-page/forks/skill-design.md
+  - operation: chart-issues section and script the skill names
+    command: grep -n '^## Blind peer exchange' skills/chart-issues/assets/questions.md; ls skills/chart-issues/scripts/exchange.ts
+    identity: local user
+    target: akrogon origin/main 126a2362
+    version: 126a2362
+    date: '2026-12-19'
+    result: heading present, script present, batch pattern ^[a-z0-9][a-z0-9-]*$ accepts page-recheck-1
+    cleanup: none needed
+    limits: names only; no recheck exchange was run
+    record: issues/chart/mental-model-page/forks/skill-design.md
+  - operation: logo paths already public in akrogon
+    command: compare the d attributes of the brand's pure-path logotype with docs/pictures/mode-and-route.svg
+    identity: local user
+    target: akrogon docs/pictures/mode-and-route.svg
+    version: 126a2362
+    date: '2026-12-19'
+    result: 8 of 8 paths present
+    cleanup: none needed
+    limits: paths only; not fill colours or lockup spacing
+    record: issues/chart/mental-model-page/forks/skill-design.md
+  - operation: chromium driven over its remote debugging protocol from a bun script
+    command: chromium --headless --disable-gpu --remote-debugging-port=9333 --user-data-dir=<scratch>/prof [--force-prefers-reduced-motion]; bun WebSocket to /json page target; Network.enable, Page.navigate, Runtime.evaluate (button click, document.getAnimations() play states, range input event), Page.captureScreenshot captureBeyondViewport
+    identity: local user
+    target: this machine, a scratch test page
+    version: Chromium 159.0.8154.58, Bun 1.5.0
+    date: '2026-12-19'
+    result: 'animations ["running"] then ["paused"] after click; control output 10 -> 20 after input; full-page PNG 765x3077; requested hosts ["file://"]; with the flag reduce=true and no animations'
+    cleanup: scratch folder and profile removed
+    limits: the driver works; says nothing about the skill's page
+    record: issues/chart/mental-model-page/forks/skill-design.md
+  - operation: install links every skills folder into each harness root (kept test)
+    command: bun test ./tests/install.test.ts
+    identity: local user
+    target: akrogon checkout at 4369e147 base files, disposable home
+    version: akrogon 4369e147
+    date: '2026-12-19'
+    result: 34 pass, 0 fail
+    cleanup: none needed
+    limits: the existing facility on the base; the new folder's inclusion is the leaf's own run
+    record: issues/chart/mental-model-page/forks/skill-design.md
+  - operation: public vendor price for the neutral sample
+    command: curl -sL https://developers.cloudflare.com/workers/platform/pricing/ (text extracted)
+    identity: none (public)
+    target: developers.cloudflare.com
+    version: n/a
+    date: '2026-12-19'
+    result: '"The Workers Paid plan includes ... for a minimum charge of $5 USD per month for an account."'
+    cleanup: none needed
+    limits: the price on that day; the seat rereads it on its own day
+    record: issues/chart/mental-model-page/forks/skill-design.md
+  - operation: hc subagent template the recheck task names
+    command: hc templates
+    identity: local user
+    target: this machine's hc
+    version: hc on 2026-12-19
+    date: '2026-12-19'
+    result: template "subagent" present ("Pi subagent that reports to the terminal that started it")
+    cleanup: none needed
+    limits: existence only; no helper was started (the operator's first real run proves the recheck)
+    record: issues/chart/mental-model-page/forks/skill-design.md

@@ -1,0 +1,49 @@
+slug: draw-issues-skill
+phase: merged
+created: 2026-12-19
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak1332c1cfb88963520e5479ad9d557b
+worktree: /home/ivan/.akrogon/worktrees/akrogon/draw-issues-skill
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6y4
+  B:
+    session: infra
+    address: t6y7
+prompted:
+  B:
+    turn: 4
+    address: t6y7
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-19T13:24:22.942Z
+broadcast:
+  kind: issue
+  name: draw-issues
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/draw-issues
+  pushed: e5b1c2033d75956a8783b3d577b27f72d0b3d793
+  sources: []
+frozen:
+  tests/docs-links.test.ts: b98b0f2e0ea6826f6a0a35e5803c376931fe9171
+frozen_cited: []

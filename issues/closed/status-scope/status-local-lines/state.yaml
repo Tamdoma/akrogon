@@ -1,0 +1,49 @@
+slug: status-local-lines
+phase: merged
+created: 2026-12-19
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak6b97d36c7e4e554fa5d00193b98ad1
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6yp
+  B:
+    session: infra
+    address: t6yr
+prompted:
+  B:
+    turn: 1
+    address: t6yr
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-19T19:41:42.188Z
+broadcast:
+  kind: issue
+  name: status-scope
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/status-scope
+  pushed: 1663625b374107feb487cb246bfb46ba0e9c2899
+  sources: []
+frozen:
+  tests/status-json.test.ts: f6dd6ea2b128bec6b19378056c1685d87051263e
+  tests/status.test.ts: 76aa2997de613397301bcb76ed6a90af8fd1e880
+frozen_cited: []

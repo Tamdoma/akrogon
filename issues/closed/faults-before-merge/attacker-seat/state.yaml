@@ -1,0 +1,57 @@
+slug: attacker-seat
+phase: merged
+created: 2026-12-24
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#227"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak788054da6341b5ed1de315a8e60daa
+worktree: /home/ivan/.akrogon/worktrees/akrogon/attacker-seat
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t103b
+  B:
+    session: infra
+    address: t103h
+prompted:
+  B:
+    turn: 2
+    address: t103h
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-24T09:04:54.693Z
+broadcast:
+  kind: issue
+  name: faults-before-merge
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/faults-before-merge
+  pushed: c959c151d5dfc78fcaad6d030cc70c29b48b0744
+  sources:
+    - "Tamdoma/akrogon#227"
+frozen:
+  tests/b-error-restart.test.ts: 734590d7e9dccd0c3b2dabbf291edd48ef2c28b0
+  tests/config.test.ts: 40ce442a619aea930e660408660f505f9b8064a1
+  tests/hc-observe.test.ts: 01c8030016e37e9c5136d8af799abb5e98a94b8f
+  tests/phase.test.ts: 60cd42998fc8f99e3b843a801bcdb0a43683abe0
+  tests/review-seats.test.ts: aef1db1ea4409d0851b1da47b8fe3e2d1b44dc8e
+  tests/status-json.test.ts: 2e14b8df637efd12e30e3c6bc51a797358940b04
+  tests/timing-report.test.ts: 9b275b24fe0f41f6230b12482143de5c6e66b1bc
+frozen_cited: []

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: blind docs check of a past change by a headless reader
+    command: akrogon run-check --holder <folder> --name <name> -- timeout 560 claude -p <task and rule> --model claude-sonnet-5-5 --effort medium --setting-sources user --add-dir <tree> --allowedTools <read-only list>
+    identity: logged-in claude account
+    target: past akrogon and framework changes exported without history
+    version: claude-sonnet-5-5, akrogon release 581b400a
+    date: '2026-12-17'
+    result: 14 runs, exit 0, known wrong statements named in every change but the control, the last two with the build text as taken
+    cleanup: scratch folders deleted at handoff
+    limits: the review text was run before its last edits, no helper started by a seat
+    record: issues/chart/docs-stay-true/forks/search.md

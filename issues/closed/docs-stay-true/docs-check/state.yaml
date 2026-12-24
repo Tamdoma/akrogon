@@ -1,0 +1,47 @@
+slug: docs-check
+phase: merged
+created: 2026-12-17
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd9e4ba21be977f01b91f21214243d6
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6py
+  B:
+    session: infra
+    address: t6q2
+prompted:
+  B:
+    turn: 3
+    address: t6q2
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T17:38:37.806Z
+broadcast:
+  kind: issue
+  name: docs-stay-true
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/docs-stay-true
+  pushed: e4a87d1efc3fc89763cbde21d5485540f4d1f4c8
+  sources: []
+frozen: {}
+frozen_cited: []

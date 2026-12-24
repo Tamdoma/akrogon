@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: akrogon prune preview on registered repos
+    command: akrogon prune framework; akrogon prune Himne (no --apply)
+    identity: local user
+    target: registered repos framework and Himne
+    version: akrogon release e4a87d1e
+    date: '2026-12-19'
+    result: exit 0, would-delete lines printed, no file changed in either repo
+    cleanup: none needed
+    limits: proves the preview is read-only and runs from any directory; does not prove the new reader's results
+    record: issues/chart/chart-markers-revisit/forks/chart-readers.md
+  - operation: akrogon status --charts and --reports over every registered repo
+    command: akrogon status --charts; akrogon status --reports
+    identity: local user
+    target: every repo in akrogon config
+    version: akrogon release e4a87d1e
+    date: '2026-12-19'
+    result: exit 0, read-only listings
+    cleanup: none needed
+    limits: the before side only; --reports lists mirrored open reports only
+    record: issues/chart/chart-markers-revisit/forks/chart-readers.md

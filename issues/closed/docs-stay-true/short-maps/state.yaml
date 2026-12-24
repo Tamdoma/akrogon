@@ -1,0 +1,39 @@
+slug: short-maps
+phase: merged
+created: 2026-12-17
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak0a8a0a230609fd1e75eaf1ec2e59f5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t6pz
+  B:
+    session: infra
+    address: t6q1
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-17T17:33:04.544Z
+frozen:
+  tests/docs-links.test.ts: c45a94e40662d6dd0aaaf9e84cf3af6cf90988d9
+frozen_cited: []

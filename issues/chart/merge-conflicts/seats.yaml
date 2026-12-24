@@ -1,0 +1,43 @@
+opened: 2026-12-17T09:01:08Z
+seats:
+  - seat: A
+    address: t65r
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/1cbc8da1-8827-4ece-8c01-d08c8b5d084d.jsonl
+  - seat: B
+    address: t6kv
+    name: ak-slot-b-t65r
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon-issues-chart-merge-conflicts--/2026-12-17T09-06-05-702Z_01ce7e5a-dec2-496b-b4c1-8e78a39ab987.jsonl
+  - seat: C
+    address: t6kt
+    name: ak-slot-c-t65r
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon-issues-chart-merge-conflicts/4ccd2cef-d120-4bd3-92d1-2b6e61320f88.jsonl
+  - seat: B
+    address: t6kw
+    name: ak-slot-b-t65r
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-17T09-19-04-871Z_6dd711bf-ccd7-4481-80a9-4f1f7a38b2d0.jsonl
+  - seat: C
+    address: t6kx
+    name: ak-slot-c-t65r
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/9c0ffd6c-5507-4cf2-991f-d7a35846aa0b.jsonl
+spans:
+  - from: 2026-12-17T09:01:08Z
+    to: '2026-12-17T09:22:42Z'
