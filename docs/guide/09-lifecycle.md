@@ -53,7 +53,7 @@ When you run `akrogon next`, ready leaves start right away and a picked leaf tha
 
 Akrogon has no priority field. Within a sweep, it orders leaves by two rules:
 
-1. **Merged leaves first**, so finishing an owner and waking dependent leaves happens before new work takes slots.
+1. **Merged leaves first**, so owners finish before new work takes slots. When a leaf completes, its dependents that this sweep has not reached yet join the same order, and each leaf is dispatched at most once in a sweep.
 2. **Most unmerged dependents next** (transitive count across `blocked-by` chains), up to `max_active`. In `weekly-client-report`, `csv-export` unblocks `scheduled-email` (1 unmerged dependent), so it starts ahead of unrelated leaves with no dependents.
 
 If a `next` pass refuses a leaf because `max_active` (machine or repo) is full, that leaf is recorded as waiting on `capacity`. On every automatic pass (`akrogon next --wake` or `akrogon next --resume`), after seated and merged leaves are checked, Akrogon refills free slots from capacity waiters **longest-waiting first** across all unpaused repositories. If the oldest waiter's own repository is still at its repo `max_active`, it stays waiting and the next waiter is tried. A leaf that was never refused for capacity is not started by refill.

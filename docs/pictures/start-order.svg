@@ -30,7 +30,7 @@
 
   <rect class="box" x="52" y="134" width="380" height="62" rx="9"/>
   <text x="72" y="160">1 Merged leaves first</text>
-  <text class="soft" x="72" y="182">finish the owner and wake dependents first</text>
+  <text class="soft" x="72" y="182">finish owners before new work takes slots</text>
 
   <rect class="box" x="52" y="208" width="380" height="62" rx="9"/>
   <text x="72" y="234">2 Most unmerged dependents next</text>
