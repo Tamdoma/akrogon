@@ -1511,7 +1511,7 @@ async function dispatchLeaf(
     if ('busy' in allocated) {
       if (state.phase === 'harden') {
         const now: State = readState(leaf.path);
-        if (now.harden?.started !== undefined)
+        if (now.seat.D === undefined && now.harden?.started !== undefined)
           saveState(leaf.path, { ...now, harden: { ...now.harden, started: undefined } });
       }
       return end('none');
