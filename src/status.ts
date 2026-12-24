@@ -580,7 +580,12 @@ type JsonLeaf = {
   attempts: State['attempts'];
   fix_rounds: number;
   verdict: State['verdict'];
-  delivery_errors: { a: DeliveryError | null; b: DeliveryError | null; c?: DeliveryError | null; d?: DeliveryError | null };
+  delivery_errors: {
+    a: DeliveryError | null;
+    b: DeliveryError | null;
+    c?: DeliveryError | null;
+    d?: DeliveryError | null;
+  };
   failure: State['failure'] | null;
   missing: Gap[];
   attention: string[];
