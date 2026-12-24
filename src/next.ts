@@ -899,22 +899,30 @@ async function dispatchSlot(
   // start counts as a loss; the third loss drops. True when the drop settled this dispatch.
   const dropC = async (reason: string, address?: string): Promise<boolean> =>
     dropSeatC(repo, { path: leaf.path, state: readState(leaf.path) }, reason, address);
-  const failStart = async (started: Started): Promise<boolean> => {
+  const chargeStartLoss = async (reason: string, address?: string): Promise<boolean> => {
+    const now: State = readState(leaf.path);
+    const lost: number = (now.lost.C ?? 0) + 1;
+    // Forget the ended terminal with its loss so discovery cannot charge it again.
+    saveState(leaf.path, { ...now, seat: { ...now.seat, C: undefined }, lost: { ...now.lost, C: lost } });
+    return lost >= 3 && dropC(`seat C reached ${lost} losses: ${reason}`, address);
+  };
+  const start = async (): Promise<Started | undefined> => {
+    const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
+    if (started.outcome !== 'failed') return started;
+    const message: string = `Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`;
     if (slot === 'C') {
-      const now: State = readState(leaf.path);
-      const lost: number = (now.lost.C ?? 0) + 1;
-      saveState(leaf.path, { ...now, lost: { ...now.lost, C: lost } });
-      if (lost >= 3) return dropC(`seat C failed to start ${lost} times`, started.seat.address);
+      await end(place.session, started.seat.address);
+      if (await chargeStartLoss(message, started.seat.address)) return undefined;
     }
-    throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
+    throw new Error(message);
   };
   // Ends the recorded seat's terminal and starts a fresh one with the phase prompt.
   const restart = async (address: string): Promise<void> => {
     await end(place.session, address);
     await clearBlockedNotices(repo, leaf.path, readState(leaf.path), slot);
     await prepare();
-    const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
-    if (started.outcome === 'failed' && (await failStart(started))) return;
+    const started: Started | undefined = await start();
+    if (started === undefined) return;
     await timing(started.outcome === 'confirmed' ? 'delivered' : 'failed', started.seat.address);
   };
   // Sends the phase prompt to A or B at `address`. `reset` marks the implement prompt that follows a reset:
@@ -1017,8 +1025,8 @@ async function dispatchSlot(
     if (old !== undefined) await end(place.session, old.address);
     await clearBlockedNotices(repo, leaf.path, readState(leaf.path), slot);
     await prepare();
-    const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
-    if (started.outcome === 'failed' && (await failStart(started))) return;
+    const started: Started | undefined = await start();
+    if (started === undefined) return;
     await finish(started.seat.address, retired, false, started.outcome === 'confirmed' ? 'delivered' : 'failed');
   };
   if (mark?.stage === 'fallback') return reopen(mark);
@@ -1095,8 +1103,8 @@ async function dispatchSlot(
     } else if (seat !== undefined) await end(place.session, seat.address);
     await clearBlockedNotices(repo, leaf.path, readState(leaf.path), slot);
     await prepare();
-    const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
-    if (started.outcome === 'failed' && (await failStart(started))) return;
+    const started: Started | undefined = await start();
+    if (started === undefined) return;
     await timing(started.outcome === 'confirmed' ? 'delivered' : 'failed', started.seat.address);
     return;
   }
