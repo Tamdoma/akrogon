@@ -568,7 +568,10 @@ function seatScope(pid: number | null): { unit: string; cgroup: string } | undef
   } catch {
     return undefined;
   }
-  const line: string | undefined = text.trim().split('\n').find((entry) => entry.startsWith('0::'));
+  const line: string | undefined = text
+    .trim()
+    .split('\n')
+    .find((entry) => entry.startsWith('0::'));
   if (line === undefined) return undefined;
   const path: string = line.slice(3);
   const unit: string = basename(path);
@@ -666,13 +669,7 @@ export async function dropSeatD(
     ...(known === undefined ? {} : { address: known }),
     reason,
   });
-  await commitMove(
-    repo,
-    leaf,
-    { ...state, harden: { ...harden, dropped: reason, reported: undefined } },
-    'merge',
-    'D',
-  );
+  await commitMove(repo, leaf, { ...state, harden: { ...harden, dropped: reason, reported: undefined } }, 'merge', 'D');
   return true;
 }
 
@@ -720,8 +717,7 @@ export async function transition(
     throw new Error(
       `Illegal move ${state.phase} -> ${requested}; from ${state.phase} the legal moves are ${routing[state.phase].next.join(', ')}`,
     );
-  if (requested === 'harden')
-    throw new Error(`harden is entered by the merge turn, not by a seat move: ${state.slug}`);
+  if (requested === 'harden') throw new Error(`harden is entered by the merge turn, not by a seat move: ${state.slug}`);
   if (requested === 'failed' && reason === undefined) throw new Error('Failed requires --reason');
   if (requested !== 'failed' && reason !== undefined) throw new Error('--reason is only valid for failed');
   const required: readonly Slot[] = requiredSlots(

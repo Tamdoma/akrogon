@@ -508,8 +508,7 @@ export async function closeMergedTab(repo: Repo, leaf: Leaf, live: Seen[] | null
   const open: boolean = tabLive(live, tab);
   if (!open && seats.A === undefined && seats.B === undefined && seats.C === undefined && seats.D === undefined)
     return false;
-  for (const t of [seats.A, seats.B, seats.C, seats.D])
-    if (t !== undefined) await end(resolved.session, t.address);
+  for (const t of [seats.A, seats.B, seats.C, seats.D]) if (t !== undefined) await end(resolved.session, t.address);
   if (open && (await windowOpen(resolved.session))) await closeTab(resolved.session, tab);
   return true;
 }

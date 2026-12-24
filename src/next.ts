@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, relative, resolve, sep } from 'node:path';
+import { basename, dirname, relative, resolve, sep } from 'node:path';
 import { parseEnv } from 'node:util';
 import { z } from 'zod';
 import {
@@ -18,6 +18,7 @@ import {
   repoPrefix,
   type Repo,
   type GlobalConfig,
+  type SlotConfig,
   canonicalPath,
   setupMarkerPath,
   INSTALL_LOCK_FILE,
@@ -28,6 +29,7 @@ import {
   allLeaves,
   repoInventory,
   inventoryFailures,
+  inventoryUnder,
   missingLeafMessage,
   findLeaf,
   closedLeaf,
@@ -83,11 +85,13 @@ import {
   commitMove,
   completeOwner,
   dropSeatC,
+  dropSeatD,
   repoNotices,
+  stripHarden,
 } from './phase';
 import { noticeId, noticeState, removeNotice, writeNotice } from './notice';
 import { landAlive, launchLand } from './land';
-import { appendAttempt, readPressure, resolveTools, type PressureSnapshot } from './attempts';
+import { appendAttempt, readAttempts, readPressure, resolveTools, type PressureSnapshot } from './attempts';
 import { mergedSlugs, readLog } from './log';
 import { isPaused, readPaused } from './pause';
 import { isStopped } from './stop';
@@ -753,7 +757,7 @@ type Allocation = { state: State; place: Place; seats: Seats };
 // A recorded seat live with status working, blocked or null holds a due setup; the detail names the
 // seat's slot, address and status (no status when null) for the refusal akrogon seat throws.
 function busySeat(found: Seats): string | null {
-  for (const slot of ['A', 'B', 'C'] as const) {
+  for (const slot of ['A', 'B', 'C', 'D'] as const) {
     const t: Seen | undefined = found[slot];
     if (!liveSeat(t)) continue;
     const status: string | null = t.status?.state ?? null;
@@ -785,7 +789,7 @@ async function allocate(
   if (place === null) throw new Error(`Session refused for repo ${repo.name}`);
   repoPrefix(global, repo.name);
   const found: Seats = await leafSeats(place.session, repo, leaf.state);
-  const live: boolean = liveSeat(found.A) || liveSeat(found.B) || liveSeat(found.C);
+  const live: boolean = liveSeat(found.A) || liveSeat(found.B) || liveSeat(found.C) || liveSeat(found.D);
   const busy: string | null = busyDetail(repo, leaf.state.slug, found);
   const due: boolean = await setupDue(repo, resolve(worktreeStore(repo), leaf.state.slug));
   // A due setup held by a busy seat or live run-check returns before any allocation work: the leaf
@@ -794,7 +798,12 @@ async function allocate(
   // For every other leaf the capacity refusal stands first: setup is owed before an eligible
   // delivery, not before capacity exists.
   if (busy !== null && due) return { busy };
-  if (!live && (await capRefusal(global, repo, invocation, leaf.state.worktree === undefined)) !== undefined)
+  // A harden visit never asks for capacity: a finished issue must not wait behind a full machine.
+  if (
+    leaf.state.phase !== 'harden' &&
+    !live &&
+    (await capRefusal(global, repo, invocation, leaf.state.worktree === undefined)) !== undefined
+  )
     return null;
   const worktree: State | { busy: string } = await ensureWorktree(repo, leaf, live, busy);
   if ('busy' in worktree) return worktree;
@@ -802,6 +811,23 @@ async function allocate(
   const state: State = worktree.tab === undefined ? { ...worktree, tab: leafTab(repo.name, worktree.slug) } : worktree;
   saveState(leaf.path, state);
   return { state, place, seats: found };
+}
+
+// Why D must not start in this worktree yet, or undefined when the branch is checked out at
+// the entry head and clean. Checked right before the start note and before setup runs.
+async function hardenWorktreeRefusal(repo: Repo, state: State): Promise<string | undefined> {
+  const harden = state.harden;
+  if (harden === undefined) return 'seat D dropped before it started: the leaf holds no harden record';
+  if (state.worktree === undefined || !existsSync(state.worktree))
+    return 'seat D dropped before it started: no worktree is recorded';
+  const onBranch: Result = await run(['git', 'symbolic-ref', '-q', 'HEAD'], state.worktree);
+  if (onBranch.stdout.trim() !== `refs/heads/${state.slug}`)
+    return `seat D dropped before it started: branch ${state.slug} is not checked out in the worktree`;
+  const head: string = await command(['git', 'rev-parse', 'HEAD'], state.worktree);
+  if (head !== harden.entry) return 'seat D dropped before it started: worktree HEAD is not the entry head';
+  if ((await command(['git', 'status', '--porcelain'], state.worktree)) !== '')
+    return 'seat D dropped before it started: worktree is not clean';
+  return undefined;
 }
 
 function mergeExitContext(state: State): string {
@@ -899,6 +925,20 @@ async function dispatchSlot(
   // start counts as a loss; the third loss drops. True when the drop settled this dispatch.
   const dropC = async (reason: string, address?: string): Promise<boolean> =>
     dropSeatC(repo, { path: leaf.path, state: readState(leaf.path) }, reason, address);
+  // Slot D drops at the first loss, error, failed start or delivery, and after three silent
+  // turn ends; the loss reason names how long the visit had run (the scope limit ends it there).
+  const dropD = async (reason: string, address?: string): Promise<void> => {
+    await dropSeatD(repo, { path: leaf.path, state: readState(leaf.path) }, reason, {
+      session: place.session,
+      address,
+    });
+  };
+  const lossReason = (detail: string): string => {
+    const started: string | undefined = readState(leaf.path).harden?.started;
+    const minutes: number =
+      started === undefined ? 0 : Math.max(0, Math.floor((Date.now() - Date.parse(started)) / 60_000));
+    return `seat D terminal ended after ${minutes} minutes: ${detail}`;
+  };
   const chargeStartLoss = async (reason: string, address?: string): Promise<boolean> => {
     const now: State = readState(leaf.path);
     const lost: number = (now.lost.C ?? 0) + 1;
@@ -915,6 +955,10 @@ async function dispatchSlot(
       prompt,
       place,
     ).catch(async (error: Error): Promise<undefined> => {
+      if (slot === 'D') {
+        await dropD(`seat D failed to start: ${error.message}`);
+        return undefined;
+      }
       if (slot !== 'C' || !(error instanceof HcError) || error.argv[1] !== 'run') throw error;
       if (!(await chargeStartLoss(`hc refused to start C (${error.kind})`))) throw error;
       return undefined;
@@ -922,6 +966,11 @@ async function dispatchSlot(
     if (started === undefined) return;
     if (started.outcome !== 'failed') return started;
     const message: string = `Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`;
+    if (slot === 'D') {
+      await end(place.session, started.seat.address);
+      await dropD(message, started.seat.address);
+      return undefined;
+    }
     if (slot === 'C') {
       await end(place.session, started.seat.address);
       if (await chargeStartLoss(message, started.seat.address)) return undefined;
@@ -1053,6 +1102,8 @@ async function dispatchSlot(
       saveState(leaf.path, counted);
       if ((counted.attempts[slot] ?? 0) >= 3) {
         if (slot === 'C') await dropC(`seat C ended ${counted.attempts.C} turns without reporting`, seat.address);
+        else if (slot === 'D')
+          await dropD(`seat D ended ${counted.attempts[slot]} turns without reporting`, seat.address);
         else
           await commitMove(repo, { path: leaf.path, state: counted }, counted, 'failed', slot, {
             cause: 'attempts',
@@ -1089,6 +1140,10 @@ async function dispatchSlot(
       const now: State = readState(leaf.path);
       const charged: State = { ...now, lost: { ...now.lost, [slot]: (now.lost[slot] ?? 0) + 1 } };
       saveState(leaf.path, charged);
+      if (slot === 'D') {
+        await dropD(lossReason('seat D was lost before ending a turn'), ref.address);
+        return;
+      }
       if ((charged.lost[slot] ?? 0) >= 3) {
         if (slot === 'C') await dropC(`seat C was lost 3 times before ending a turn`, ref.address);
         else
@@ -1112,9 +1167,20 @@ async function dispatchSlot(
   // phase visit, charging neither a loss nor an attempt; a second error stops the leaf, or drops
   // C. B works only in check.review and check.repair, and C only in its first check.review, so
   // the slot alone scopes it to those phases.
-  if ((slot === 'B' || slot === 'C') && seat.status?.state === 'error') {
+  if ((slot === 'B' || slot === 'C' || slot === 'D') && seat.status?.state === 'error') {
     if (liveRuns().some((record) => record.repo === repo.name && record.leaf === leaf.state.slug)) return;
     const now: State = readState(leaf.path);
+    if (slot === 'D') {
+      const reason: string = `seat D reported hc error in ${now.phase}; its screen ends:\n${(
+        await screen(place.session, seat.address)
+      )
+        .split('\n')
+        .filter((line: string) => line.trim() !== '')
+        .slice(-10)
+        .join('\n')}`;
+      await dropD(reason, seat.address);
+      return;
+    }
     if ((now.errored[slot] ?? 0) >= 1) {
       // hc keeps no kind or msg for `error`, so the harness's own error text is read off its screen.
       const reason: string = `seat ${slot} reported hc error twice in ${now.phase}; its screen ends:\n${(
@@ -1177,6 +1243,10 @@ async function dispatchSlot(
     recordedError !== undefined && 'address' in recordedError && recordedError.address === seat.address
       ? recordedError
       : undefined;
+  if (slot === 'D' && status !== 'working' && error !== undefined && error.turn >= seat.turn) {
+    await dropD(`seat D prompt failed ${error.code} at turn ${error.turn} and its turn did not move`, seat.address);
+    return;
+  }
   // An undelivered C can be stuck at a permission prompt or have no status at all.
   if (slot === 'C' && status !== 'working' && error !== undefined && error.turn >= seat.turn) {
     await end(place.session, seat.address);
@@ -1234,7 +1304,8 @@ async function dispatchSlot(
   };
   saveState(leaf.path, counted);
   if ((counted.attempts[slot] ?? 0) < 3) return deliver(seat.address);
-  if (slot === 'C') await dropC(`seat C ended ${counted.attempts.C} turns without reporting`, seat.address);
+  if (slot === 'D') await dropD(`seat D ended ${counted.attempts[slot]} turns without reporting`, seat.address);
+  else if (slot === 'C') await dropC(`seat C ended ${counted.attempts.C} turns without reporting`, seat.address);
   else
     await commitMove(repo, { path: leaf.path, state: counted }, counted, 'failed', slot, {
       cause: 'attempts',
@@ -1296,14 +1367,17 @@ async function dispatchLeaf(
     if (
       state.phase !== 'merged' &&
       state.phase !== 'failed' &&
-      (state.seat.A !== undefined || state.seat.B !== undefined || state.seat.C !== undefined)
+      (state.seat.A !== undefined ||
+        state.seat.B !== undefined ||
+        state.seat.C !== undefined ||
+        state.seat.D !== undefined)
     ) {
       if (state.direct === true) state = await observeDirectSeats(leaf.path, state);
       else {
         const place: Place | null = await ownPlace();
         if (place === null) return 'skipped';
         const found: Seats = await leafSeats(place.session, repo, state);
-        for (const seat of ['A', 'B', 'C'] as const) {
+        for (const seat of ['A', 'B', 'C', 'D'] as const) {
           const t: Seen | undefined = found[seat];
           if (liveSeat(t)) state = (await observeBusy(repo, leaf.path, state, seat, t, Date.now())).state;
         }
@@ -1374,17 +1448,68 @@ async function dispatchLeaf(
     // A replaced leftover passes the same local proof: the base the replace resets to is localBase itself.
     const mustCreate: boolean = !existsSync(resolve(worktreeStore(repo), slug));
     await checkBase(repo, mustCreate);
-    if ((await ownPlace()) === null) return 'skipped';
-    const allocated: Allocation | null | { busy: string } = await allocate(
-      global,
-      repo,
-      { path: leaf.path, state },
-      invocation,
-    );
+    const place: Place | null = await ownPlace();
+    if (place === null) return 'skipped';
+    // The one D start: a pass that finds the start note and no recorded D terminal drops the
+    // visit instead of sending a new session into half-made edits. Right before the note (and
+    // before setup) the branch must be checked out at the entry head and clean, or D drops
+    // with nothing touched and the merge turn treats any files as today.
+    if (state.phase === 'harden') {
+      const harden = state.harden;
+      if (harden === undefined) {
+        await dropSeatD(repo, { path: leaf.path, state }, 'leaf in harden holds no harden record', {
+          session: place.session,
+        });
+        return end('none');
+      }
+      if (harden.started !== undefined && state.seat.D === undefined) {
+        await dropSeatD(
+          repo,
+          { path: leaf.path, state },
+          'seat D start was interrupted before its terminal was recorded',
+          { session: place.session },
+        );
+        return end('none');
+      }
+      if (harden.started === undefined) {
+        const refusal: string | undefined = await hardenWorktreeRefusal(repo, state);
+        if (refusal !== undefined) {
+          await dropSeatD(repo, { path: leaf.path, state }, refusal, { session: place.session, reset: false });
+          return end('none');
+        }
+        saveState(leaf.path, {
+          ...readState(leaf.path),
+          harden: { ...harden, started: new Date().toISOString() },
+        });
+        state = readState(leaf.path);
+      }
+    }
+    let allocated: Allocation | null | { busy: string };
+    try {
+      allocated = await allocate(global, repo, { path: leaf.path, state }, invocation);
+    } catch (error) {
+      if (state.phase !== 'harden' || !(error instanceof Error)) throw error;
+      await dropSeatD(
+        repo,
+        { path: leaf.path, state: readState(leaf.path) },
+        `seat D worktree setup failed: ${error.message}`,
+        {
+          session: place.session,
+        },
+      );
+      return end('none');
+    }
     if (allocated === null) return end('capacity');
     // Setup is due and a busy seat or live run-check holds the leaf: the leaf simply waits for the
     // next pass — no capacity row, no error, no skipped record.
-    if ('busy' in allocated) return end('none');
+    if ('busy' in allocated) {
+      if (state.phase === 'harden') {
+        const now: State = readState(leaf.path);
+        if (now.harden?.started !== undefined)
+          saveState(leaf.path, { ...now, harden: { ...now.harden, started: undefined } });
+      }
+      return end('none');
+    }
     // A C drop inside dispatchSlot can settle the visit into its next phase (plan D3):
     // dispatch that phase's seats in this same pass, as the follow-up wake after a report.
     let roundState: State = allocated.state;
@@ -1621,6 +1746,62 @@ async function reconcileBatch(
   });
 }
 
+// The leaves of the holder's own issue, read completely across open and closed: any
+// unreadable, unknown or foreign leaf there makes the issue incomplete for a harden entry.
+function hardenIssueLeaves(repo: Repo, holder: Leaf): { leaves: Leaf[]; complete: boolean } {
+  const inv: Inventory = repoInventory(repo, ['open', 'closed']);
+  const leaves: Leaf[] = [];
+  let complete: boolean = true;
+  for (const area of ['open', 'closed']) {
+    const areaRoot: string = resolve(repo.root, 'issues', area);
+    if (!within(holder.path, areaRoot)) continue;
+    const parts: string[] = relative(areaRoot, dirname(holder.path)).split(sep).filter(Boolean);
+    for (const other of ['open', 'closed']) {
+      const under: Inventory = inventoryUnder(inv, resolve(repo.root, 'issues', other, ...parts));
+      leaves.push(...under.leaves);
+      if (under.unreadable.length + under.unknown.length + under.foreign.length > 0) complete = false;
+    }
+    break;
+  }
+  return { leaves, complete };
+}
+
+// The harden entry conditions, read inside the merge turn's lock: a lifecycle leaf, a D
+// recipe that resolves, every other leaf of its own issue merged, and no harden record yet
+// on any of them (the holder included), so exactly one leaf of a finished issue enters.
+function hardenEntryDue(
+  global: GlobalConfig,
+  repo: Repo,
+  holder: Leaf,
+): { recipe: SlotConfig; siblings: Leaf[] } | undefined {
+  if (holder.state.direct === true) return undefined;
+  const { leaves, complete } = hardenIssueLeaves(repo, holder);
+  if (!complete || !leaves.some((leaf) => leaf.path === holder.path)) return undefined;
+  if (leaves.some((leaf) => leaf.state.harden !== undefined)) return undefined;
+  const siblings: Leaf[] = leaves.filter((leaf) => leaf.path !== holder.path);
+  if (siblings.some((leaf) => leaf.state.phase !== 'merged')) return undefined;
+  let recipe: SlotConfig | undefined;
+  try {
+    recipe = seats(global, repo, holder).d;
+  } catch {
+    return undefined;
+  }
+  return recipe === undefined ? undefined : { recipe, siblings };
+}
+
+function writeHardenRanges(repo: Repo, holder: Leaf, siblings: Leaf[], builtOn: string, top: string): void {
+  const rows = readAttempts(repo);
+  const lines: string[] = ['# Harden ranges', '', `leaf ${holder.state.slug}: ${builtOn}..${top}`];
+  const unknown: string[] = [];
+  for (const sibling of siblings) {
+    const row = rows.findLast((entry) => entry.holder === sibling.state.slug && entry.outcome === 'merged');
+    if (row === undefined || row.built_on === '' || row.tested_top === undefined) unknown.push(sibling.state.slug);
+    else lines.push(`sibling ${sibling.state.slug}: ${row.built_on}..${row.tested_top}`);
+  }
+  lines.push(`unknown: ${unknown.length === 0 ? 'none' : unknown.join(', ')}`);
+  writeFileSync(resolve(holder.path, 'harden-ranges.md'), lines.join('\n') + '\n');
+}
+
 async function mergeTurn(
   global: GlobalConfig,
   repo: Repo,
@@ -1711,9 +1892,9 @@ async function mergeTurn(
   const current: Batch = batch;
   if (isAutomatic && isPaused(repo.name)) return;
   const staged: Awaited<ReturnType<typeof buildStack>> = await buildStack(repo, current.built_on, current.holder.head);
-  const outcome: 'launched' | 'exited' | undefined = await withLock(
+  const outcome: 'launched' | 'exited' | 'stripped' | 'harden' | undefined = await withLock(
     resolve(globalHome(), '.lock'),
-    async (): Promise<'launched' | 'exited' | undefined> => {
+    async (): Promise<'launched' | 'exited' | 'stripped' | 'harden' | undefined> => {
       if (isAutomatic && isPaused(repo.name)) return undefined;
       const fresh: Leaf | undefined = allLeaves(repo).find((item) => item.state.slug === holder.state.slug);
       if (fresh === undefined || fresh.state.phase !== 'merge' || fresh.state.batch === undefined) return undefined;
@@ -1725,12 +1906,30 @@ async function mergeTurn(
         return undefined;
       }
       if (!staged.ok) {
-        await mergeTurnExit(repo, fresh, current, 'conflict', pressureDir, staged.refusal);
-        return 'exited';
+        return (await mergeTurnExit(repo, fresh, current, 'conflict', pressureDir, staged.refusal))
+          ? 'stripped'
+          : 'exited';
       }
       if (!(await applyTop(repo, fresh, staged.top, current.holder.head))) {
-        await mergeTurnExit(repo, fresh, current, 'dirty', pressureDir);
-        return 'exited';
+        return (await mergeTurnExit(repo, fresh, current, 'dirty', pressureDir)) ? 'stripped' : 'exited';
+      }
+      // The one harden entry: instead of saving the applied batch and launching land (which
+      // would let a later pass land the leaf past harden after a crash), the attempt ends as
+      // `harden`, the batch clears, and the leaf enters harden in this same save.
+      const due = hardenEntryDue(global, repo, fresh);
+      if (due !== undefined) {
+        const end: PressureSnapshot | undefined =
+          current.pressure_start === undefined ? undefined : readPressure(pressureDir);
+        appendAttempt(repo, holder.state.slug, current, { outcome: 'harden' }, end);
+        writeHardenRanges(repo, fresh, due.siblings, current.built_on, staged.top);
+        await commitMove(
+          repo,
+          fresh,
+          { ...fresh.state, harden: { entry: staged.top, recipe: due.recipe } },
+          'harden',
+          null,
+        );
+        return 'harden';
       }
       const applied: Batch = { ...fresh.state.batch, applied: true, top: staged.top };
       saveState(fresh.path, { ...readState(fresh.path), batch: applied });
@@ -1738,11 +1937,14 @@ async function mergeTurn(
       return 'launched';
     },
   );
-  if (outcome === 'exited') await phaseWake(global, repo, holder.state.slug);
+  if (outcome === 'stripped') await mergeWake(global, repo, undefined, pressureDir);
+  else if (outcome === 'exited' || outcome === 'harden') await phaseWake(global, repo, holder.state.slug);
 }
 
 // The merge turn's own repair exit (no land run exists to write it): the red
-// attempt row, the move with its exit record, and the repair seat's wake.
+// attempt row, the move with its exit record, and the repair seat's wake. Returns true
+// when D's commits were stripped instead: the attempt keeps its red row, the leaf stays
+// in merge and is tried once more. A dirty exit never strips.
 async function mergeTurnExit(
   repo: Repo,
   leaf: Leaf,
@@ -1750,14 +1952,17 @@ async function mergeTurnExit(
   reason: 'conflict' | 'dirty',
   pressureDir: string,
   refusal?: string,
-): Promise<void> {
+): Promise<boolean> {
   const end: PressureSnapshot | undefined = record.pressure_start === undefined ? undefined : readPressure(pressureDir);
   appendAttempt(repo, leaf.state.slug, record, { outcome: 'red', cause: reason }, end);
+  if (reason !== 'dirty' && (await stripHarden(repo, leaf, `stripped after the ${reason} merge turn exit`)))
+    return true;
   await commitMove(repo, leaf, leaf.state, 'check.repair', null, undefined, undefined, {
     reason,
     base: record.built_on,
     ...(refusal === undefined ? {} : { refusal }),
   });
+  return false;
 }
 
 // A direct leaf's broadcast goes straight to the recorded seat B through the ref's own session (plan
@@ -1901,6 +2106,11 @@ export async function phaseWake(global: GlobalConfig, repo: Repo, slug: string):
       const outcome: DispatchOutcome = await dispatchLeaf(global, repo, leaf, false, invocation, true);
       if (outcome === 'completed') await dispatchDependents(global, repo, slug, invocation, true);
     });
+    // A D drop inside that dispatch settled the leaf back into merge under the lock; the
+    // merge turn takes it from here, so its turn comes with no further command.
+    const settled: Leaf | undefined =
+      discover(repo, invocation).leaves.find((item) => item.state.slug === slug) ?? closedLeaf(repo, slug);
+    if (settled?.state.phase === 'merge') await mergeWake(global, repo);
   } catch (error) {
     if (!(error instanceof Error)) throw error;
     report(invocation, repo.name, repo.root, error, slug);
@@ -1917,6 +2127,9 @@ export async function seatCommand(slug: string, slot: Slot, task: string | undef
     const leaf: Leaf = findLeaf(repo, slug);
     if (leaf.state.direct === true)
       throw new Error(`${slug} is a direct leaf: its seats are the recorded terminals, never managed`);
+    if (slot === 'D') throw new Error(`Refusing akrogon seat ${slug} D: slot D is started only by the merge turn`);
+    if (leaf.state.phase === 'harden')
+      throw new Error(`Refusing akrogon seat ${slug} ${slot}: the leaf is in harden and its seats are not manual`);
     // Manual C starts only while the visit still owes C's report (plan D10); the consultant
     // `--slot c` form is a separate verb and is untouched.
     if (slot === 'C') {

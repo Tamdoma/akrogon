@@ -324,7 +324,9 @@ export async function startSeat(
     slot === 'D' && state.harden !== undefined ? state.harden.recipe : seats(global, repo, leaf)[seat];
   if (config === undefined)
     throw new Error(
-      slot === 'C' ? `No slot C recipe recorded for ${state.slug}` : `No slot ${slot} recipe recorded for ${state.slug}`,
+      slot === 'C'
+        ? `No slot C recipe recorded for ${state.slug}`
+        : `No slot ${slot} recipe recorded for ${state.slug}`,
     );
   const harness: Harness = harnessArgv(global, config);
   const slice: string = leafSlice(repo, state.slug, homePath());
