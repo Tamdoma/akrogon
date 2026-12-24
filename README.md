@@ -6,7 +6,7 @@ You install it once per machine to serve every registered **repository**.
 
 - You chart a request into written **contracts** (clear scope, decisions, and completion checks),
 - A fresh **slot A (the builder)** plans and builds each task in an isolated **worktree** (a separate working copy on its own Git branch),
-- A fresh **slot B (the reviewer)** reviews independently and repairs most findings, and the `akrogon` command runs your checks and merges the tested changes onto your **default branch** (your main live code).
+- A fresh **slot B (the reviewer)** reviews independently and repairs most findings, with an optional **slot C attacker** beside it in the first review when a `slots.c` recipe is configured, and the `akrogon` command runs your checks and merges the tested changes onto your **default branch** (your main live code).
 
 It fits technical operators, agencies, developers and teams already running a coding agent CLI (command-line tool, such as Claude Code, Codex, agy, or pi) who want a repeatable path from request to merged code without babysitting every turn.
 

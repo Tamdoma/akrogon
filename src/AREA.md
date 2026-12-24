@@ -5,7 +5,7 @@
 - `bun src/akrogon.ts run-check -- <argv>...`
 - `bun src/akrogon.ts verify [--sha <rev>] [--known-red]`
 - `bun src/akrogon.ts status [<slug>]`
-- `bun src/akrogon.ts phase <slug> <phase> --slot <A|B>`
+- `bun src/akrogon.ts phase <slug> <phase> --slot <A|B|C>`
 - `bun src/akrogon.ts land <slug> --attempt <id>`
 - `bun src/akrogon.ts stop-run [<run-id>]`
 - `bun src/akrogon.ts guard own-modules`

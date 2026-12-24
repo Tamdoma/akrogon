@@ -43,7 +43,7 @@ When you run `akrogon next`, ready leaves start right away and a picked leaf tha
   If a dependency is `failed`, `parked`, `missing`, or `unreadable`, `akrogon next` reports `Leaf dependencies are not merged` on standard error (`stderr`) and exits 1.
 - **Missing `readiness.yaml` inputs**: Every required `env` variable or local `file` in `readiness.yaml` must be present and non-empty where the file specifies (for example, `POSTMARK_API_KEY` in `client-portal/.env`). When an input is absent, `akrogon status` prints a `Missing:` line naming its kind, variable name, holder, and setup steps (never its value), and `akrogon next` refuses to start the leaf with `Leaf inputs are missing` (exit 1). Dependencies are reported before missing inputs.
 - **Twin owner folder clash**: If `issues/open/weekly-client-report` shares a name with a folder under `issues/closed/` or `issues/parked/`, every leaf under it is skipped with an error until the clash is removed.
-- **Capacity limit (`max_active`)**: `max_active` in `~/.akrogon/config.yaml` (default `3`) caps how many leaves can hold live seats at once across all registered repositories. Because each leaf has two seats, this counts leaves rather than agent processes. Leaves that already have a live seat keep moving, and leaves waiting in `merge` do not count toward the machine limit. A repository can also set a lower `max_active` in `issues/config.yaml` (printed as `repo_max_active` by `akrogon config`); for a leaf that has never started, the repo's leaves waiting in `merge` behind the landing leaf count toward the repo cap too. A new leaf starts only when both limits have room.
+- **Capacity limit (`max_active`)**: `max_active` in `~/.akrogon/config.yaml` (default `3`) caps how many leaves can hold live seats at once across all registered repositories. Because each leaf has two seats (three during a first review with a slot C attacker), this counts leaves rather than agent processes. Leaves that already have a live seat keep moving, and leaves waiting in `merge` do not count toward the machine limit. A repository can also set a lower `max_active` in `issues/config.yaml` (printed as `repo_max_active` by `akrogon config`); for a leaf that has never started, the repo's leaves waiting in `merge` behind the landing leaf count toward the repo cap too. A new leaf starts only when both limits have room.
 - **Paused repository**: `akrogon pause` stops automatic passes for that repository, while a typed `akrogon next` still runs in full.
 - **Stopped or failed leaf**: Automatic passes skip stopped and failed leaves quietly. A typed `akrogon next <slug>` on a stopped leaf exits 1 and tells you to run `akrogon start <slug>`; on a failed leaf it starts nothing, and usually exits 1 with `Leaf is failed and needs phase recovery`. See [When work stops](12-when-work-stops.md).
 
@@ -87,7 +87,7 @@ Every Lifecycle leaf moves through the same sequence of phases:
 | --- | --- | --- | --- | --- |
 | `plan.synthesis` | Slot A | `plan-issue` | `plan.md` + red-first tests | `implement`, `failed` |
 | `implement` | Slot A | `implement-issue` | code + `implementation/report.md` | `check.review`, `failed` |
-| `check.review` | Slot B | `check-issue` | `review-B.md` | `merge`, `check.repair`, `check.fix`, `failed` |
+| `check.review` | Slot B, plus slot C at the first round when a `slots.c` recipe is recorded | `check-issue`, plus `attack-issue` for slot C | `review-B.md`, plus `review-C.md` for slot C | `merge`, `check.repair`, `check.fix`, `failed` |
 | `check.repair` | Slot B | `check-issue` | repair commits + `review-B.md` | `merge`, `check.fix`, `failed` |
 | `check.fix` | Slot A | `implement-issue` | repair commits + `implementation/report.md` | `check.review`, `failed` |
 | `merge` | None (command-owned) | None (see [Merging](10-merging.md)) | land batch + push | `merged`, `check.repair`, `failed` |
@@ -129,13 +129,13 @@ Slot A never stops to ask chat questions; if it hits a human-only blocker (such 
 
 ## Slot B (the reviewer)
 
-![Slot B reviews and repairs. B alone reviews from the first check. On a fix, B repairs most Fixes in check.repair. Fixes under Handed to A go to A in check.fix, then back to check.review, where B re-checks the repair diff before merge.](../pictures/slot-b-review.svg)
+![Slot B reviews and repairs. B reviews from the first check, beside a slot C attacker when one is configured. On a fix, B repairs most Fixes in check.repair. Fixes under Handed to A go to A in check.fix, then back to check.review, where B re-checks the repair diff before merge.](../pictures/slot-b-review.svg)
 
 **Slot B** is the independent reviewer seat (fresh for each Lifecycle leaf, separate from any charting consultants). Because slot A wrote the code, slot A is never the sole judge of it.
 
 ### Initial review (`check.review`)
 
-When `csv-export` enters `check.review`, Akrogon dispatches [check-issue](../../skills/check-issue/SKILL.md) to **slot B only**, at the first round and every later round. Slot B checks the diff against `brief.md`, `design.md`, `plan.md`, `implementation/report.md` and live contracts. It also checks every `Test-Change:` trailer.
+When `csv-export` enters `check.review`, Akrogon dispatches [check-issue](../../skills/check-issue/SKILL.md) to **slot B** at the first round and every later round. B reviews without reading or waiting for `review-C.md`. When a `slots.c` recipe resolves, Akrogon also dispatches [attack-issue](../../skills/attack-issue/SKILL.md) to **slot C** in the same pass on the same head, at this first round only: C attacks the change for ways it could hurt a normal user and writes `review-C.md`. Reviews after a repair round and every direct review stay with B alone, and a C that cannot finish is dropped instead of failing or holding the leaf. Slot B checks the diff against `brief.md`, `design.md`, `plan.md`, `implementation/report.md` and live contracts. It also checks every `Test-Change:` trailer.
 
 B chooses its own terms from the diff, searches tracked text and pictures and records the terms in one line. It checks every new or changed factual claim, including picture labels, against the code, skill or output that decides it. False claims and missing entries in the scope of A's docs check are Fixes, including errors that predate the diff. The same exception applies to pages the design assigns to another named leaf or step.
 
@@ -145,7 +145,7 @@ B writes its findings to `review-B.md` and reports a verdict with `akrogon phase
 - `nits`: only minor non-blocking notes (reusable Nits are recorded as lessons before moving on).
 - `fix`: at least one concrete defect backed by a realistic source, a consequence today, and the criterion, check, or gap it breaks.
 
-B's verdict moves the leaf immediately: `fix` sends it to `check.repair`, while `ready` or `nits` sends it to `merge`. When B is the sole required reviewer of a non-direct leaf and every Fix in the latest reviewed head's review files goes under `Handed to A`, B writes the list at review and requests `check.fix` instead, skipping the repair turn; any Fix that is B's own keeps the `check.repair` path.
+The leaf leaves this review only when every required reviewer has reported (a dropped C counts, with no verdict): any `fix` verdict sends it to `check.repair`, while `ready` or `nits` from both sends it to `merge`. In `check.repair`, B checks each Fix of `review-C.md` on the code first and records in `review-B.md` which it took and which it did not confirm; only `review-B.md` counts from then on. When B is the sole required reviewer of a non-direct leaf and every Fix in the latest reviewed head's review files goes under `Handed to A`, B writes the list at review and requests `check.fix` instead, skipping the repair turn; any Fix that is B's own keeps the `check.repair` path.
 
 ### Repair (`check.repair`) and exceptions (`check.fix`)
 
@@ -183,7 +183,7 @@ To inspect one leaf in detail:
 akrogon status csv-export
 ```
 
-This prints `csv-export`'s full `state.yaml`, pause/stop/land/broadcast flags, any `Missing:` lines, the last 10 `History:` phase transitions, the path to `plan.md`, and which `harness`, `model`, and `effort` will start next for seats A and B (along with which config file supplied each seat).
+This prints `csv-export`'s full `state.yaml`, pause/stop/land/broadcast flags, any `Missing:` lines, the last 10 `History:` phase transitions, the path to `plan.md`, and which `harness`, `model`, and `effort` will start next for seats A and B, plus C when a recipe resolves or one is recorded for the current visit (along with which config file supplied each seat).
 
 Every `akrogon run-check` and `akrogon verify` run prints a saved log path. Print any recorded log from any directory with:
 

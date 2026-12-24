@@ -16,7 +16,7 @@ A seat stops a leaf whenever it hits something only a person can supply or decid
 akrogon phase scheduled-email failed --slot A --reason "<what blocks the work>"
 ```
 
-and ends its pass without waiting in chat. (Akrogon itself can also move a leaf to `failed` if a seat ends 3 turns silently without reporting, is lost 3 times before ending a turn, has slot B reported in hc `error` twice in one review or repair phase (the first error restarts B with the same prompt), or hits a non-refusal git push error during `akrogon land`.)
+and ends its pass without waiting in chat. (Akrogon itself can also move a leaf to `failed` if a seat ends 3 turns silently without reporting, is lost 3 times before ending a turn, has slot B reported in hc `error` twice in one review or repair phase (the first error restarts B with the same prompt), or hits a non-refusal git push error during `akrogon land`. Slot C never fails a leaf this way: at the same bounds, and on its own `failed` call, C is dropped with the reason recorded and the leaf goes on with B's verdict.)
 
 When a leaf moves to `failed`, Akrogon records the `failure` field in `state.yaml`, sends an attention desktop notice, and renames the leaf's herdr tab to `scheduled-email failed`. `akrogon next` gives it no further work until you recover it.
 
@@ -50,7 +50,7 @@ From your `t-client-portal` tab:
 
    Only the operator can recover a failed leaf; any `akrogon phase` call carrying `--slot` on a failed leaf is refused. Pick the active phase that matches the remaining work (`plan.synthesis`, `implement`, `check.review`, `check.repair`, `check.fix`, or `merge`; never `merged`).
 
-   **Never edit `state.yaml` by hand** to clear a failure. Akrogon writes `state.yaml` read-only so commands own those fields. Using `akrogon phase` clears `failure`, removes any pending failed notice, renames the tab back to `scheduled-email`, and **keeps `fix_rounds`**. Slot B handles every review round. Recovery straight into `check.review` or `merge` still runs the `Test-Change:` checks.
+   **Never edit `state.yaml` by hand** to clear a failure. Akrogon writes `state.yaml` read-only so commands own those fields. Using `akrogon phase` clears `failure`, removes any pending failed notice, renames the tab back to `scheduled-email`, and **keeps `fix_rounds`**. Slot B handles every review round, with slot C beside it only in a first review visit; a recovery into `check.review` at `fix_rounds` 0 records C anew when a recipe resolves. Recovery straight into `check.review` or `merge` still runs the `Test-Change:` checks.
 
 4. **Start the leaf again**:
 

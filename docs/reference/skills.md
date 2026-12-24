@@ -5,9 +5,9 @@ A skill is a set of instructions an agent follows for one kind of job. Each one 
 There are two kinds:
 
 - **Skills you start yourself.** You type them in an agent session, for example `/chart-issues` or `/seed-issue`.
-- **Skills the `akrogon` command starts.** When a leaf moves to a new phase, the command sends a prompt to a seat's pane. Seat A and seat B (slot A and slot B in the guide) are the two execution seats. They plan, build, review and repair leaves. You do not type these skills during normal work.
+- **Skills the `akrogon` command starts.** When a leaf moves to a new phase, the command sends a prompt to a seat's pane. Seat A and seat B (slot A and slot B in the guide) are the execution seats. They plan, build, review and repair leaves. When a config names a `slots.c` recipe, a third execution seat, slot C (the attacker), also runs in a leaf's first review. You do not type these skills during normal work.
 
-Chart consultants are different from seats A and B. A consultant is an hc terminal (B, C, D and so on), started by the door as its child or supplied by the operator, that chart-issues asks for an independent view while it plans a chart. Consultants help decide what to build. Execution seats do the leaf work after handoff.
+Chart consultants are different from seats A, B and C. A consultant is an hc terminal (B, C, D and so on), started by the door as its child or supplied by the operator, that chart-issues asks for an independent view while it plans a chart. Consultants help decide what to build. Execution seats do the leaf work after handoff.
 
 [`skills/lesson-rule.md`](../../skills/lesson-rule.md), [`skills/lifecycle-rules.md`](../../skills/lifecycle-rules.md) and [`skills/chart-check.md`](../../skills/chart-check.md) are shared rule files, not skills you run. Every skill follows `lesson-rule.md` when it writes a lesson into `learnings/`. `plan-issue`, `implement-issue`, `check-issue` and the chart door read `lifecycle-rules.md` for shared lifecycle rules. `chart-issues` and `revisit-issues` read `chart-check.md` for the shared chart check.
 
@@ -48,10 +48,17 @@ Chart consultants are different from seats A and B. A consultant is an hc termin
 
 ## check-issue
 
-- **Result:** a review file per reviewer with Fix and Nit findings, the terms used to search the docs and a verdict. In Lifecycle `check.repair`, B repairs most Fixes itself.
+- **Result:** a review file per reviewer with Fix and Nit findings, the terms used to search the docs and a verdict. In Lifecycle `check.repair`, B repairs most Fixes itself, checking each Fix of the slot C attacker's `review-C.md` on the code first.
 - **When to use:** any leaf in `check.review`, or a Lifecycle leaf in `check.repair`.
-- **Who starts it:** for Lifecycle leaves, the command dispatches B alone for initial review, and B for `check.repair` and later reviews. For Direct leaves, the chart door sends every review to B and handles `check.repair` as A.
+- **Who starts it:** for Lifecycle leaves, the command dispatches B for initial review (without reading or waiting for `review-C.md`; a configured slot C attacks the same head beside it), and B for `check.repair` and later reviews. For Direct leaves, the chart door sends every review to B and handles `check.repair` as A.
 - **Source:** [`skills/check-issue/SKILL.md`](../../skills/check-issue/SKILL.md)
+
+## attack-issue
+
+- **Result:** `review-C.md` with only confirmed defects that could hurt a normal user, each Fix or Nit under the one reviewer Fix rule, and a verdict. Slot C never repairs.
+- **When to use:** a Lifecycle leaf in its first `check.review` visit when a `slots.c` recipe resolves for it.
+- **Who starts it:** the command, dispatching slot C beside B in the same pass on the same head. A C that cannot finish is dropped and the leaf goes on with B's verdict.
+- **Source:** [`skills/attack-issue/SKILL.md`](../../skills/attack-issue/SKILL.md)
 
 ## merge-issue
 

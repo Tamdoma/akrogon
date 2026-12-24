@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-labelledby="t d">
   <title id="t">Slot B reviews and repairs</title>
-  <desc id="d">Slot B reviews and repairs. B alone reviews from the first check. On a fix, B repairs most Fixes in check.repair. Fixes under Handed to A go to A in check.fix, then back to check.review, where B re-checks the repair diff before merge.</desc>
+  <desc id="d">Slot B reviews and repairs. B reviews from the first check, beside a slot C attacker when one is configured. On a fix, B repairs most Fixes in check.repair. Fixes under Handed to A go to A in check.fix, then back to check.review, where B re-checks the repair diff before merge.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -23,14 +23,14 @@
   <rect x="0.75" y="0.75" width="958.5" height="518.5" rx="14" fill="#f4f1e6" stroke="#c4c0b3" stroke-width="1.5"/>
 
   <text class="h" x="40" y="48">Slot B reviews and repairs</text>
-  <text class="soft" x="40" y="68">B alone reviews from the first check.</text>
+  <text class="soft" x="40" y="68">B reviews from the first check, with C beside it when configured.</text>
 
   <rect class="box frame" x="32" y="76" width="400" height="394" rx="12"/>
   <text class="h2" x="52" y="106">Slot A (the builder)</text>
 
   <rect class="box" x="52" y="124" width="360" height="96" rx="9"/>
   <text x="72" y="150">No review at the first check</text>
-  <text class="soft" x="72" y="174">slot B reviews alone</text>
+  <text class="soft" x="72" y="174">B reviews; C attacks beside it when configured</text>
 
   <rect class="box" x="52" y="320" width="360" height="66" rx="9"/>
   <text x="72" y="346">Repairs only the Handed to A list</text>
@@ -40,7 +40,7 @@
   <text class="h2" x="548" y="106">Slot B (the reviewer)</text>
 
   <rect class="box" x="548" y="124" width="360" height="96" rx="9"/>
-  <text x="568" y="150">Review by slot B alone</text>
+  <text x="568" y="150">Review by slot B</text>
   <text class="mono" x="892" y="150" text-anchor="end">check.review</text>
   <rect class="key" x="568" y="164" width="64" height="26" rx="6"/>
   <text class="code" x="600" y="182" text-anchor="middle">ready</text>

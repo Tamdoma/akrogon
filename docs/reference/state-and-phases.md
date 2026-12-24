@@ -12,7 +12,7 @@ A Lifecycle leaf starts at `plan.synthesis` and moves through `implement`, `chec
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------ |
 | plan.synthesis | [plan-issue](../../skills/plan-issue/SKILL.md)                                                                                      | A                                                   | A                                                                                | implement, failed              |
 | implement      | [implement-issue](../../skills/implement-issue/SKILL.md)                                                                            | A                                                   | A                                                                                | check.review, failed           |
-| check.review   | [check-issue](../../skills/check-issue/SKILL.md)                                                                                    | B                                                   | B, with a verdict (`ready`, `nits` or `fix`)                                       | merge, check.repair, check.fix, failed |
+| check.review   | [check-issue](../../skills/check-issue/SKILL.md); [attack-issue](../../skills/attack-issue/SKILL.md) on a first visit with a recorded C recipe | B, plus C on that first visit when `c_recipe` is recorded | B and C, each with a verdict (`ready`, `nits` or `fix`); a C that cannot finish is dropped | merge, check.repair, check.fix, failed |
 | check.repair   | [check-issue](../../skills/check-issue/SKILL.md) (Lifecycle); Direct route of [chart-issues](../../skills/chart-issues/SKILL.md) (direct leaf) | B (Lifecycle); A, the charting agent (direct leaf) | B (Lifecycle); A, the charting agent (direct leaf)                               | merge, check.fix, failed       |
 | check.fix      | [implement-issue](../../skills/implement-issue/SKILL.md)                                                                            | A                                                   | A                                                                                | check.review, failed           |
 | merge          | none (see [merge-issue](../../skills/merge-issue/SKILL.md))                                                                         | none                                                | the command's merge turn and land run, or the operator's slot-less `merged` call | merged, check.repair, failed   |
@@ -26,11 +26,11 @@ Every Lifecycle leaf starts at `plan.synthesis`; a direct leaf starts at `implem
 A seat reports its work with one call:
 
 ```sh
-akrogon phase <slug> <next-phase> --slot <A|B> [--verdict <ready|nits|fix>] [--reason <text>] [--check] [--attempt <id>]
+akrogon phase <slug> <next-phase> --slot <A|B|C> [--verdict <ready|nits|fix>] [--reason <text>] [--check] [--attempt <id>]
 ```
 
-- Each phase that requires a seat has exactly one. If you omit `--slot`, Akrogon infers that seat.
-- check.review needs `--verdict`, and every other phase refuses it. B's verdict moves the leaf immediately. Any recorded `fix` sends it to check.repair. Otherwise it goes to merge. B can request `check.fix` directly only with a `fix` verdict on a non-direct leaf.
+- Most phases that require a seat have exactly one; if you omit `--slot`, Akrogon infers that seat. A first `check.review` visit with a recorded slot C recipe requires B and C, so each `--slot` is required there.
+- check.review needs `--verdict`, and every other phase refuses it. The leaf leaves `check.review` only when every required reviewer has reported (a dropped C counts as reported, with no verdict): any recorded `fix` sends it to check.repair, otherwise to merge. B can request `check.fix` directly only with a `fix` verdict, B as the sole required reviewer, on a non-direct leaf.
 - `--check` runs the same gates and moves nothing. It prints `ok` when the move would pass. A merge leaf refuses it, as the merge rule below states.
 - The gates refuse a move when the worktree has uncommitted work, the branch changes files under `issues/`, or a changed, deleted or added test file has no `Test-Change:` trailer. The move into check.review also needs a non-empty branch and a green `akrogon verify` receipt for HEAD. The move from check.repair to merge needs the same receipt, skipped only for a leaf returning unedited from a red merge exit as `merge_exit` below states.
 - A merge leaf holds no seat: a `phase` call on it carrying `--slot` or `--attempt` is refused, and `merged --check` is refused as the seat protocol. `check.fix` is refused there at all; a leaf-caused red takes check.fix from check.repair. A slot-less `merged` call on the leaf holding the turn lands an applied batch; on a non-holder it is refused naming the holder. See [merge-issue](../../skills/merge-issue/SKILL.md).
@@ -39,10 +39,10 @@ akrogon phase <slug> <next-phase> --slot <A|B> [--verdict <ready|nits|fix>] [--r
 The required seat can stop the leaf with this command.
 
 ```sh
-akrogon phase <slug> failed --slot <A|B> --reason "<what blocks the work>"
+akrogon phase <slug> failed --slot <A|B|C> --reason "<what blocks the work>"
 ```
 
-`--reason` is only allowed with failed, and failed needs it. The command records the reason in `failure`, shows a desktop notice and renames the leaf's tab, when it has one, to `<slug> failed`.
+`--reason` is only allowed with failed, and failed needs it. The command records the reason in `failure`, shows a desktop notice and renames the leaf's tab, when it has one, to `<slug> failed`. The one exception is slot C while C is required in the current visit: its `failed` call drops C (see `c_recipe` below) and the leaf stays in the same review visit.
 
 A call with `--slot` cannot move a failed leaf. After the blocker is fixed, the operator recovers it with no `--slot`, picking the active phase that fits the remaining work:
 
@@ -51,7 +51,7 @@ akrogon phase <slug> implement
 akrogon next <slug>
 ```
 
-Recovery keeps `fix_rounds`. Slot B reviews every round. A merged leaf never moves again.
+Recovery keeps `fix_rounds`. Slot B reviews every round; slot C joins only a first review visit, so a recovery into `check.review` at `fix_rounds` 0 records a C recipe anew when one resolves, and at later rounds never does. A merged leaf never moves again.
 
 ## State fields
 
@@ -79,7 +79,7 @@ sources: []
 
 ### Fields the command owns
 
-Leave these to the commands. Editing them by hand makes the file disagree with the running seats. "Per seat" means the value holds an `A` and a `B` entry.
+Leave these to the commands. Editing them by hand makes the file disagree with the running seats. "Per seat" means the value holds an `A` and a `B` entry, plus a `C` entry only where the leaf charges slot C.
 
 | Field              | Meaning                                                                                                                                                                                            | Written by                                           |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -88,7 +88,8 @@ Leave these to the commands. Editing them by hand makes the file disagree with t
 | `blocked_notified` | Per seat, `pending` once the blocked-seat notice file is written, `shown` once it is gone. The seat leaving blocked, that seat's replacement or any phase move removes the file.                   | `akrogon next`, `akrogon phase`                      |
 | `attempts`         | Per seat, how many prompted turns in a row ended without a report. Counted only at a seen silent turn end; starts and deliveries cost none. Reset on every move.                                   | `akrogon next`, `akrogon phase`                      |
 | `lost`             | Per seat, how many recorded seats were replaced because their terminal finished or vanished before ending a turn. Reset on a seen turn end and on every move.                                      | `akrogon next`, `akrogon phase`                      |
-| `errored`          | Per seat, how many times hc reported seat B in `error` and it was restarted. A second error in one phase visit fails the leaf. Charges no `lost` or `attempts`. Reset on every move.               | `akrogon next`, `akrogon phase`                      |
+| `errored`          | Per seat, how many times hc reported the seat in `error` and it was restarted. A second error in one phase visit fails the leaf, or drops slot C. Charges no `lost` or `attempts`. Reset on every move. | `akrogon next`, `akrogon phase`                      |
+| `c_recipe`         | Slot C's recorded `harness`, `model` and `effort` for a first `check.review` visit, set on the move into that visit when a recipe resolves and cleared on leaving it. Every C start, restart and display in the visit uses it, so changing the config mid-visit changes nothing for the leaf. Absent on direct leaves and at later rounds. | `akrogon phase`                                      |
 | `direct`           | `true` on a leaf `akrogon direct` created.                                                                                                                                                         | `akrogon direct`                                     |
 | `done`             | Seats that finished the current phase.                                                                                                                                                             | `akrogon phase`                                      |
 | `fix_rounds`       | How many times the leaf went to check.fix from check.review or check.repair. Kept across recovery.                                                                                                 | `akrogon phase`                                      |

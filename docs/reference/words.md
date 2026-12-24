@@ -11,6 +11,7 @@ The numbered guide chapters use plain everyday names, while these reference shel
 | `task` | `leaf` |
 | `slot A (the builder)` | `seat A` |
 | `slot B (the reviewer)` | `seat B` |
+| `slot C (the attacker)` | `seat C` |
 | `charting agent` | `chart door` |
 | `Direct` | `direct route` |
 | `Lifecycle` | `lifecycle route` |
@@ -36,7 +37,7 @@ The numbered guide chapters use plain everyday names, while these reference shel
 - **[Landing](../guide/10-merging.md)**: putting a verified commit on your default branch. `akrogon land` verifies the commit, runs the merge gates, pushes it, and moves the leaf to `merged`.
 - **[Leaf](files.md#leaf-folder-records)**: one task small enough to plan, build, and review as a unit. Its folder name is the slug commands use.
 - **[Lesson](skills.md#learn-issues)**: one line in `learnings/LESSONS.md` plus a history file, written when a finding matters beyond its leaf.
-- **[Lifecycle](../guide/07-build-route.md#lifecycle)**: the build route where the charting agent writes leaf contracts under `issues/open/` for a fresh slot A and slot B to plan, build, review, and land in their own tab. Always available, and the only route under Semi-autopilot and Full autopilot.
+- **[Lifecycle](../guide/07-build-route.md#lifecycle)**: the build route where the charting agent writes leaf contracts under `issues/open/` for a fresh slot A and slot B (plus slot C in the first review when configured) to plan, build, review, and land in their own tab. Always available, and the only route under Semi-autopilot and Full autopilot.
 - **[Merged](state-and-phases.md#phases)**: the final phase of a leaf whose commit is on the default branch. A merged leaf never moves again.
 - **[Park](../guide/12-when-work-stops.md#park-an-issue)**: move a whole issue to `issues/parked/` so automatic passes skip it. `akrogon unpark` brings it back.
 - **[Pause](../guide/12-when-work-stops.md#pause-a-repository)**: stop automatic passes for one repository while keeping commands you type working. `akrogon unpause` turns them back on.
@@ -44,7 +45,7 @@ The numbered guide chapters use plain everyday names, while these reference shel
 - **[Release](releases-and-updates.md)**: a built copy of Akrogon under `~/.akrogon/releases/<commit>`. The installed `akrogon` command runs from the release that `current` points at.
 - **[Seed](skills.md#seed-issue)**: an imported GitHub issue in `issues/seeds/`, written by `akrogon pull`. It is unverified intake and not ready to run.
 - **[Signposts](../guide/05-signposts.md)**: the opening round of a charting session that sets direction (ranked priorities, hard limits, and the order or drop of the session's charts). Answered by you under No autopilot and Semi-autopilot, and by the charting agent under Full autopilot.
-- **[Slot A and slot B](../guide/09-lifecycle.md)**: the two execution roles (called seat A and seat B in shelf pages; configured under `slots` in [Settings](config.md) and passed as `--slot A` or `--slot B`). [Slot A](../guide/09-lifecycle.md#slot-a-the-builder) plans and builds, and [slot B](../guide/09-lifecycle.md#slot-b-the-reviewer) repairs most findings and handles follow-up reviews.
+- **[Slot A and slot B](../guide/09-lifecycle.md)**: the execution roles (called seat A and seat B in shelf pages; configured under `slots` in [Settings](config.md) and passed as `--slot A` or `--slot B`). [Slot A](../guide/09-lifecycle.md#slot-a-the-builder) plans and builds, and [slot B](../guide/09-lifecycle.md#slot-b-the-reviewer) repairs most findings and handles follow-up reviews. When a config sets `slots.c`, [slot C](../guide/09-lifecycle.md#slot-b-the-reviewer) also attacks the first review beside B and reports as `--slot C`; it never repairs, and a C that cannot finish is dropped instead of failing the leaf.
 - **[Stop](../guide/12-when-work-stops.md#stop-a-leaf-or-a-check-run)**: mark a leaf stopped and end every process its seats, check runs, and verify passes started (`akrogon start` clears the mark), or stop a single check run with `akrogon stop-run`.
 - **[Sync](files.md#saving-records-with-akrogon-sync)**: `akrogon sync` commits eligible issue records under `issues/`, rebases, and pushes them on the default branch.
 - **[Verify](checks.md#prove-a-commit-with-akrogon-verify)**: `akrogon verify` runs every configured check on a fresh checkout of a commit and writes a receipt. Moves into review and landing require a green one.
