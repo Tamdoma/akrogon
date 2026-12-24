@@ -999,7 +999,19 @@ async function dispatchSlot(
       if (delivered) return finish(launched.address, retired, false, 'delivered');
       // An agy A still starting gets its first task on a later pass; an idle one gets it now.
       const status: string | null = launched.status?.state ?? null;
-      if (status !== 'idle' && status !== 'done') return;
+      const recordedError: DeliveryError | undefined = state.delivery_error[slot];
+  const error: SeatDeliveryError | undefined =
+    recordedError !== undefined && 'address' in recordedError && recordedError.address === seat.address
+      ? recordedError
+      : undefined;
+  // An undelivered C can be stuck at a permission prompt or have no status at all.
+  if (slot === 'C' && status !== 'working' && error !== undefined && error.turn >= seat.turn) {
+    await end(place.session, seat.address);
+    await clearBlockedNotices(repo, leaf.path, state, slot);
+    await dropC(`seat C prompt failed ${error.code} at turn ${error.turn} and its turn did not move`, seat.address);
+    return;
+  }
+  if (status !== 'idle' && status !== 'done') return;
       return deliver(launched.address, { retired, pi: false });
     }
     if (old !== undefined) await end(place.session, old.address);
@@ -1174,19 +1186,8 @@ async function dispatchSlot(
     markAs({ ...mark, stage: 'confirmed', retired, turn: (await terminal(place.session, seat.address)).turn });
     return deliver(seat.address, { retired, pi: kind === 'pi' });
   }
-  const recordedError: DeliveryError | undefined = state.delivery_error[slot];
-  const error: SeatDeliveryError | undefined =
-    recordedError !== undefined && 'address' in recordedError && recordedError.address === seat.address
-      ? recordedError
-      : undefined;
   const recordedPrompt: Prompted | string | undefined = state.prompted[slot];
-  // A recorded failed delivery waits while the seat's turn stands still; once it moved, the send is
-  // resettled as delivered at the turn it went in at. For C the wait is a drop instead (plan D4).
-  if (error !== undefined && error.turn >= seat.turn) {
-    if (slot === 'C')
-      await dropC(`seat C prompt failed ${error.code} at turn ${error.turn} and its turn did not move`, seat.address);
-    return;
-  }
+  if (error !== undefined && error.turn >= seat.turn) return;
   const prompted: Prompted | undefined =
     error !== undefined
       ? { turn: error.turn, address: seat.address }
