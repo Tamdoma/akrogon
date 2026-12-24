@@ -74,8 +74,7 @@ Exact drop reasons recorded in `harden.dropped`, `log.jsonl` (`harden_drop`), an
 
 | Cause | Recorded reason text |
 | --- | --- |
-| Leaf in `harden` with no `harden` record | `leaf in harden holds no harden record` |
-| Pre-start worktree check failed (`reset: false`) | `seat D dropped before it started: the leaf holds no harden record`, `... no worktree is recorded`, `... Git has a lock on the worktree or branch`, `... branch <slug> is not checked out in the worktree`, `... worktree HEAD is not the entry head`, or `... worktree is not clean` |
+| Pre-start worktree check failed (`reset: false`) | `seat D dropped before it started: no worktree is recorded`, `... Git has a lock on the worktree or branch`, `... branch <slug> is not checked out in the worktree`, `... worktree HEAD is not the entry head`, or `... worktree is not clean` |
 | Start interrupted before `seat.D` recorded | `seat D start was interrupted before its terminal was recorded` |
 | Worktree setup / `allocate` threw | `seat D worktree setup failed: <error>` |
 | `startSeat` threw or failed start proof | `seat D failed to start: <error>` or `Seat D of <slug> failed to start at <address>` |
