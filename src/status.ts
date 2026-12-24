@@ -93,7 +93,7 @@ function scanRepo(name: string, registeredPath: string, global: GlobalConfig): S
     const closed: Leaf[] = inventory.leaves.filter((leaf) => !scanned(leaf));
     const leaves: ScannedLeaf[] = inventory.leaves.filter(scanned).map((leaf) => {
       path = resolve(leaf.path, 'readiness.yaml');
-      const seat = seats(global, repo, leaf.path);
+      const seat = seats(global, repo, leaf);
       return {
         ...leaf,
         missing: leafGaps(global, leaf),
@@ -686,7 +686,7 @@ async function leafJson(
   const attention: string[] = leafAttention(leaf, deps, attempt, alive);
   // C shows beside A and B only where a C visit or recipe is in play (plan D7), so a
   // leaf that never charges C serializes no C key in the busy and delivery maps.
-  const cRecipe: SlotConfig | undefined = state.c_recipe ?? leaf.resolved.c;
+  const cRecipe: SlotConfig | undefined = leaf.resolved.c;
   const hasC: boolean =
     cRecipe !== undefined ||
     state.seat.C !== undefined ||
@@ -731,7 +731,7 @@ async function leafJson(
       ...(cRecipe === undefined
         ? {}
         : {
-            c: seatJson(global, cRecipe, leaf.seatSources.c ?? resolve(leaf.path, 'state.yaml')),
+            c: seatJson(global, cRecipe, leaf.seatSources.c as string),
           }),
     },
     history: scan.log
@@ -856,17 +856,15 @@ export async function statusCommand(
       console.log(Bun.YAML.stringify({ a: ref('A'), b: ref('B') }, null, 2).trimEnd());
     } else {
       const resolved: { a: SlotConfig; b: SlotConfig; c?: SlotConfig; source: { a: string; b: string; c?: string } } =
-        seats(global, repo, leaf.path);
-      const cRecipe: SlotConfig | undefined = leaf.state.c_recipe ?? resolved.c;
+        seats(global, repo, leaf);
+      const cRecipe: SlotConfig | undefined = resolved.c;
       console.log('Seats for the next agent start:');
       console.log(
         Bun.YAML.stringify(
           {
             a: { ...resolved.a, source: resolved.source.a },
             b: { ...resolved.b, source: resolved.source.b },
-            ...(cRecipe === undefined
-              ? {}
-              : { c: { ...cRecipe, source: resolved.source.c ?? resolve(leaf.path, 'state.yaml') } }),
+            ...(cRecipe === undefined ? {} : { c: { ...cRecipe, source: resolved.source.c } }),
           },
           null,
           2,

@@ -10,7 +10,7 @@ To see the settings that apply where you stand, run:
 akrogon config
 ```
 
-It prints the machine settings, the repo settings and the seats after the lookup below, with `c` printed only when one resolves. Run it inside a leaf worktree to see that leaf's seats.
+It prints the machine settings, the repo settings and the seats after the lookup below, with `c` printed only when one resolves. Run it inside a leaf worktree to see that leaf's seats. During review, the worktree shows the C recipe recorded in `state.yaml` for that visit and omits C if the visit has none.
 
 ## The three places
 

@@ -304,13 +304,8 @@ export async function startSeat(
   const tab: string = z.string().parse(state.tab);
   const seat: 'a' | 'b' | 'c' = slot === 'A' ? 'a' : slot === 'B' ? 'b' : 'c';
   const name: string = seatName(repo.name, repoPrefix(global, repo.name), state.slug, seat);
-  // A recorded C recipe drives every start and restart of the visit (plan D2); without one,
-  // C resolves from config as a manual start does.
-  const cConfig: SlotConfig | undefined =
-    seat === 'c' ? (state.c_recipe ?? seats(global, repo, leaf.path).c) : undefined;
-  if (seat === 'c' && cConfig === undefined)
-    throw new Error(`No slot C recipe resolves for ${state.slug}: the leaf did not record one and no config names one`);
-  const config: SlotConfig = seat === 'c' ? (cConfig as SlotConfig) : seats(global, repo, leaf.path)[seat];
+  const config: SlotConfig | undefined = seats(global, repo, leaf)[seat];
+  if (config === undefined) throw new Error(`No slot C recipe recorded for ${state.slug}`);
   const harness: Harness = harnessArgv(global, config);
   const slice: string = leafSlice(repo, state.slug, homePath());
   const unit: string = `${slice.replace(/\.slice$/, '')}-${name}-${randomBytes(4).toString('hex')}.scope`;

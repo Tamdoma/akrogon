@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { command, quote, run, type Result } from './shell';
 import { trackingRef } from './preflight';
+import type { Leaf } from './state';
 
 const text = z.string().min(1);
 
@@ -231,18 +232,23 @@ function indexSlots(leafPath: string | undefined, repo: Repo): { a?: IndexedSeat
 export function seats(
   global: GlobalConfig,
   repo: Repo,
-  leafPath?: string,
+  leaf?: Leaf | string,
 ): { a: SlotConfig; b: SlotConfig; c?: SlotConfig; source: { a: string; b: string; c?: string } } {
+  const leafPath: string | undefined = typeof leaf === 'string' ? leaf : leaf?.path;
+  const review: Leaf | undefined = typeof leaf === 'object' && leaf.state.phase === 'check.review' ? leaf : undefined;
   const index: { a?: IndexedSeat; b?: IndexedSeat; c?: IndexedSeat } = indexSlots(leafPath, repo);
   const fallback = (key: 'a' | 'b' | 'c'): string =>
     repo.config.slots?.[key] === undefined
       ? resolve(globalHome(), 'config.yaml')
       : resolve(repo.root, 'issues/config.yaml');
-  const c: SlotConfig | undefined = index.c?.seat ?? repo.config.slots?.c ?? global.slots.c;
+  const c: SlotConfig | undefined =
+    review === undefined ? (index.c?.seat ?? repo.config.slots?.c ?? global.slots.c) : review.state.c_recipe;
   const source: { a: string; b: string; c?: string } = {
     a: index.a?.file ?? fallback('a'),
     b: index.b?.file ?? fallback('b'),
-    ...(c === undefined ? {} : { c: index.c?.file ?? fallback('c') }),
+    ...(c === undefined
+      ? {}
+      : { c: review === undefined ? (index.c?.file ?? fallback('c')) : resolve(review.path, 'state.yaml') }),
   };
   const resolved: { a: SlotConfig; b: SlotConfig } = {
     a: index.a?.seat ?? repo.config.slots?.a ?? global.slots.a,
@@ -523,12 +529,12 @@ export async function effectiveConfig(cwd: string): Promise<string> {
   const repo: Repo | null = await currentRepo(global, cwd);
   const top: string | null = repo === null ? null : await command(['git', 'rev-parse', '--show-toplevel'], cwd);
   const repoConfig: RepoConfig = repo === null ? repoSchema.parse({ grounding: 'none' }) : repo.config;
-  let leafPath: string | undefined;
+  let leaf: Leaf | undefined;
   if (repo !== null && top !== null) {
     const { repoInventory, RepoMismatchError } = await import('./state');
     const realTop: string = realpathSync(top);
     const inv: import('./state').Inventory = repoInventory(repo, ['open', 'closed']);
-    const leaf = inv.leaves.find(
+    leaf = inv.leaves.find(
       (item) =>
         item.state.worktree !== undefined &&
         existsSync(item.state.worktree) &&
@@ -545,14 +551,13 @@ export async function effectiveConfig(cwd: string): Promise<string> {
       if (failure !== undefined)
         throw new Error(`Invalid state ${resolve(failure.path, 'state.yaml')}: ${failure.error}`);
     }
-    leafPath = leaf?.path;
   }
   const resolved: {
     a: SlotConfig;
     b: SlotConfig;
     c?: SlotConfig;
     source: { a: string; b: string; c?: string };
-  } | null = repo === null ? null : seats(global, repo, leafPath);
+  } | null = repo === null ? null : seats(global, repo, leaf);
   return Bun.YAML.stringify(
     {
       ...global,

@@ -1369,7 +1369,7 @@ async function dispatchLeaf(
     // A direct leaf owns its seats: the pass never places, allocates, prompts or ends anything
     // for it — dispatch reduces to the busy observation above (plan D10).
     if (state.direct === true) return end('none');
-    seats(global, repo, leaf.path);
+    seats(global, repo, leaf);
     // Mirrors ensureWorktree's path: a missing worktree needs remote proof, an existing one only local.
     // A replaced leftover passes the same local proof: the base the replace resets to is localBase itself.
     const mustCreate: boolean = !existsSync(resolve(worktreeStore(repo), slug));

@@ -183,7 +183,7 @@ To inspect one leaf in detail:
 akrogon status csv-export
 ```
 
-This prints `csv-export`'s full `state.yaml`, pause/stop/land/broadcast flags, any `Missing:` lines, the last 10 `History:` phase transitions, the path to `plan.md`, and which `harness`, `model`, and `effort` will start next for seats A and B, plus C when a recipe resolves or one is recorded for the current visit (along with which config file supplied each seat).
+This prints `csv-export`'s full `state.yaml`, pause/stop/land/broadcast flags, any `Missing:` lines, the last 10 `History:` phase transitions, the path to `plan.md`, and which `harness`, `model`, and `effort` will start next for seats A and B, plus C when configured. During review, the recorded recipe in `state.yaml` determines whether C appears and which model it uses.
 
 Every `akrogon run-check` and `akrogon verify` run prints a saved log path. Print any recorded log from any directory with:
 
