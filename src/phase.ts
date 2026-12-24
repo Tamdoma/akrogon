@@ -74,7 +74,7 @@ import { closeSources } from './pull';
 import { namedTestFile, testFile } from './test-files';
 import { trackingRef } from './preflight';
 import { retiredLessonsPresent } from './lessons';
-import { applyTop, branchSha, buildStack, isAncestor } from './batch';
+import { applyTop, branchSha, buildStack, hardenLocks, isAncestor } from './batch';
 import { requireGreenReceipt } from './verify';
 import { enclosingCapture } from './pack';
 import { flockHold } from './flock';
@@ -617,11 +617,9 @@ export async function dropSeatD(
     }
     if (state.worktree !== undefined && existsSync(state.worktree)) {
       const worktree: string = state.worktree;
-      try {
-        await deleteSetupMarker(worktree);
-      } catch {
-        // No marker to delete: the branch check below still has to run.
-      }
+      // These locks were absent before D took ownership. Its scope and checks have stopped.
+      for (const lock of await hardenLocks(worktree, state.slug)) rmSync(lock, { force: true });
+      await deleteSetupMarker(worktree);
       const checkout: Result = await run(['git', 'checkout', '-f', state.slug], worktree);
       await command(['git', 'reset', '--hard', harden.entry], worktree);
       await command(['git', 'clean', '-fd'], worktree);

@@ -68,6 +68,12 @@ export async function isAncestor(cwd: string, a: string, b: string): Promise<boo
   throw new CommandError(['git', 'merge-base', '--is-ancestor', a, b], cwd, result);
 }
 
+export async function hardenLocks(worktree: string, slug: string): Promise<string[]> {
+  const paths: string[] = ['index.lock', 'HEAD.lock', `refs/heads/${slug}.lock`];
+  const args: string[] = paths.flatMap((path) => ['--git-path', path]);
+  return (await command(['git', 'rev-parse', '--path-format=absolute', ...args], worktree)).split('\n');
+}
+
 export async function branchSha(repo: Repo, slug: string): Promise<string | undefined> {
   const result: Result = await run(
     ['git', 'rev-parse', '--verify', '--quiet', `refs/heads/${slug}^{commit}`],

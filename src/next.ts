@@ -77,7 +77,16 @@ import { constructedEnv } from './run-check';
 import { piSuccessor, transcriptFor, transcriptRecords, type TranscriptRecord } from './transcript';
 import { checkBase, localBase, trackingRef } from './preflight';
 import { checkLocation, ownModulesRefusal } from './guard';
-import { attemptId, applyTop, branchSha, buildStack, isAncestor, memberBase, removeEmptyUntrackedDirs } from './batch';
+import {
+  attemptId,
+  applyTop,
+  branchSha,
+  buildStack,
+  hardenLocks,
+  isAncestor,
+  memberBase,
+  removeEmptyUntrackedDirs,
+} from './batch';
 import {
   clearBlockedNotices,
   clearBusyNotices,
@@ -820,6 +829,8 @@ async function hardenWorktreeRefusal(repo: Repo, state: State): Promise<string |
   if (harden === undefined) return 'seat D dropped before it started: the leaf holds no harden record';
   if (state.worktree === undefined || !existsSync(state.worktree))
     return 'seat D dropped before it started: no worktree is recorded';
+  if ((await hardenLocks(state.worktree, state.slug)).some((path) => existsSync(path)))
+    return 'seat D dropped before it started: Git has a lock on the worktree or branch';
   const onBranch: Result = await run(['git', 'symbolic-ref', '-q', 'HEAD'], state.worktree);
   if (onBranch.stdout.trim() !== `refs/heads/${state.slug}`)
     return `seat D dropped before it started: branch ${state.slug} is not checked out in the worktree`;
