@@ -249,9 +249,10 @@ export async function commitMove(
       : recorded.batch;
   // The old attacker belongs to the failed visit, even if its model is still configured.
   if (leavingFailed && cleared.seat.C !== undefined) {
-    const { session } = cleared.seat.C;
-    const { C } = await leafSeats(session, repo, cleared);
-    if (C !== undefined) await end(session, C.address);
+    const space: SpaceResolution = await repoSpace(repo);
+    if (!space.ok) throw new Error(space.reason);
+    const { C } = await leafSeats(space.session, repo, cleared);
+    if (C !== undefined) await end(space.session, C.address);
   }
   const after: State = {
     ...cleared,
