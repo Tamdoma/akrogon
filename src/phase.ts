@@ -19,6 +19,7 @@ import {
   seats as resolveSeats,
   target,
   globalHome,
+  homePath,
   type GlobalConfig,
   type Repo,
   type SlotConfig,
@@ -78,7 +79,7 @@ import { requireGreenReceipt } from './verify';
 import { enclosingCapture } from './pack';
 import { flockHold } from './flock';
 import { abandonedCaptures } from './run-check';
-import { procRoot, stopRunUnits, type RunUnit } from './scope';
+import { hardenUnit, leafSlice, sliceUnit, stopRunUnits } from './scope';
 import { stopLeafRuns } from './stop';
 import { sweepToolCgroups } from './tool-cgroup';
 
@@ -560,35 +561,6 @@ export async function dropSeatC(
   return true;
 }
 
-// The scope unit and cgroup of a seat terminal's process, read before the terminal ends.
-function seatScope(pid: number | null): { unit: string; cgroup: string } | undefined {
-  if (pid === null) return undefined;
-  let text: string;
-  try {
-    text = readFileSync(resolve(procRoot(), String(pid), 'cgroup'), 'utf8');
-  } catch {
-    return undefined;
-  }
-  const line: string | undefined = text
-    .trim()
-    .split('\n')
-    .find((entry) => entry.startsWith('0::'));
-  if (line === undefined) return undefined;
-  const path: string = line.slice(3);
-  const unit: string = basename(path);
-  return unit.endsWith('.scope') ? { unit, cgroup: resolve('/', path.slice(1)) } : undefined;
-}
-
-function scopeGone(cgroup: string): () => boolean {
-  return (): boolean => {
-    try {
-      return readdirSync(cgroup).length === 0;
-    } catch {
-      return true;
-    }
-  };
-}
-
 // Dropping slot D, always in this order: end D's terminal and stop its scope, cancel the leaf's
 // runs and verify passes (never the leaf slice), then - when the start note was written - clear
 // the captures D left, check the branch out at the entry by force and remove untracked files,
@@ -620,10 +592,6 @@ export async function dropSeatD(
       true,
     ))
       found.set(t.address, t);
-    const scopes: RunUnit[] = [...found.values()].flatMap((t: Seen): RunUnit[] => {
-      const scope = seatScope(t.pid);
-      return scope === undefined ? [] : [{ unit: scope.unit, gone: scopeGone(scope.cgroup) }];
-    });
     for (const t of found.values()) {
       known ??= t.address;
       try {
@@ -632,7 +600,10 @@ export async function dropSeatD(
         if (!(error instanceof HcError) || error.kind !== 'not_found') throw error;
       }
     }
-    if (scopes.length > 0) await stopRunUnits(...scopes);
+  }
+  if (harden.started !== undefined) {
+    const slice: string = leafSlice(repo, state.slug, homePath());
+    await stopRunUnits(sliceUnit(slice, hardenUnit(slice)));
   }
   await stopLeafRuns(repo, state.slug);
   if (reset) {

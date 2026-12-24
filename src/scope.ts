@@ -11,6 +11,11 @@ export function leafSlice(repo: Pick<Repo, 'name'>, slug: string, home: string):
   return `akrogon-l${createHash('sha256').update(key).digest('hex').slice(0, 12)}.slice`;
 }
 
+// D starts once per leaf. Its scope must still be addressable after hc loses the terminal.
+export function hardenUnit(slice: string): string {
+  return `${slice.replace(/\.slice$/, '')}-d.scope`;
+}
+
 export function runUnitBase(run: string): string {
   return `akrogon-run-${run}`;
 }

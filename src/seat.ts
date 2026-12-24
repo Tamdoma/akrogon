@@ -11,7 +11,7 @@ import { parse } from 'shell-quote';
 import { base, homePath, leafTemp, repoPrefix, seats, type GlobalConfig, type Repo, type SlotConfig } from './config';
 import { CommandError, quote } from './shell';
 import { readState, saveState, type Leaf, type SeatRef, type State } from './state';
-import { leafSlice, procRoot, sliceCgroup } from './scope';
+import { hardenUnit, leafSlice, procRoot, sliceCgroup } from './scope';
 import { refreshToolEntry } from './tool-cgroup';
 import { type Slot } from './routing';
 import { leafSeats } from './reconcile';
@@ -330,7 +330,8 @@ export async function startSeat(
     );
   const harness: Harness = harnessArgv(global, config);
   const slice: string = leafSlice(repo, state.slug, homePath());
-  const unit: string = `${slice.replace(/\.slice$/, '')}-${name}-${randomBytes(4).toString('hex')}.scope`;
+  const unit: string =
+    slot === 'D' ? hardenUnit(slice) : `${slice.replace(/\.slice$/, '')}-${name}-${randomBytes(4).toString('hex')}.scope`;
   const scopeCgroup: string = `${sliceCgroup(slice)}/${unit}`;
   // Both entry files refresh atomically on every start, so a seat never wires a stale script.
   refreshToolEntry(homePath());
