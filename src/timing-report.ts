@@ -240,6 +240,11 @@ function visitLines(events: TimingEvent[], slug: string, visit: Visit, route: Le
     if (total > 0) lines.push(`  wait ${kind} ${duration(total)}`);
   }
   if (prompted > 0) lines.push(`  prompted ${duration(prompted)}`);
+  if (visit.phase === 'harden') {
+    for (const event of events)
+      if (event.kind === 'seat_drop' && event.slot === 'D' && event.slug === slug && event.visit === visit.visit)
+        lines.push(`  D dropped ${JSON.stringify(event.reason)}`);
+  }
   for (const pair of checkPairs(events, slug, visit))
     lines.push(
       `    check ${pair.start.scope}:${pair.start.name}${pair.start.unit === undefined ? '' : `/${pair.start.unit}`} ${duration(ms(pair.end.ts) - ms(pair.start.ts))}`,

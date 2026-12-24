@@ -208,6 +208,7 @@ function note(state: State, now: number, seatSources: { a: string; b: string }):
   return [
     ...failed,
     ...land,
+    ...(state.harden?.dropped === undefined ? [] : [`D dropped ${JSON.stringify(state.harden.dropped)}`]),
     ...broadcast,
     ...done,
     ...prompt,
@@ -566,6 +567,7 @@ export async function reportsCommand(): Promise<void> {
 }
 
 type JsonLeaf = {
+  harden_drop?: string;
   slug: string;
   group: string[];
   phase: string;
@@ -715,6 +717,7 @@ async function leafJson(
   return {
     slug: state.slug,
     group: leafGroup(scan.repo, leaf),
+    harden_drop: state.harden?.dropped,
     phase: state.phase,
     phase_since: entry === undefined ? null : Date.parse(entry.record.ts),
     first_prompt: leafStart(state, started) ?? null,
