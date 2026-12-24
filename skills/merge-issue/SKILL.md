@@ -1,6 +1,6 @@
 ---
 name: merge-issue
-description: The command-owned merge turn and land run — the batch record, the verify, gates and push, each exit into check.repair or failed, and how the operator lands a held leaf or intervenes. Merge holds no seat — no prompt names merge-issue and no phase call takes a slot.
+description: The command-owned merge turn and land run — the batch record, the verify, gates and push, each exit into check.repair or failed (a `red`, `gate` or `conflict` exit over slot D's reported commits strips them once and retries in `merge` instead), and how the operator lands a held leaf or intervenes. Merge holds no seat — no prompt names merge-issue and no phase call takes a slot.
 ---
 
 # Merge issue
@@ -9,15 +9,15 @@ Merge holds no seat. Its route carries no skill and no slots, and its legal move
 
 ## The merge turn
 
-Each registered repo holds one merge turn, and each leaf in `merge` takes its own turn in merge-queue order; a waiting leaf is never touched by another leaf's turn. First return to merge keeps the `merge_stamp` it entered with; a second return mints a new one.
+Each registered repo holds one merge turn, and each leaf in `merge` takes its own turn in merge-queue order; a waiting leaf is never touched by another leaf's turn. First return to merge keeps the `merge_stamp` it entered with; a second return mints a new one. A return from `harden` to `merge` is no return at all: it always keeps the stamp.
 
 A merge pass (`akrogon next`, an unpause, a wake) works in this order:
 
 1. Reconcile every recorded batch: a live `akrogon-land-<id>` unit keeps its batch, even one left `applied: false` mid-restack; a dead unit with an applied, pushed `candidate` reconciles the leaf to `merged`; one whose push never landed writes the attempt row `red` and clears the batch.
 2. A holder whose applied batch lost its land run relaunches `akrogon land <slug> --attempt <id>` under the same attempt.
-3. Otherwise the command records a new batch — `attempt`, `started`, `pressure_start`, `built_on` (the fetched `<remote>/<default_branch>`), `holder` (the branch's merge-base and head before the rebase) and `tools`, with `applied: false` — rebases the holder's branch onto the base in disposable state, removes resurrected retired lesson lines as a fixup commit on the top, moves the holder's live branch to the top, stamps the batch `applied` with the rebased `top`, and launches the land run. When the holder is the last leaf of its own issue to land — every sibling merged, no leaf of the issue holding a harden record, a lifecycle leaf, and a `slots.d` recipe resolving — the turn instead ends the attempt with outcome `harden`, clears the batch, enters the leaf into `harden` at the stacked top as its entry head, and writes `harden-ranges.md` in the leaf folder; slot D then works in the holder's worktree and reports back to `merge` or is dropped to `merge`, and no leaf of the issue ever enters `harden` again.
+3. Otherwise the command records a new batch — `attempt`, `started`, `pressure_start`, `built_on` (the fetched `<remote>/<default_branch>`), `holder` (the branch's merge-base and head before the rebase) and `tools`, with `applied: false` — rebases the holder's branch onto the base in disposable state, removes resurrected retired lesson lines as a fixup commit on the top, moves the holder's live branch to the top, stamps the batch `applied` with the rebased `top`, and launches the land run. When the holder is the last leaf of its own issue to land — every sibling merged, no leaf of the issue holding a harden record, a lifecycle leaf, a `slots.d` recipe resolving, and the issue's leaves reading completely in `open` and `closed` (any unreadable, unknown or foreign leaf there means the leaf lands as today) — the turn instead ends the attempt with outcome `harden`, clears the batch, enters the leaf into `harden` at the stacked top as its entry head, and writes `harden-ranges.md` in the leaf folder; slot D then works in the holder's worktree and reports back to `merge` or is dropped to `merge`, and no leaf of the issue ever enters `harden` again.
 
-A failed rebase or a dirty holder worktree never reaches land: the turn exits the leaf to `check.repair`.
+A failed rebase or a dirty holder worktree never reaches land: the turn exits the leaf to `check.repair`, except that a `conflict` over slot D's reported commits with a clean worktree strips them once and retries in `merge` (see Exits).
 
 ## The land run
 
@@ -35,7 +35,7 @@ When that misses and the previous red merge run sits on the same recorded holder
 
 ### Exits
 
-An exit writes `state.merge_exit` and clears `batch`, then moves the leaf to `check.repair`; the exit fields are listed once in `docs/reference/state-and-phases.md`:
+An exit writes `state.merge_exit` and clears `batch`, then moves the leaf to `check.repair` (the slot D strip below is the one exception: no move, no `merge_exit`); the exit fields are listed once in `docs/reference/state-and-phases.md`:
 
 | Reason     | When                                                                      |
 | ---------- | ------------------------------------------------------------------------- |
@@ -58,6 +58,6 @@ The one legal move call is the operator's slot-less `akrogon phase <slug> merged
 
 ## Operator surface
 
-The retired hold verbs exit with an error pointing at the check-issue skill's `check.repair` section; a merge exit goes to `check.repair`, never to a seat inside merge.
+The retired hold verbs exit with an error pointing at the check-issue skill's `check.repair` section; a merge exit goes to `check.repair`, never to a seat inside merge (the slot D strip retries in `merge` instead, once).
 
 `akrogon status` shows `land` on any merge-phase leaf holding a batch, with the unit name and liveness under the leaf's detail. A merge leaf holding a batch keeps its systemd slice in cleanup under the `merge batch` reason, and `stop --all` stops a tab-less merge leaf holding a batch. `akrogon timing` counts a seatless close into `merged` or `check.repair` as a seatless visit.

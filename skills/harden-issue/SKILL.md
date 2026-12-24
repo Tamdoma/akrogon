@@ -5,11 +5,11 @@ description: One whole-issue hardening visit for slot D — find the serious fau
 
 # Harden issue
 
-The prompt is `harden-issue <slug> slot=D phase=harden leaf=<folder>`. You get one finished issue: several leaves, each already reviewed, repaired and merged on its own, and this last leaf not yet landed. Find the real faults that are still in the whole and fix them yourself. You work in this worktree, on top of the entry head, and nobody else is in it. Scratch projects and temp files go under `$TMPDIR`. Start no other agents.
+The prompt is `harden-issue <slug> slot=D phase=harden leaf=<folder>`. You get one finished issue: its other leaves (possibly none, for a single-leaf issue) each already reviewed, repaired and merged on its own, and this last leaf not yet landed. Find the real faults that are still in the whole and fix them yourself. You work in this worktree, on top of the entry head, and nobody else is in it. Scratch projects and temp files go under `$TMPDIR`. Start no other agents.
 
 Read first, in this order:
 
-1. `harden-ranges.md` in the `leaf=` folder: this leaf's range and each merged sibling's range (`built_on..tested_top`), plus the names of siblings with no such row. Commits by others lie between the ranges, so a whole-branch diff holds more than this issue; read a leaf's commits with `git show` inside its range.
+1. `harden-ranges.md` in the `leaf=` folder: this leaf's range and each merged sibling's range (`built_on..tested_top`), plus the names of siblings with no such row, or a row lacking its base or tested head. Commits by others lie between the ranges, so a whole-branch diff holds more than this issue; read a leaf's commits with `git show` inside its range.
 2. Every leaf's contract: `brief.md` and `design.md` in each leaf folder beside the `leaf=` folder (the ranges file names the siblings; a sibling listed as unknown still has its folder there).
 3. Only then the code.
 
@@ -27,7 +27,7 @@ Fix a fault only after you made it happen: a probe or a test run that shows the 
 
 - Work only in this worktree. Leave it clean and committed.
 - Run single test files and probes with the repository's own test command and test rules, every command under a timeout. Never the full suite. Nothing paid, live or outside the worktree.
-- This worktree holds a real `.env`: no probe may read or use it, and no run may spend a credential it names.
+- This worktree may hold a real `.env` written from the repository's declared env names: no probe may read or use it, and no run may spend a credential it names.
 
 Write `harden-D.md` in the `leaf=` folder: per fix the steps that made the fault happen, the harm, how you confirmed it, the commit, and both runs (failing before, passing after). Then everything you only wrote down, and what you checked that held.
 
@@ -39,5 +39,5 @@ Finish with `akrogon phase <slug> merge --slot D`, then print the footer and sto
 
 ```text
 Last operation: <faults fixed or finding nothing, commits, and actual phase result>
-Next: none the merge turn lands the leaf from merge, or sends it back with D's commits stripped
+Next: none the merge turn lands the leaf, strips D's commits and retries it in merge once, exits it unstripped to check.repair, holds it in merge, or fails it on a push error
 ```
