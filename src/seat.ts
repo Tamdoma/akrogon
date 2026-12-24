@@ -331,7 +331,9 @@ export async function startSeat(
   const harness: Harness = harnessArgv(global, config);
   const slice: string = leafSlice(repo, state.slug, homePath());
   const unit: string =
-    slot === 'D' ? hardenUnit(slice) : `${slice.replace(/\.slice$/, '')}-${name}-${randomBytes(4).toString('hex')}.scope`;
+    slot === 'D'
+      ? hardenUnit(slice)
+      : `${slice.replace(/\.slice$/, '')}-${name}-${randomBytes(4).toString('hex')}.scope`;
   const scopeCgroup: string = `${sliceCgroup(slice)}/${unit}`;
   // Both entry files refresh atomically on every start, so a seat never wires a stale script.
   refreshToolEntry(homePath());
