@@ -42,7 +42,7 @@ const contracts: Record<string, string> = {
   rollback: '',
   notice: '--title <text> --body <text> [--attention]',
   listen: '',
-  seat: '<slug> <A|B|C|D> [--task <text>] | --slot <letter> --harness <name> --model <model> --effort <effort> [--task <text>] | --watch-consultant [--task <text>]',
+  seat: '<slug> <A|B|C> [--task <text>] | --slot <letter> --harness <name> --model <model> --effort <effort> [--task <text>] | --watch-consultant [--task <text>]',
 };
 
 function commandRows(markdown: string): CommandRow[] {
