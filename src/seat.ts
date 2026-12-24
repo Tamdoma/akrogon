@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { parse } from 'shell-quote';
 import { base, homePath, leafTemp, repoPrefix, seats, type GlobalConfig, type Repo, type SlotConfig } from './config';
 import { CommandError, quote } from './shell';
-import { readState, saveState, type Leaf, type State } from './state';
+import { readState, saveState, type Leaf, type SeatRef, type State } from './state';
 import { leafSlice, procRoot, sliceCgroup } from './scope';
 import { refreshToolEntry } from './tool-cgroup';
 import { type Slot } from './routing';
@@ -28,6 +28,7 @@ import {
   screen,
   seatName,
   send,
+  stackPanes,
   subscribe,
   terminal,
   waitFor,
@@ -261,7 +262,9 @@ function inTab(doc: { spaces: Space[] }, tab: string, address: string): boolean 
 
 // With a window open the seat must show in its leaf tab before the tab is named; a seat that never
 // shows is ended. A closed window leaves placement to herdr-app's adoption of the labels (plan D11).
-async function place(session: string, address: string, tab: string, name: string): Promise<void> {
+// B and C share one column beside A.
+async function place(session: string, address: string, tab: string, state: State): Promise<void> {
+  const name: string = expectedTabName(state);
   if (!(await windowOpen(session))) return;
   const shown: { version: number; spaces: Space[] } | null = await waitForDoc(
     session,
@@ -279,6 +282,17 @@ async function place(session: string, address: string, tab: string, name: string
   } catch (error) {
     if (!(error instanceof CommandError)) throw error;
     console.warn(JSON.stringify({ warning: 'tab rename failed', seat: address, tab, name, error: error.message }));
+  }
+  const shownSeats = (refs: (SeatRef | undefined)[]): string[] =>
+    refs.flatMap((ref) => (ref !== undefined && inTab(shown, tab, ref.address) ? [ref.address] : []));
+  const [left]: string[] = shownSeats([state.seat.A]);
+  const stacked: string[] = shownSeats([state.seat.B, state.seat.C]);
+  if (left === undefined || stacked.length < 2) return;
+  try {
+    await stackPanes(session, left, stacked);
+  } catch (error) {
+    if (!(error instanceof CommandError)) throw error;
+    console.warn(JSON.stringify({ warning: 'seat column failed', seat: address, tab, error: error.message }));
   }
 }
 
@@ -433,7 +447,7 @@ export async function startSeat(
             },
           },
     );
-    await place(space.session, launched.address, tab, expectedTabName(readState(leaf.path)));
+    await place(space.session, launched.address, tab, readState(leaf.path));
     return started;
   } finally {
     stream.stop();

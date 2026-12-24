@@ -1,7 +1,9 @@
 // Criterion 7 (call sequence): the strict fake herdr-app sees exactly the window check and rename
 // calls, with the session's app home; the live window behavior is the attended window tier.
 import { test, expect } from 'bun:test';
-import { cli, fixture, leaf, type Fixture } from './helpers';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { cli, fixture, leaf, verified, yaml, type Fixture } from './helpers';
 import { adopt, hcCore, setSeat, type HcCore, type Terminal, stopCoresAfterFile } from './hc-fixture';
 import { readState, saveState } from '../src/state';
 import { leafSlice } from '../src/scope';
@@ -84,6 +86,47 @@ test('a failed rename leaves the seat running and status shows the tab unnamed',
     await teardown(f, core, 'hw-fail');
   }
 });
+
+for (const code of [0, 1])
+  test(`slots B and C are stacked beside A, and a column helper exiting ${code} leaves all three running`, async () => {
+    const slug: string = `hw-column-${code}`;
+    const f: Fixture = await fixture();
+    for (const seat of ['a', 'b'] as const) setSeat(f, seat, 'fake', 'work');
+    yaml(resolve(f.root, 'issues/config.yaml'), {
+      checks: { test: 'bun test' },
+      grounding: 'none',
+      slots: { c: { harness: 'fake', model: 'attacker-c', effort: 'low' } },
+    });
+    const core: HcCore = await hcCore(f, { window: 'open' });
+    const log: string = resolve(f.home, 'column.log');
+    writeFileSync(
+      resolve(f.home, 'bin/herdr-consultant-column'),
+      `#!/bin/sh\nprintf '%s\\n' "$HC_SESSION $*" >> ${log}\nexit ${code}\n`,
+      { mode: 0o755 },
+    );
+    const path: string = leaf(f, slug, 'implement');
+    const stopAdopt: () => void = adopt(core);
+    try {
+      expect((await cli(f, ['seat', slug, 'A'], f.root, core.env)).code).toBe(0);
+      const worktree: string = z.string().parse(readState(path).worktree);
+      writeFileSync(resolve(worktree, 'built.txt'), 'built\n');
+      for (const argv of [
+        ['git', 'add', 'built.txt'],
+        ['git', 'commit', '-qm', 'built'],
+      ])
+        expect((await spawnCaptured(argv, { cwd: worktree })).code).toBe(0);
+      await verified(f, slug, 'leaf');
+      expect((await cli(f, ['phase', slug, 'check.review', '--slot', 'A'], f.root, core.env)).code).toBe(0);
+      expect((await cli(f, ['next', slug], f.root, core.env)).code).toBe(0);
+      const { A, B, C } = readState(path).seat;
+      expect(readFileSync(log, 'utf8')).toBe(`${core.session} ${A?.address} ${B?.address} ${C?.address}\n`);
+      const seats: Terminal[] = await core.terminals({ 'akrogon.leaf': slug }, false);
+      expect(seats.map((t: Terminal) => t.state)).toEqual(['live', 'live', 'live']);
+    } finally {
+      stopAdopt();
+      await teardown(f, core, slug);
+    }
+  });
 
 test('window open but the pane never shows: the start kills what it started and exits non-zero with the address', async () => {
   const { f, core } = await setup('hw-nopane', 'open');

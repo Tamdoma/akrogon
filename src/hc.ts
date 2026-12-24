@@ -767,6 +767,14 @@ export function renameTab(session: string, tab: string, name: string): Promise<v
   return appDo(session, ['tab.rename', '--id', tab, '--name', name]);
 }
 
+// herdr-setup's helper: `left` keeps the left side of its tab, `stacked` share one column on its right.
+// Through env, so a machine without the helper answers with an exit code.
+export async function stackPanes(session: string, left: string, stacked: string[]): Promise<void> {
+  const argv: string[] = ['env', 'herdr-consultant-column', left, ...stacked];
+  const result: SpawnResult = await spawnCaptured(argv, { env: hcEnv(session) });
+  if (result.code !== 0) throw new CommandError(argv, process.cwd(), result);
+}
+
 export function closeTab(session: string, tab: string): Promise<void> {
   return appDo(session, ['tab.close', '--id', tab]);
 }
