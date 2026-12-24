@@ -74,7 +74,7 @@ import { closeSources } from './pull';
 import { namedTestFile, testFile } from './test-files';
 import { trackingRef } from './preflight';
 import { retiredLessonsPresent } from './lessons';
-import { applyTop, branchSha, buildStack, hardenLocks, isAncestor } from './batch';
+import { applyTop, buildStack, hardenLocks, isAncestor } from './batch';
 import { requireGreenReceipt } from './verify';
 import { enclosingCapture } from './pack';
 import { flockHold } from './flock';
@@ -656,13 +656,7 @@ export async function stripHarden(repo: Repo, leaf: Leaf, reason: string): Promi
   const state: State = readState(leaf.path);
   const harden = state.harden;
   if (harden?.reported === undefined) return false;
-  if (state.worktree !== undefined && existsSync(state.worktree)) {
-    if ((await command(['git', 'status', '--porcelain'], state.worktree)) !== '') return false;
-    if ((await command(['git', 'rev-parse', 'HEAD'], state.worktree)) !== harden.reported) return false;
-    await deleteSetupMarker(state.worktree);
-    await command(['git', 'reset', '--hard', harden.entry], state.worktree);
-  } else if ((await branchSha(repo, state.slug)) !== harden.reported) return false;
-  else await command(['git', 'update-ref', `refs/heads/${state.slug}`, harden.entry], repo.root);
+  if (!(await applyTop(repo, { ...leaf, state }, harden.entry, harden.reported))) return false;
   saveState(leaf.path, {
     ...state,
     batch: undefined,
