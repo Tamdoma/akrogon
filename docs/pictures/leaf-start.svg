@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" aria-labelledby="t d">
   <title id="t">What starts a leaf and keeps it moving</title>
-  <desc id="d">The first akrogon next for csv-export creates a git worktree, writes the declared .env keys, runs setup if configured, and opens the leaf tab with slot A, and later slot B when review begins. After that, akrogon-listener.service wakes the next pass whenever a seat ends a turn, and progress lives in files: state.yaml, plan.md, implementation/report.md and the reviews.</desc>
+  <desc id="d">The first akrogon next for csv-export creates a git worktree, writes the declared .env keys, runs setup if configured, and opens the leaf tab with slot A, and later slot B (and slot C beside it at the first review when configured) when review begins. After that, akrogon-listener.service wakes the next pass whenever a seat ends a turn, and progress lives in files: state.yaml, plan.md, implementation/report.md and the reviews.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }

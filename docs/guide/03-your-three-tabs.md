@@ -87,9 +87,9 @@ In daily work, **`t-` runs `akrogon status` and `akrogon next`, `c-` runs the ch
 
 ## Task tabs Akrogon manages for you
 
-When `akrogon next` starts a Lifecycle task, Akrogon opens one temporary tab inside the `client-portal` space for that task (named `<slug>`, or `<slug> failed` if it stops in `failed`) holding slot A and slot B, and closes that tab after the task merges. Leave those task tabs to Akrogon while your `t-`, `c-`, and `w-` tabs stay put.
+When `akrogon next` starts a Lifecycle task, Akrogon opens one temporary tab inside the `client-portal` space for that task (named `<slug>`, or `<slug> failed` if it stops in `failed`) holding slot A and slot B (and slot C during a first review when a recipe is configured), and closes that tab after the task merges. Leave those task tabs to Akrogon while your `t-`, `c-`, and `w-` tabs stay put.
 
-![The client-portal space with its three permanent tabs and one temporary task tab, csv-export, holding slot A, the builder, and slot B, the reviewer. akrogon next opens it, merging closes it, a stopped task shows as csv-export failed, and herdr-core keeps the terminals running when the window closes.](../pictures/task-tabs.svg)
+![The client-portal space with its three permanent tabs and one temporary task tab, csv-export, holding slot A, the builder, and slot B, the reviewer. akrogon next opens it, merging closes it, a stopped task shows as csv-export failed, and herdr-core keeps the terminals running when the window closes. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/task-tabs.svg)
 
 Closing the Herdr window does not kill running terminals: `herdr-core` keeps them alive in the background, and Akrogon continues running seats headless until you reopen the window.
 

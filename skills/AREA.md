@@ -15,6 +15,7 @@
 - `skills/plan-issue/SKILL.md`: leaf plans
 - `skills/implement-issue/SKILL.md`: implementation, repair passes
 - `skills/check-issue/SKILL.md`, `skills/check-issue/repair.md`: review, repair rules
+- `skills/attack-issue/SKILL.md`: first-review attacker (slot C)
 - `skills/merge-issue/SKILL.md`: merge turn
 - `skills/seed-issue/SKILL.md`: GitHub intake
 - `skills/broadcast-issue/SKILL.md`, `skills/broadcast-issue/scripts/discord-send.ts`: completion broadcasts

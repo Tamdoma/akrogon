@@ -34,7 +34,7 @@ Read the 12 guide pages in order, or open [Docs home](docs/README.md) for the fu
 
 ### 3. Lifecycle
 
-9. [The lifecycle: how work runs](docs/guide/09-lifecycle.md): start handed-off tasks with `akrogon next`, follow slot A and slot B through planning, building, review, and repair, and watch progress in `akrogon status`.
+9. [The lifecycle: how work runs](docs/guide/09-lifecycle.md): start handed-off tasks with `akrogon next`, follow slot A and slot B (plus slot C in a first review when configured) through planning, building, review, and repair, and watch progress in `akrogon status`.
 
 ### 4. Merging
 

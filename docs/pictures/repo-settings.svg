@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-labelledby="t d">
   <title id="t">Settings you are most likely to touch</title>
-  <desc id="d">The issues/config.yaml card holds remote, default_branch, setup, checks, grounding.index and optional slots. Side notes: merge_checks run only at merge time and advisory never blocks. slots here override a and b for this repository, and consultant always comes from ~/.akrogon/config.yaml.</desc>
+  <desc id="d">The issues/config.yaml card holds remote, default_branch, setup, checks, grounding.index and optional slots. Side notes: merge_checks run only at merge time and advisory never blocks. slots here override a, b and c for this repository, and consultant always comes from ~/.akrogon/config.yaml.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -53,7 +53,7 @@
   <path class="link arrow" d="M566 326 H600 V306 H616"/>
   <rect class="box" x="620" y="240" width="300" height="132" rx="9"/>
   <text class="mono" x="638" y="266">slots</text>
-  <text class="soft" x="638" y="285">here override a and b for this repository</text>
+  <text class="soft" x="638" y="285">here override a, b and c for this repository</text>
   <text class="mono" x="638" y="316">consultant</text>
   <text class="soft" x="638" y="335">always comes from</text>
   <text class="mono" x="638" y="353">~/.akrogon/config.yaml</text>

@@ -99,7 +99,7 @@ After `akrogon direct` creates the leaf, the chart door implements it with `impl
 
 ```text
 Last operation: <changes, verification and observed phase result>
-Next: <skill> <slug> slot=<A|B> phase=<phase> leaf=<folder>
+Next: <skill> <slug> slot=<A|B|C> phase=<phase> leaf=<folder>
 ```
 
 For lifecycle leaves the next pass is check-issue in B after implementation and in B after repair. For direct leaves the chart door sends each review to B. `Next: none <reason>` covers standalone, waiting or terminal outcomes.

@@ -60,14 +60,14 @@ If a `next` pass refuses a leaf because `max_active` (machine or repo) is full, 
 
 ## What starts agent sessions and keeps them moving
 
-![The first akrogon next for csv-export creates a git worktree, writes the declared .env keys, runs setup if configured, and opens the leaf tab with slot A, and later slot B when review begins. After that, akrogon-listener.service wakes the next pass whenever a seat ends a turn, and progress lives in files: state.yaml, plan.md, implementation/report.md and the reviews.](../pictures/leaf-start.svg)
+![The first akrogon next for csv-export creates a git worktree, writes the declared .env keys, runs setup if configured, and opens the leaf tab with slot A, and later slot B (and slot C beside it at the first review when configured) when review begins. After that, akrogon-listener.service wakes the next pass whenever a seat ends a turn, and progress lives in files: state.yaml, plan.md, implementation/report.md and the reviews.](../pictures/leaf-start.svg)
 
 When `akrogon next` starts `csv-export` for the first time, it prepares the workspace and launches the leaf's seats automatically:
 
 1. **Creates an isolated git worktree** at `~/.akrogon/worktrees/client-portal/csv-export` (the default `worktree_store`, overridable outside the checkout via `worktree_root` in `issues/config.yaml`) on branch `csv-export` branched from `<remote>/<default_branch>`. The worktree leaves out the `issues/` folder (a sparse checkout, meaning Git fills in only part of the files), so issue records stay only in the registered `client-portal` checkout.
 2. **Writes declared `.env` keys**: Copies only the variable names listed under `env` in `issues/config.yaml` from `client-portal/.env` into the worktree's git-ignored `.env` (refusing if `.env` is tracked or not git-ignored).
 3. **Runs `setup` if configured**: Executes `issues/config.yaml`'s `setup` command under `flock` (a per-worktree file lock so two setups in the same worktree do not collide; different worktrees run independently), checks `akrogon guard own-modules`, and writes an `akrogon-setup` marker so setup runs once per checkout state.
-4. **Opens the leaf tab and starts seats**: Allocates the leaf's herdr tab (`csv-export`) in the `client-portal` space and launches **slot A** (and later **slot B** when review begins) as hc terminals inside the leaf's own systemd user slice (`akrogon-l<hash>.slice`, an isolated Linux resource group), with its own private temp folder and `AKROGON_BASE` set to the commit on the default branch where `csv-export` branched off, which the seats compare their changes against.
+4. **Opens the leaf tab and starts seats**: Allocates the leaf's herdr tab (`csv-export`) in the `client-portal` space and launches **slot A** (and later **slot B**, plus **slot C** at the first review when configured, when review begins) as hc terminals inside the leaf's own systemd user slice (`akrogon-l<hash>.slice`, an isolated Linux resource group), with its own private temp folder and `AKROGON_BASE` set to the commit on the default branch where `csv-export` branched off, which the seats compare their changes against.
 
 After you start work with `akrogon next`, you do not copy prompts between panes. The background systemd user service **`akrogon-listener.service`** (running `akrogon listen`) subscribes to hc events for every live session's labelled `akrogon=1` terminals:
 
@@ -79,7 +79,7 @@ Because progress lives in plain-text files under `issues/open/weekly-client-repo
 
 ## Lifecycle phases at a glance
 
-![Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. A fix verdict sends it to check.repair, or straight to check.fix when every Fix is handed to A, Fixes handed to A go through check.fix and back to check.review, and any active phase can stop in failed.](../pictures/lifecycle-phases.svg)
+![Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. A fix verdict sends it to check.repair, or straight to check.fix when every Fix is handed to A, Fixes handed to A go through check.fix and back to check.review, and any active phase can stop in failed. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/lifecycle-phases.svg)
 
 Every Lifecycle leaf moves through the same sequence of phases:
 
@@ -97,7 +97,7 @@ Any active phase can also stop in `failed` when a seat hits a blocker only a per
 
 ## Slot A (the builder)
 
-![Slot A (the builder) plans with plan.md and red-first tests, builds the plan, has the docs checked as a step of its own, runs akrogon verify and writes implementation/report.md, then passes the work to slot B (the reviewer). Slot B reviews it in check.review, repairs most Fixes in check.repair, and the leaf moves to merge.](../pictures/slot-a-and-b.svg)
+![Slot A (the builder) plans with plan.md and red-first tests, builds the plan, has the docs checked as a step of its own, runs akrogon verify and writes implementation/report.md, then passes the work to slot B (the reviewer). Slot B reviews it in check.review, repairs most Fixes in check.repair, and the leaf moves to merge. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/slot-a-and-b.svg)
 
 **Slot A** is the fresh builder seat that plans `csv-export`, writes the code, proves every done-criterion, and handles any repair exceptions sent back from review. (Slot A is separate from the charting agent you talked to in `c-client-portal`.)
 
@@ -165,7 +165,7 @@ On every re-check after a repair round (**`fix_rounds > 0`**), **only slot B** r
 
 ## Watching progress from `t-client-portal`
 
-![Three commands run from t-client-portal. akrogon status shows the whole repository board: the listener live or down, Failed: and Missing: lines, a table of every open leaf and parked issue or epic, and any waiting check run line of this repo. akrogon status csv-export shows one leaf in detail: its state.yaml, flags, History: and the next harness, model and effort. akrogon log prints a saved run-check or verify log by its path.](../pictures/watching-progress.svg)
+![Three commands run from t-client-portal. akrogon status shows the whole repository board: the listener live or down, Failed: and Missing: lines, a table of every open leaf and parked issue or epic, and any waiting check run line of this repo. akrogon status csv-export shows one leaf in detail: its state.yaml, flags, History: and the next harness, model and effort. akrogon log prints a saved run-check or verify log by its path. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/watching-progress.svg)
 
 Check the whole repository board at any time from `t-client-portal`:
 

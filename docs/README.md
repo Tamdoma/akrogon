@@ -20,7 +20,7 @@ Read the 12 guide pages in order to learn Akrogon end to end, check [Other tools
 
 ### 3. Lifecycle
 
-9. [The lifecycle: how work runs](guide/09-lifecycle.md): start tasks with `akrogon next`, follow slot A and slot B through planning, building, review, and repair, and watch status.
+9. [The lifecycle: how work runs](guide/09-lifecycle.md): start tasks with `akrogon next`, follow slot A and slot B (plus slot C in a first review when configured) through planning, building, review, and repair, and watch status.
 
 ### 4. Merging
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460" role="img" aria-labelledby="t d">
   <title id="t">Task tabs</title>
-  <desc id="d">The client-portal space with its three permanent tabs and one temporary task tab, csv-export, holding slot A, the builder, and slot B, the reviewer. akrogon next opens it, merging closes it, a stopped task shows as csv-export failed, and herdr-core keeps the terminals running when the window closes.</desc>
+  <desc id="d">The client-portal space with its three permanent tabs and one temporary task tab, csv-export, holding slot A, the builder, and slot B, the reviewer. akrogon next opens it, merging closes it, a stopped task shows as csv-export failed, and herdr-core keeps the terminals running when the window closes. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }

@@ -56,10 +56,7 @@ async function formatLeaf(leaf: Leaf, session: string, repo: Repo, now: number):
   // every required seat that still owes a report (plan D7); other leaves keep their line.
   const required: readonly string[] = requiredSlots(s.phase, s.fix_rounds, s.direct === true ? 'direct' : 'lifecycle', s.c_recipe !== undefined);
   const hasC: boolean = s.c_recipe !== undefined || s.seat.C !== undefined || required.includes('C');
-  const waits: string[] = (hasC || s.seat.C !== undefined
-    ? [...required, ...(s.seat.C !== undefined && !required.includes('C') ? ['C'] : [])]
-    : required
-  ).filter((seat) => !s.done.includes(seat as 'A' | 'B' | 'C'));
+  const waits: string[] = required.filter((seat) => !s.done.includes(seat as 'A' | 'B' | 'C'));
   const attempts: string = `A${s.attempts.A},B${s.attempts.B}${hasC ? `,C${s.attempts.C ?? 0}` : ''}`;
   const base: string = `slug=${s.slug} phase=${s.phase} attempts=${attempts} blocked=${s['blocked-by'].join(',')} ${await field('A')} ${await field('B')}${hasC ? ` ${await field('C')}` : ''} notified=${notified}${hasC ? ` waits=${waits.length === 0 ? '-' : waits.join(',')}` : ''}`;
   if (s.phase !== 'failed') return base;
