@@ -1080,6 +1080,12 @@ async function dispatchSlot(
   };
   if (mark?.stage === 'fallback') return reopen(mark);
   if (seat === undefined || seat.state === 'finished' || recoveredShellSeat(seat)) {
+    // A finished or vanished D terminal is a loss, not a silent turn end: drop at once instead
+    // of restarting it (its scope limit ending it lands here, with the minutes in the reason).
+    if (slot === 'D' && ref !== undefined) {
+      await dropD(lossReason('seat D was lost before ending a turn'), ref.address);
+      return;
+    }
     if (mark !== undefined) return reopen(mark);
     const recordedPrompt = ref === undefined ? undefined : recorded.prompted[slot];
     const silentEnd: boolean =
