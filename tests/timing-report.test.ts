@@ -1003,7 +1003,14 @@ test('timing gaps never invent a missing C prompt for old visits, and a dropped 
     records(f, 'timings', [
       ...starts('drop1'),
       prompt(f, 'drop1', 'B', 'check.review', 0, at(21)),
-      event(f, { slug: 'drop1', kind: 'seat_drop', slot: 'C', phase: 'check.review', reason: 'harness down', ts: at(22) }),
+      event(f, {
+        slug: 'drop1',
+        kind: 'seat_drop',
+        slot: 'C',
+        phase: 'check.review',
+        reason: 'harness down',
+        ts: at(22),
+      }),
     ]);
     const dropped: { code: number; stdout: string } = await timing(f, ['drop1']);
     expect(dropped.code).toBe(0);

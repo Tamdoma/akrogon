@@ -206,10 +206,7 @@ function indexSeats(file: string): { a?: SlotConfig; b?: SlotConfig; c?: SlotCon
 
 type IndexedSeat = { seat: SlotConfig; file: string };
 
-function indexSlots(
-  leafPath: string | undefined,
-  repo: Repo,
-): { a?: IndexedSeat; b?: IndexedSeat; c?: IndexedSeat } {
+function indexSlots(leafPath: string | undefined, repo: Repo): { a?: IndexedSeat; b?: IndexedSeat; c?: IndexedSeat } {
   const found: { a?: IndexedSeat; b?: IndexedSeat; c?: IndexedSeat } = {};
   if (leafPath === undefined) return found;
   const files: string[] = ['open', 'closed'].flatMap((area) => {
@@ -241,8 +238,7 @@ export function seats(
     repo.config.slots?.[key] === undefined
       ? resolve(globalHome(), 'config.yaml')
       : resolve(repo.root, 'issues/config.yaml');
-  const c: SlotConfig | undefined =
-    index.c?.seat ?? repo.config.slots?.c ?? global.slots.c;
+  const c: SlotConfig | undefined = index.c?.seat ?? repo.config.slots?.c ?? global.slots.c;
   const source: { a: string; b: string; c?: string } = {
     a: index.a?.file ?? fallback('a'),
     b: index.b?.file ?? fallback('b'),
@@ -551,9 +547,12 @@ export async function effectiveConfig(cwd: string): Promise<string> {
     }
     leafPath = leaf?.path;
   }
-  const resolved:
-    | { a: SlotConfig; b: SlotConfig; c?: SlotConfig; source: { a: string; b: string; c?: string } }
-    | null = repo === null ? null : seats(global, repo, leafPath);
+  const resolved: {
+    a: SlotConfig;
+    b: SlotConfig;
+    c?: SlotConfig;
+    source: { a: string; b: string; c?: string };
+  } | null = repo === null ? null : seats(global, repo, leafPath);
   return Bun.YAML.stringify(
     {
       ...global,

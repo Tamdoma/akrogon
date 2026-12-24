@@ -1184,10 +1184,7 @@ async function dispatchSlot(
   // resettled as delivered at the turn it went in at. For C the wait is a drop instead (plan D4).
   if (error !== undefined && error.turn >= seat.turn) {
     if (slot === 'C')
-      await dropC(
-        `seat C prompt failed ${error.code} at turn ${error.turn} and its turn did not move`,
-        seat.address,
-      );
+      await dropC(`seat C prompt failed ${error.code} at turn ${error.turn} and its turn did not move`, seat.address);
     return;
   }
   const prompted: Prompted | undefined =

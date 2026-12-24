@@ -263,7 +263,10 @@ test('config resolves an optional slots.c from repo, global and front matter, an
     // Global layer, when the repo names none.
     yaml(resolve(f.root, 'issues/config.yaml'), { grounding: 'none' });
     const home: string = resolve(f.home, 'config.yaml');
-    const global = z.object({ slots: z.record(z.string(), z.unknown()) }).passthrough().parse(Bun.YAML.parse(readFileSync(home, 'utf8')));
+    const global = z
+      .object({ slots: z.record(z.string(), z.unknown()) })
+      .passthrough()
+      .parse(Bun.YAML.parse(readFileSync(home, 'utf8')));
     yaml(home, { ...global, slots: { ...global.slots, c: { harness: 'fake', model: 'global-c', effort: 'low' } } });
     const atGlobal = await cli(f, ['config']);
     expect(atGlobal.code).toBe(0);

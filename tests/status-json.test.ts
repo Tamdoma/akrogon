@@ -19,7 +19,11 @@ const leafSchema = z.strictObject({
   blocked_by: z.array(z.strictObject({ slug: z.string(), label: z.string() })),
   broadcast_pending: z.boolean(),
   land: z.strictObject({ alive: z.boolean(), unit: z.string() }).nullable(),
-  busy_since: z.strictObject({ a: z.number().nullable(), b: z.number().nullable(), c: z.number().nullable().optional() }),
+  busy_since: z.strictObject({
+    a: z.number().nullable(),
+    b: z.number().nullable(),
+    c: z.number().nullable().optional(),
+  }),
   done: z.array(z.string()),
   attempts: z.strictObject({ A: z.number(), B: z.number(), C: z.number().optional() }),
   fix_rounds: z.number(),
@@ -449,7 +453,9 @@ test('status shows slot C beside A and B while a first review waits for it', asy
     let env: Envelope = envelope(await cli(f, ['status', '--json']));
     expect(leafOf(env, f.repo, 'ac-status').waits_on).toEqual(['B', 'C']);
     expect(leafOf(env, f.repo, 'ac-status').seats.c?.harness).toBe('fake');
-    expect((await cli(f, ['phase', 'ac-status', 'merge', '--slot', 'B', '--verdict', 'ready'])).stdout).toBe('recorded');
+    expect((await cli(f, ['phase', 'ac-status', 'merge', '--slot', 'B', '--verdict', 'ready'])).stdout).toBe(
+      'recorded',
+    );
     expect(readState(path).done).toEqual(['B']);
     env = envelope(await cli(f, ['status', '--json']));
     expect(leafOf(env, f.repo, 'ac-status').waits_on).toEqual(['C']);

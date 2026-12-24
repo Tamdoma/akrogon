@@ -14,9 +14,21 @@ const counts = z.object({
 
 // Slot C's recipe as recorded when a first check.review visit starts (plan D2); absent outside that visit.
 const cRecipeSchema = z.strictObject({
-  harness: z.string().trim().min(1).regex(/^[^'"]*$/),
-  model: z.string().trim().min(1).regex(/^[^'"]*$/),
-  effort: z.string().trim().min(1).regex(/^[^'"]*$/),
+  harness: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/^[^'"]*$/),
+  model: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/^[^'"]*$/),
+  effort: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/^[^'"]*$/),
 });
 
 export type CRecipe = z.infer<typeof cRecipeSchema>;
@@ -154,9 +166,7 @@ export const stateSchema = z
     repo: z.string(),
     'blocked-by': z.array(z.string()),
     sources: z.array(z.string().regex(sourcePattern)).optional(),
-    busy_since: z
-      .object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() })
-      .default({}),
+    busy_since: z.object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() }).default({}),
     busy_notified: z
       .object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() })
       .default({}),
@@ -192,9 +202,7 @@ export const stateSchema = z
         C: promptedEntrySchema.optional(),
       })
       .default({}),
-    prompted_at: z
-      .object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() })
-      .default({}),
+    prompted_at: z.object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() }).default({}),
     delivery_error: z
       .object({
         A: deliveryErrorSchema.optional(),

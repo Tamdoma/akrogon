@@ -196,9 +196,7 @@ function visitGaps(events: TimingEvent[], slug: string, visit: Visit, route: Lea
   const slots: readonly Slot[] =
     !visit.seatless && (cDropped || cPrompted) && !baseSlots.includes('C') ? [...baseSlots, 'C'] : baseSlots;
   if (!direct) {
-    const present: Slot[] = slots.filter(
-      (slot) => delivered(events, slug, visit, slot) || (slot === 'C' && cDropped),
-    );
+    const present: Slot[] = slots.filter((slot) => delivered(events, slug, visit, slot) || (slot === 'C' && cDropped));
     if (slots.length > 0 && present.length === 0) missing.push('prompt');
     else for (const slot of slots.filter((slot) => !present.includes(slot))) missing.push(`prompt:${slot}`);
   }

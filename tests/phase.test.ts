@@ -3035,7 +3035,9 @@ function attackerConfig(f: Fixture): void {
 
 async function waitsOnPhase(f: Fixture, slug: string): Promise<string[]> {
   const schema = z.looseObject({
-    repos: z.array(z.looseObject({ leaves: z.array(z.looseObject({ slug: z.string(), waits_on: z.array(z.string()) })) })),
+    repos: z.array(
+      z.looseObject({ leaves: z.array(z.looseObject({ slug: z.string(), waits_on: z.array(z.string()) })) }),
+    ),
   });
   const status: Result = await cli(f, ['status', '--json']);
   expect(status.code).toBe(0);
@@ -3071,7 +3073,12 @@ test('first review with C waits for both reports, routes any fix to check.repair
     expect(fixed.stdout).toBe('moved check.repair');
     expect(readState(path).phase).toBe('check.repair');
     const rows: Record<string, unknown>[] = logRows(f, 'ac-move');
-    expect(rows.at(-1)).toMatchObject({ from: 'check.review', to: 'check.repair', slot: 'C', verdict: { B: 'ready', C: 'fix' } });
+    expect(rows.at(-1)).toMatchObject({
+      from: 'check.review',
+      to: 'check.repair',
+      slot: 'C',
+      verdict: { B: 'ready', C: 'fix' },
+    });
   } finally {
     f.clean();
   }
@@ -3085,13 +3092,17 @@ test('a review with C merges only on two ready reports and refuses the direct ch
     expect((await cli(f, ['phase', 'ac-ready', 'check.review', '--slot', 'A'])).stdout).toBe('moved check.review');
     expect((await cli(f, ['phase', 'ac-ready', 'merge', '--slot', 'C', '--verdict', 'ready'])).stdout).toBe('recorded');
     expect(readState(bothReady).phase).toBe('check.review');
-    expect((await cli(f, ['phase', 'ac-ready', 'merge', '--slot', 'B', '--verdict', 'nits'])).stdout).toBe('moved merge');
+    expect((await cli(f, ['phase', 'ac-ready', 'merge', '--slot', 'B', '--verdict', 'nits'])).stdout).toBe(
+      'moved merge',
+    );
     const fixPath: string = leaf(f, 'ac-fixroute', 'implement');
     expect((await cli(f, ['phase', 'ac-fixroute', 'check.review', '--slot', 'A'])).stdout).toBe('moved check.review');
     const direct: Result = await cli(f, ['phase', 'ac-fixroute', 'check.fix', '--slot', 'C', '--verdict', 'fix']);
     expect(direct.code).not.toBe(0);
     expect(readState(fixPath)).toMatchObject({ phase: 'check.review', done: [], verdict: {} });
-    expect((await cli(f, ['phase', 'ac-fixroute', 'check.repair', '--slot', 'C', '--verdict', 'fix'])).stdout).toBe('recorded');
+    expect((await cli(f, ['phase', 'ac-fixroute', 'check.repair', '--slot', 'C', '--verdict', 'fix'])).stdout).toBe(
+      'recorded',
+    );
     expect((await cli(f, ['phase', 'ac-fixroute', 'merge', '--slot', 'B', '--verdict', 'ready'])).stdout).toBe(
       'moved check.repair',
     );
@@ -3107,7 +3118,15 @@ test('slot C own failed call drops C without failing or splitting the visit, als
     const path: string = leaf(f, 'ac-drop', 'implement');
     expect((await cli(f, ['phase', 'ac-drop', 'check.review', '--slot', 'A'])).stdout).toBe('moved check.review');
     const rowsBefore: number = logRows(f, 'ac-drop').length;
-    const dropped: Result = await cli(f, ['phase', 'ac-drop', 'failed', '--slot', 'C', '--reason', 'attacker harness down']);
+    const dropped: Result = await cli(f, [
+      'phase',
+      'ac-drop',
+      'failed',
+      '--slot',
+      'C',
+      '--reason',
+      'attacker harness down',
+    ]);
     expect(dropped.code).toBe(0);
     const state = readState(path);
     expect(state.phase).toBe('check.review');
@@ -3126,12 +3145,16 @@ test('slot C own failed call drops C without failing or splitting the visit, als
       : [];
     expect(dropRows).toHaveLength(1);
     expect(dropRows[0].reason).toContain('attacker harness down');
-    expect((await cli(f, ['phase', 'ac-drop', 'merge', '--slot', 'B', '--verdict', 'ready'])).stdout).toBe('moved merge');
+    expect((await cli(f, ['phase', 'ac-drop', 'merge', '--slot', 'B', '--verdict', 'ready'])).stdout).toBe(
+      'moved merge',
+    );
     // B first: the drop itself settles the visit, with no further command needed.
     const second: string = leaf(f, 'ac-drop2', 'implement');
     expect((await cli(f, ['phase', 'ac-drop2', 'check.review', '--slot', 'A'])).stdout).toBe('moved check.review');
     expect((await cli(f, ['phase', 'ac-drop2', 'merge', '--slot', 'B', '--verdict', 'ready'])).stdout).toBe('recorded');
-    expect((await cli(f, ['phase', 'ac-drop2', 'failed', '--slot', 'C', '--reason', 'attacker harness down'])).code).toBe(0);
+    expect(
+      (await cli(f, ['phase', 'ac-drop2', 'failed', '--slot', 'C', '--reason', 'attacker harness down'])).code,
+    ).toBe(0);
     expect(readState(second)).toMatchObject({ phase: 'merge', done: [], verdict: {} });
   } finally {
     f.clean();

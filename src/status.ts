@@ -178,9 +178,7 @@ function note(state: State, now: number, seatSources: { a: string; b: string }):
   const attemptsTotal: number = state.attempts.A + state.attempts.B + (state.attempts.C ?? 0);
   const attempts: string[] =
     attemptsTotal > 0
-      ? [
-          `A:${state.attempts.A} B:${state.attempts.B}${state.attempts.C === undefined ? '' : ` C:${state.attempts.C}`}`,
-        ]
+      ? [`A:${state.attempts.A} B:${state.attempts.B}${state.attempts.C === undefined ? '' : ` C:${state.attempts.C}`}`]
       : [];
   const fixes: string[] = state.fix_rounds > 0 ? [`fix rounds ${state.fix_rounds}`] : [];
   const verdicts: string[] = Object.entries(state.verdict).map(([slot, value]) => `${slot}:${value}`);
@@ -733,11 +731,7 @@ async function leafJson(
       ...(cRecipe === undefined
         ? {}
         : {
-            c: seatJson(
-              global,
-              cRecipe,
-              leaf.seatSources.c ?? resolve(leaf.path, 'state.yaml'),
-            ),
+            c: seatJson(global, cRecipe, leaf.seatSources.c ?? resolve(leaf.path, 'state.yaml')),
           }),
     },
     history: scan.log
