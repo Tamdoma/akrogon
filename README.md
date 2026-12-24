@@ -6,7 +6,7 @@ You install it once per machine to serve every registered **repository**.
 
 - You chart a request into written **contracts** (clear scope, decisions, and completion checks),
 - A fresh **slot A (the builder)** plans and builds each task in an isolated **worktree** (a separate working copy on its own Git branch),
-- A fresh **slot B (the reviewer)** reviews independently and repairs most findings, with an optional **slot C attacker** beside it in the first review when a `slots.c` recipe is configured, and the `akrogon` command runs your checks and merges the tested changes onto your **default branch** (your main live code).
+- A fresh **slot B (the reviewer)** reviews independently and repairs most findings, with an optional **slot C attacker** beside it in the first review when a `slots.c` recipe is configured; when a `slots.d` recipe is configured, an optional **slot D** runs one whole-issue `harden` pass before the last leaf of an issue lands; and the `akrogon` command runs your checks and merges the tested changes onto your **default branch** (your main live code).
 
 It fits technical operators, agencies, developers and teams already running a coding agent CLI (command-line tool, such as Claude Code, Codex, agy, or pi) who want a repeatable path from request to merged code without babysitting every turn.
 
@@ -34,11 +34,11 @@ Read the 12 guide pages in order, or open [Docs home](docs/README.md) for the fu
 
 ### 3. Lifecycle
 
-9. [The lifecycle: how work runs](docs/guide/09-lifecycle.md): start handed-off tasks with `akrogon next`, follow slot A and slot B (plus slot C in a first review when configured) through planning, building, review, and repair, and watch progress in `akrogon status`.
+9. [The lifecycle: how work runs](docs/guide/09-lifecycle.md): start handed-off tasks with `akrogon next`, follow slot A and slot B (plus slot C in a first review and slot D in whole-issue hardening when configured) through planning, building, review, repair, and hardening, and watch progress in `akrogon status`.
 
 ### 4. Merging
 
-10. [Merging and announcements](docs/guide/10-merging.md): how the command updates each branch onto the latest main code, runs full checks and merge safety gates, pushes tested changes without rewriting history, completes issues or epics (groups of related issues), and sends optional Discord updates.
+10. [Merging and announcements](docs/guide/10-merging.md): how the command updates each branch onto the latest main code, enters optional `harden` once before an issue's last leaf lands (or strips slot D's commits on a refused landing), runs full checks and merge safety gates, pushes tested changes without rewriting history, completes issues or epics (groups of related issues), and sends optional Discord updates.
 
 ### 5. While you are away and when work stops
 

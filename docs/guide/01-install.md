@@ -70,10 +70,19 @@ Expected result: `~/.akrogon/config.yaml` exists on disk.
 What each key sets:
 
 - **`max_active`**: maximum number of tasks (leaves) that may run at once across every registered repository on this machine (positive whole number; defaults to `3`).
-- **`slots`**: default agent recipes for **slot A** (the builder), **slot B** (the reviewer), and **`consultant`** (the helper agent a background watcher starts on its own when a task fails while you are away). Those three are required; every `akrogon` command that reads this file refuses it when one is missing. You may also add an optional **`c`** recipe: it starts a slot C attacker beside B in each Lifecycle leaf's first review. B reviews alone when the machine, repo, epic and issue all omit `c`. Pick a `consultant` model you trust to act unattended, and change `model` or `effort` to match what your CLI supports.
+- **`slots`**: default agent recipes for **slot A** (the builder), **slot B** (the reviewer), and **`consultant`** (the helper agent a background watcher starts on its own when a task fails while you are away). Those three are required; every `akrogon` command that reads this file refuses it when one is missing. You may also add an optional **`c`** recipe (a slot C attacker beside B in each Lifecycle leaf's first review; B reviews alone when the machine, repo, epic and issue all omit `c`) and an optional **`d`** recipe (slot D, which runs one automatic whole-issue `harden` pass before the last leaf of a Lifecycle issue lands; see [Whole-issue hardening](09-lifecycle.md#whole-issue-hardening-slot-d)). `harden` is off when no file sets `d`, and is turned off only by removing the `d:` line where it stands because no nearer file can switch it off. Pick a `consultant` model you trust to act unattended, and change `model` or `effort` to match what your CLI supports.
 - **`harnesses`**: maps each **harness** (agent CLI name) to the command that launches it unattended. Akrogon fills `{model}` and `{effort}` from the slot, and the command must begin with the harness name. For `claude`, Akrogon also merges `permissions.denyInsteadOfPrompting: true` into the `--settings` JSON object and appends `--disallowedTools=AskUserQuestion` at launch so seats never freeze on an interactive prompt.
 - **`repos`**: registered repositories on this machine. Leave it empty (`{}`); setting up a repository adds entries here.
 - **`prefixes`**: unique two-letter lowercase prefix per registered repository, used to name agent terminals in Herdr. Leave it empty (`{}`); you add each repository's prefix when you set it up.
+
+To turn on whole-issue `harden` for every repository on this machine, add a `d:` line under `slots:` in `~/.akrogon/config.yaml` (the line below is a sample recipe; pick any harness listed under `harnesses:` with any model and effort it supports):
+
+```yaml
+slots:
+  d: { harness: claude, model: <model>, effort: <effort> }
+```
+
+Leave `d:` out to keep `harden` off. To turn it back off later, remove the `d:` line from `~/.akrogon/config.yaml` (no repository, epic, or issue file can switch off a `d:` set here).
 
 ### 3. Install dependencies and run the installer
 
@@ -151,7 +160,7 @@ You can also confirm the background listener is running with `systemctl --user i
 
 ## Optional: add more agent CLIs
 
-You can run Akrogon with a single CLI or mix different CLIs across `a`, `b`, and `consultant` (for example, building with one CLI and reviewing with another). To enable `codex`, `agy`, and `pi` alongside `claude`, add their launch lines under `harnesses:` in `~/.akrogon/config.yaml`:
+You can run Akrogon with a single CLI or mix different CLIs across `a`, `b`, `consultant`, and optional `c` and `d` (for example, building with one CLI and reviewing with another). To enable `codex`, `agy`, and `pi` alongside `claude`, add their launch lines under `harnesses:` in `~/.akrogon/config.yaml`:
 
 ```yaml
 harnesses:

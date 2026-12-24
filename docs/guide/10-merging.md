@@ -1,6 +1,6 @@
 # Merging and announcements
 
-When a leaf passes review, it enters `merge`. Akrogon rebases it onto your default branch, runs the full merge checks and gates on a fresh checkout, pushes fast-forward (adding the commit cleanly on top of the branch without rewriting history), completes the issue or epic when its last leaf lands, and sends an optional plain-language Discord summary.
+When a leaf passes review, it enters `merge`. Akrogon rebases it onto your default branch, runs one automatic whole-issue `harden` visit when a `slots.d` recipe resolves and this is the last unmerged Lifecycle leaf of an issue, runs the full merge checks and gates on a fresh checkout, pushes fast-forward (adding the commit cleanly on top of the branch without rewriting history), completes the issue or epic when its last leaf lands, and sends an optional plain-language Discord summary.
 
 You do not run merge commands by hand. `akrogon next` (and the automatic wakes from `akrogon-listener.service`) drives the merge turn for you.
 
@@ -8,7 +8,7 @@ Continuing `client-portal`'s `weekly-client-report`, `csv-export` has just clear
 
 ## One merge turn per repository
 
-![Each repository has one merge queue. The holder, csv-export, lands onto origin/main while the leaves in places 2 and 3 wait untouched. Three rules order the queue: the active batch holder first, then the most unmerged dependents (csv-export blocks scheduled-email, so it lands first), then the earliest merge_stamp. The TURN column in akrogon status shows holder, 2 and 3.](../pictures/merge-turn.svg)
+![Each repository has one merge queue. The holder, csv-export, lands onto origin/main while the leaves in places 2 and 3 wait untouched. Three rules order the queue: the active batch holder first, then the most unmerged dependents (csv-export blocks scheduled-email, so it lands first), then the earliest merge_stamp. Returning from harden keeps its merge_stamp and does not count as a repair return. The TURN column in akrogon status shows holder, 2 and 3.](../pictures/merge-turn.svg)
 
 Each registered repository has **one merge turn** at a time. Leaves in `merge` line up in a single queue per repository so only one leaf lands onto `<remote>/<default_branch>` (`origin/main`) at a time, and waiting leaves are untouched while the holder runs.
 
@@ -18,7 +18,7 @@ Akrogon orders eligible `merge` leaves by three rules:
 2. **Most unmerged dependents next**: Transitive count of unmerged leaves waiting on it, so `csv-export` (blocking `scheduled-email`) lands ahead of a leaf with zero dependents.
 3. **Earliest `merge_stamp`**: The timestamp recorded when the leaf entered `merge` (falling back to `issues/log.jsonl` and then slug order).
 
-If a leaf exits `merge` for repair and returns, its **first return keeps its original `merge_stamp`** so one repair bounce does not drop it to the back of the queue. A **second return mints a new `merge_stamp`**.
+If a leaf exits `merge` for repair and returns, its **first return keeps its original `merge_stamp`** so one repair bounce does not drop it to the back of the queue. A **second return mints a new `merge_stamp`**. Returning from `harden` to `merge` does **not** count as a return: it keeps `merge_stamp`, so a later first repair still keeps its queue place.
 
 Run `akrogon status` from `t-client-portal` to see the queue:
 
@@ -27,23 +27,25 @@ Run `akrogon status` from `t-client-portal` to see the queue:
 
 ## Command-owned landing with no seat
 
-![Merge holds no seat. akrogon next reconciles existing batches, fetches and rebases csv-export onto origin/main, then applies the batch and starts akrogon land csv-export as its own background land unit, akrogon-land plus the attempt ID. A rebase conflict or a dirty worktree never reaches akrogon land and goes straight to check.repair.](../pictures/merge-landing.svg)
+![Merge holds no seat. akrogon next reconciles existing batches, fetches and rebases csv-export onto origin/main, then either enters harden (slot D) once when slots.d resolves for the last leaf of an issue or applies the batch and starts akrogon land csv-export as its own background land unit, akrogon-land plus the attempt ID. A rebase conflict or a dirty worktree never reaches akrogon land: conflict strips slot D commits once and retries in merge, otherwise goes to check.repair.](../pictures/merge-landing.svg)
 
 Merge holds **no seat**. No prompt names `merge-issue`, and `akrogon phase` refuses `--slot` or `--attempt` on a `merge` leaf.
 
-When `csv-export` gets the merge turn, `akrogon next` handles the rebase and launches the land run on its own:
+When `csv-export` gets the merge turn, `akrogon next` handles the rebase and either enters `harden` or launches the land run on its own:
 
 1. **Reconciles existing batches**: If a dead land unit had already pushed its candidate commit, Akrogon reconciles the leaf straight to `merged`; if an applied batch lost its land unit before pushing, Akrogon relaunches `akrogon land` under the same attempt ID.
 2. **Fetches and rebases**: Fetches `<remote>` (`origin`), records a new `batch` in `state.yaml`, rebases `csv-export` onto `<remote>/<default_branch>` in a disposable worktree, and strips any resurrected retired lines from `learnings/LESSONS.md` as a fixup commit (`lessons: retire applied lines`) if needed.
-3. **Applies and starts the land unit**: Moves branch `csv-export` to the rebased commit (`top`) and starts:
+3. **Applies and either enters `harden` or starts the land unit**: Moves branch `csv-export` to the rebased commit (`top`).
+   - **If `harden` is due** (Lifecycle leaf, a `slots.d` recipe resolves, every other leaf of its own issue is readable and `merged`, and none of the issue's leaves has a `harden` record yet): instead of saving an applied batch and starting `akrogon land`, the merge turn writes `harden-ranges.md`, records the attempt outcome as `harden` (not counted as a failure or in scoreboard totals), clears `batch`, and moves the leaf into `harden` with `harden.entry` and `harden.recipe` saved. Other leaves in the repository can keep landing while slot D works. When slot D finishes (or is dropped), the leaf returns to `merge` and lands on its next turn. See [Whole-issue hardening](09-lifecycle.md#whole-issue-hardening-slot-d).
+   - **Otherwise**: marks `batch` applied with `top` and starts:
 
-   ```sh
-   akrogon land csv-export --attempt <id>
-   ```
+     ```sh
+     akrogon land csv-export --attempt <id>
+     ```
 
-   as the background systemd user unit **`akrogon-land-<id>`** (with its verify pass and check runs placed under **`akrogon-land.slice`**, and no seat identity).
+     as the background systemd user unit **`akrogon-land-<id>`** (with its verify pass and check runs placed under **`akrogon-land.slice`**, and no seat identity).
 
-If the rebase conflicts or the `csv-export` worktree has uncommitted edits at turn start, the leaf never reaches `akrogon land`; the merge turn moves it straight to `check.repair` with `state.merge_exit` recorded.
+If the rebase conflicts or the `csv-export` worktree has uncommitted edits at turn start, the leaf never reaches `akrogon land`: a `conflict` over slot D's reported commits with a clean worktree strips D's commits once and retries in `merge`; otherwise (and always for `dirty`), the merge turn moves it straight to `check.repair` with `state.merge_exit` recorded.
 
 ## Checks, land gates, and pushing
 
@@ -63,9 +65,20 @@ If you ever need to land an already-applied batch manually from `t-client-portal
 
 ## When checks go red or a gate refuses
 
-![Four merge-exit causes (red, gate, conflict, dirty) move the leaf to check.repair. On red, the main-red cover and the repeated-red base check run first, and a covered head lands. In check.repair, slot B repairs and returns to merge, hands the fix to slot A in check.fix, returns a flaky red unchanged, or stops in failed on a main red.](../pictures/merge-exit.svg)
+![Four merge-exit causes (red, gate, conflict, dirty) move the leaf to check.repair, except that red, gate or conflict over slot D's reported commits with a clean worktree strips D's commits once and retries in merge as reviewed. On red, the main-red cover and the repeated-red base check run first, and a covered head lands. In check.repair, slot B repairs and returns to merge, hands the fix to slot A in check.fix, returns a flaky red unchanged, or stops in failed on a main red.](../pictures/merge-exit.svg)
 
-Because merge holds no seat, any uncovered red verify, refused gate, rebase conflict, or dirty worktree moves the leaf out of `merge` into **`check.repair`**, clears `batch`, and records **`state.merge_exit`**. The next pass prompts **slot B** with `merge-exit=<reason>` and the recorded fields:
+Because merge holds no seat, any uncovered red verify, refused gate, rebase conflict, or dirty worktree moves the leaf out of `merge` into **`check.repair`**, clears `batch`, and records **`state.merge_exit`**, with one exception for slot D's commits below.
+
+### Stripping slot D's commits on a refused landing
+
+When a `red`, `gate`, or `conflict` exit (either at the merge turn or during `akrogon land`) would send a leaf carrying slot D's reported commits to `check.repair`, and the worktree is clean with the branch still ending exactly at `harden.reported`:
+
+- Akrogon keeps the red attempt row, resets the branch and worktree back to `harden.entry`, clears `harden.reported` and `batch`, records why in `harden.stripped`, and retries the leaf **once** in `merge` as it was reviewed, with no further command.
+- If that retry is refused too, the leaf moves to `check.repair` as usual.
+- A commit made by anyone other than slot D after `harden.entry` is never stripped (any move out of `merge` clears `harden.reported`, and restack updates it only while the branch still ends there).
+- A **`dirty`** exit (uncommitted files) and push errors never strip D's commits: they keep today's exit, and after a `dirty` exit slot B can check `harden-D.md` for D's commits.
+
+Otherwise, the next pass prompts **slot B** with `merge-exit=<reason>` and the recorded fields:
 
 | `merge-exit=` | What happened | Recorded fields |
 | --- | --- | --- |

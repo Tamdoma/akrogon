@@ -43,7 +43,7 @@ When you run `akrogon next`, ready leaves start right away and a picked leaf tha
   If a dependency is `failed`, `parked`, `missing`, or `unreadable`, `akrogon next` reports `Leaf dependencies are not merged` on standard error (`stderr`) and exits 1.
 - **Missing `readiness.yaml` inputs**: Every required `env` variable or local `file` in `readiness.yaml` must be present and non-empty where the file specifies (for example, `POSTMARK_API_KEY` in `client-portal/.env`). When an input is absent, `akrogon status` prints a `Missing:` line naming its kind, variable name, holder, and setup steps (never its value), and `akrogon next` refuses to start the leaf with `Leaf inputs are missing` (exit 1). Dependencies are reported before missing inputs.
 - **Twin owner folder clash**: If `issues/open/weekly-client-report` shares a name with a folder under `issues/closed/` or `issues/parked/`, every leaf under it is skipped with an error until the clash is removed.
-- **Capacity limit (`max_active`)**: `max_active` in `~/.akrogon/config.yaml` (default `3`) caps how many leaves can hold live seats at once across all registered repositories. Because each leaf has two seats (three during a first review with a slot C attacker), this counts leaves rather than agent processes. Leaves that already have a live seat keep moving, and leaves waiting in `merge` do not count toward the machine limit. A repository can also set a lower `max_active` in `issues/config.yaml` (printed as `repo_max_active` by `akrogon config`); for a leaf that has never started, the repo's leaves waiting in `merge` behind the landing leaf count toward the repo cap too. A new leaf starts only when both limits have room.
+- **Capacity limit (`max_active`)**: `max_active` in `~/.akrogon/config.yaml` (default `3`) caps how many leaves can hold live seats at once across all registered repositories. Because each leaf has two seats (plus optional slot C during a first review and optional slot D during `harden`), this counts leaves rather than agent processes. Leaves that already have a live seat keep moving, leaves waiting in `merge` do not count toward the machine limit, and a leaf in `harden` never waits on `max_active` (neither the machine limit nor the repo limit) so a finished issue does not sit behind a full machine. A repository can also set a lower `max_active` in `issues/config.yaml` (printed as `repo_max_active` by `akrogon config`); for a leaf that has never started, the repo's leaves waiting in `merge` behind the landing leaf count toward the repo cap too. A new leaf starts only when both limits have room.
 - **Paused repository**: `akrogon pause` stops automatic passes for that repository, while a typed `akrogon next` still runs in full.
 - **Stopped or failed leaf**: Automatic passes skip stopped and failed leaves quietly. A typed `akrogon next <slug>` on a stopped leaf exits 1 and tells you to run `akrogon start <slug>`; on a failed leaf it starts nothing, and usually exits 1 with `Leaf is failed and needs phase recovery`. See [When work stops](12-when-work-stops.md).
 
@@ -60,14 +60,14 @@ If a `next` pass refuses a leaf because `max_active` (machine or repo) is full, 
 
 ## What starts agent sessions and keeps them moving
 
-![The first akrogon next for csv-export creates a git worktree, writes the declared .env keys, runs setup if configured, and opens the leaf tab with slot A, and later slot B (and slot C beside it at the first review when configured) when review begins. After that, akrogon-listener.service wakes the next pass whenever a seat ends a turn, and progress lives in files: state.yaml, plan.md, implementation/report.md and the reviews.](../pictures/leaf-start.svg)
+![The first akrogon next for csv-export creates a git worktree, writes the declared .env keys, runs setup if configured, and opens the leaf tab with slot A, later slot B (and slot C below it at the first review when slots.c is configured) when review begins, and slot D at the bottom of the right column during harden when slots.d is configured. After that, akrogon-listener.service wakes the next pass whenever a seat ends a turn, and progress lives in files: state.yaml, plan.md, implementation/report.md, the reviews, and harden-D.md.](../pictures/leaf-start.svg)
 
 When `akrogon next` starts `csv-export` for the first time, it prepares the workspace and launches the leaf's seats automatically:
 
 1. **Creates an isolated git worktree** at `~/.akrogon/worktrees/client-portal/csv-export` (the default `worktree_store`, overridable outside the checkout via `worktree_root` in `issues/config.yaml`) on branch `csv-export` branched from `<remote>/<default_branch>`. The worktree leaves out the `issues/` folder (a sparse checkout, meaning Git fills in only part of the files), so issue records stay only in the registered `client-portal` checkout.
 2. **Writes declared `.env` keys**: Copies only the variable names listed under `env` in `issues/config.yaml` from `client-portal/.env` into the worktree's git-ignored `.env` (refusing if `.env` is tracked or not git-ignored).
 3. **Runs `setup` if configured**: Executes `issues/config.yaml`'s `setup` command under `flock` (a per-worktree file lock so two setups in the same worktree do not collide; different worktrees run independently), checks `akrogon guard own-modules`, and writes an `akrogon-setup` marker so setup runs once per checkout state.
-4. **Opens the leaf tab and starts seats**: Allocates the leaf's herdr tab (`csv-export`) in the `client-portal` space and launches **slot A** (and later **slot B**, plus **slot C** at the first review when configured, when review begins) as hc terminals inside the leaf's own systemd user slice (`akrogon-l<hash>.slice`, an isolated Linux resource group), with its own private temp folder and `AKROGON_BASE` set to the commit on the default branch where `csv-export` branched off, which the seats compare their changes against.
+4. **Opens the leaf tab and starts seats**: Allocates the leaf's herdr tab (`csv-export`) in the `client-portal` space and launches **slot A** on the left (and later **slot B** on the right when review begins, with **slot C** stacked below B at the first review when `slots.c` is configured, and **slot D** at the bottom of that right column during `harden` when `slots.d` is configured) as hc terminals inside the leaf's own systemd user slice (`akrogon-l<hash>.slice`, an isolated Linux resource group), with its own private temp folder and `AKROGON_BASE` set to the commit on the default branch where `csv-export` branched off, which the seats compare their changes against.
 
 After you start work with `akrogon next`, you do not copy prompts between panes. The background systemd user service **`akrogon-listener.service`** (running `akrogon listen`) subscribes to hc events for every live session's labelled `akrogon=1` terminals:
 
@@ -75,11 +75,11 @@ After you start work with `akrogon next`, you do not copy prompts between panes.
 - Whenever a seat ends a turn, becomes `blocked`, finishes, or is lost, it triggers `akrogon next --wake` (the same automatic sweep without self-update).
 - Each committed `akrogon phase` transition also wakes the leaf and its repository's merge pass.
 
-Because progress lives in plain-text files under `issues/open/weekly-client-report/csv-export/` (`state.yaml`, `plan.md`, `implementation/report.md`, `review-B.md`) rather than in an agent's chat memory, a closed terminal or full context window never loses progress. The next pass reads the files and picks up where the leaf left off.
+Because progress lives in plain-text files under `issues/open/weekly-client-report/csv-export/` (`state.yaml`, `plan.md`, `implementation/report.md`, `review-B.md`, plus `review-C.md` when C runs and `harden-ranges.md` and `harden-D.md` when D runs) rather than in an agent's chat memory, a closed terminal or full context window never loses progress. The next pass reads the files and picks up where the leaf left off.
 
 ## Lifecycle phases at a glance
 
-![Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. Once all required reviewers finish, any fix sends it to check.repair. Only B reviewing alone can skip to check.fix when every Fix belongs to A. After check.fix, B reviews alone. Any active phase can stop in failed. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/lifecycle-phases.svg)
+![Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. Once all required reviewers finish, any fix sends it to check.repair. Only B reviewing alone can skip to check.fix when every Fix belongs to A. After check.fix, B reviews alone. When slots.d is configured, the merge turn sends the last leaf of an issue from merge to harden (slot D) once per issue before landing, and harden returns to merge. Any active phase except harden can stop in failed; harden drops back to merge instead. Slot C attacks beside slot B in the first review when slots.c is configured.](../pictures/lifecycle-phases.svg)
 
 Every Lifecycle leaf moves through the same sequence of phases:
 
@@ -90,10 +90,54 @@ Every Lifecycle leaf moves through the same sequence of phases:
 | `check.review` | Slot B, plus slot C at the first round when a `slots.c` recipe is recorded | `check-issue`, plus `attack-issue` for slot C | `review-B.md`, plus `review-C.md` for slot C | `merge`, `check.repair`, `check.fix`, `failed` |
 | `check.repair` | Slot B | `check-issue` | repair commits + `review-B.md` | `merge`, `check.fix`, `failed` |
 | `check.fix` | Slot A | `implement-issue` | repair commits + `implementation/report.md` | `check.review`, `failed` |
-| `merge` | None (command-owned) | None (see [Merging](10-merging.md)) | land batch + push | `merged`, `check.repair`, `failed` |
+| `merge` | None (command-owned) | None (see [Merging](10-merging.md)) | land batch + push | `harden` (command-owned, when `slots.d` resolves for the issue's last leaf), `merged`, `check.repair`, `failed` |
+| `harden` | Slot D (when a `slots.d` recipe resolves for the issue's last leaf) | `harden-issue` | fix commits + `harden-D.md` | `merge` |
 | `merged` | None | None | closed owner when last leaf lands | Terminal |
 
-Any active phase can also stop in `failed` when a seat hits a blocker only a person can resolve.
+Any active phase except `harden` can also stop in `failed` when a seat hits a blocker only a person can resolve. `harden` has no `failed` move: if slot D cannot finish, Akrogon drops D and returns the leaf to `merge`.
+
+### Whole-issue hardening (slot D)
+
+Individual leaves are reviewed one by one, so faults that span multiple leaves can slip through. When a **`slots.d`** recipe resolves for a Lifecycle issue, Akrogon runs **`harden`** automatically once per issue before its last leaf lands, with no command, question, or wait for a person:
+
+- **When it runs**: When a Lifecycle leaf reaches its merge turn on current `<remote>/<default_branch>`, every other leaf of its own issue is readable and `merged`, and no leaf of that issue has run `harden` before, the merge turn moves that leaf into `harden` instead of launching `akrogon land`. A single-leaf issue gets `harden` too. Inside an epic, each child issue gets its own `harden` visit (whatever state the other child issues are in), and the epic as a whole gets none. Direct leaves never run `harden`, and an issue with an unreadable leaf lands without it.
+- **Once per issue**: No issue gets a second `harden` visit, whether the first one fixed something, found nothing, or was dropped, even if the leaf later returns to repair or another leaf is added to the issue.
+- **Where and how slot D runs**: Slot D starts in the leaf's own worktree on top of the merge turn's rebased head without waiting for a free `max_active` place, while other leaves of the repository can keep landing. In the leaf's herdr tab, D's terminal opens at the bottom of the right column below slot B and slot C, with slot A on the left. Slot D runs [harden-issue](../../skills/harden-issue/SKILL.md) and reads `harden-ranges.md` (the commit ranges for this leaf and its merged siblings) and every leaf's `brief.md` and `design.md`.
+- **Serious faults only**: Slot D fixes only faults that end in lost or overwritten work, a wrong result recorded, a leaked secret, money spent by mistake, or a stuck run, and only after making the fault happen first (one commit per fix, proven failing before and passing after). Smaller faults and unmet criteria without one of those harms are written down in `harden-D.md` and left alone, and slot D opens no new issues. Finding nothing is a normal result. When finished, slot D runs `akrogon phase <slug> merge --slot D`; no extra `akrogon verify` run is asked of D because the merge checks judge its commits (see [Merging](10-merging.md)).
+- **Measured time and time limit**: In testing on five finished issues of 2 to 30 leaves, `harden` runs took **10 to 20 minutes** per issue. As a hard cap, slot D's systemd scope enforces a **45-minute** time limit.
+- **Safe drop (leaf lands as reviewed)**: If slot D's terminal is lost, its start, worktree setup, or prompt delivery fails, its harness reports an `hc` error, it ends three turns without reporting, or it reaches the 45-minute limit, the leaf is neither held nor failed. Akrogon drops D: nothing D started still runs (while A, B, and C keep running), the branch and worktree are restored to the entry head with untracked non-ignored files removed, the drop reason is recorded, and the leaf returns to `merge` and lands as it was reviewed with no further command. If slot D's commits later cause a `conflict`, `red` check, or refused `gate` at landing, Akrogon strips D's commits once and retries the leaf in `merge` as reviewed (see [Merging](10-merging.md#when-checks-go-red-or-a-gate-refuses)).
+
+### Turning `harden` on, changing its recipe, and turning it off
+
+`harden` runs only when a config file sets `slots.d`. It is **off when no file sets `d`**. Akrogon looks up `d` in the same nearest-wins order as `a`, `b`, and `c` (every harness named must exist under `harnesses:` in `~/.akrogon/config.yaml`, and changing the config mid-visit does not change a running D's recorded recipe):
+
+1. **One issue** (`issues/open/<issue>/ISSUE.md` or `issues/open/<epic>/<issue>/ISSUE.md`): add a front matter block at line 1 of `ISSUE.md` (sample recipe; pick any declared harness, model, and effort):
+
+```markdown
+---
+slots:
+  d: { harness: claude, model: <model>, effort: <effort> }
+---
+```
+
+2. **One epic** (`issues/open/<epic>/EPIC.md`): add the same `slots:` front matter block at line 1 of `EPIC.md` to set slot D for every issue in that epic (an `ISSUE.md` inside the epic overrides it).
+3. **One repository** (`issues/config.yaml`): add `d:` under `slots:` in `issues/config.yaml` (sample recipe):
+
+```yaml
+slots:
+  d: { harness: codex, model: <model>, effort: <effort> }
+```
+
+4. **Every repository on the machine** (`~/.akrogon/config.yaml`): add `d:` under `slots:` in `~/.akrogon/config.yaml` (sample recipe):
+
+```yaml
+slots:
+  d: { harness: claude, model: <model>, effort: <effort> }
+```
+
+Each file takes a complete `{ harness, model, effort }` recipe, so putting `d:` in `issues/config.yaml`, `EPIC.md`, or `ISSUE.md` uses a different harness, model, or effort for that repository, epic, or issue.
+
+**Turning `harden` off**: remove the `d:` line from the file where it stands. No nearer file can switch `d` off once a higher file sets it (for example, `issues/config.yaml`, `EPIC.md`, or `ISSUE.md` can change the recipe set in `~/.akrogon/config.yaml`, not disable it).
 
 ## Slot A (the builder)
 
@@ -165,7 +209,7 @@ On every re-check after a repair round (**`fix_rounds > 0`**), **only slot B** r
 
 ## Watching progress from `t-client-portal`
 
-![Three commands run from t-client-portal. akrogon status shows the whole repository board: the listener live or down, Failed: and Missing: lines, a table of every open leaf and parked issue or epic, and any waiting check run line of this repo. akrogon status csv-export shows one leaf in detail: its state.yaml, flags, History: and the next harness, model and effort. akrogon log prints a saved run-check or verify log by its path. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/watching-progress.svg)
+![Three commands run from t-client-portal. akrogon status shows the whole repository board: the listener live or down, Failed: and Missing: lines, a table of every open leaf and parked issue or epic, and any waiting check run line of this repo. akrogon status csv-export shows one leaf in detail: its state.yaml, flags, History: and the next harness, model and effort. akrogon log prints a saved run-check or verify log by its path. Slot C attacks beside slot B in the first review when slots.c is configured, and slot D hardens the finished issue before its last leaf lands when slots.d is configured.](../pictures/watching-progress.svg)
 
 Check the whole repository board at any time from `t-client-portal`:
 
@@ -173,7 +217,7 @@ Check the whole repository board at any time from `t-client-portal`:
 akrogon status
 ```
 
-This prints whether `akrogon-listener.service` is `live` or `down`, any `Failed:` or `Missing:` lines, a run line while any check run of this repository waits (including one held behind a land run), and a table showing every open leaf's `PHASE`, elapsed `TIME`, `BLOCKED BY`, `NOTE` (active busy timers, verdicts, fix rounds, `land`, `broadcast pending`), and merge `TURN`, plus a `parked` row for every parked issue or epic. `akrogon status --charts` here shows only this repository's chart table and run-line block, with no `waiting steps:` line. Outside a repository, `akrogon status` covers every registered repository.
+This prints whether `akrogon-listener.service` is `live` or `down`, any `Failed:` or `Missing:` lines, a run line while any check run of this repository waits (including one held behind a land run), and a table showing every open leaf's `PHASE` (including `harden`), elapsed `TIME`, `BLOCKED BY`, `NOTE` (active busy timers, verdicts, fix rounds, `land`, `D dropped "<reason>"`, `broadcast pending`), and merge `TURN`, plus a `parked` row for every parked issue or epic. `akrogon status --charts` here shows only this repository's chart table and run-line block, with no `waiting steps:` line. Outside a repository, `akrogon status` covers every registered repository.
 
 Plain `akrogon status` also prints, per repository, one `waiting steps: <charts>` line naming every chart (in either layout, ended or open) whose `## Waiting steps` holds a step. Inside a registered repository these lines cover only that repository; outside one they cover every registered repository. Charts record work owed later there, while `## Off route` holds exclusions only. `akrogon prune` leaves a chart holding a waiting step untouched, so the owed work survives the records cut.
 
@@ -183,7 +227,7 @@ To inspect one leaf in detail:
 akrogon status csv-export
 ```
 
-This prints `csv-export`'s full `state.yaml`, pause/stop/land/broadcast flags, any `Missing:` lines, the last 10 `History:` phase transitions, the path to `plan.md`, and which `harness`, `model`, and `effort` will start next for seats A and B, plus C when configured. During review, the recorded recipe in `state.yaml` determines whether C appears and which model it uses.
+This prints `csv-export`'s full `state.yaml`, pause/stop/land/broadcast flags, any `Missing:` lines, the last 10 `History:` phase transitions, the path to `plan.md`, and which `harness`, `model`, and `effort` will start next for seats A and B, plus C and D when configured. During review, the recorded `c_recipe` in `state.yaml` decides whether C appears and which model it uses; during `harden`, the recorded `harden.recipe` in `state.yaml` decides D.
 
 Every `akrogon run-check` and `akrogon verify` run prints a saved log path. Print any recorded log from any directory with:
 

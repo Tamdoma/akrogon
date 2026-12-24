@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460" role="img" aria-labelledby="t d">
   <title id="t">Task tabs</title>
-  <desc id="d">The client-portal space with its three permanent tabs and one temporary task tab, csv-export, holding slot A, the builder, and slot B, the reviewer. akrogon next opens it, merging closes it, a stopped task shows as csv-export failed, and herdr-core keeps the terminals running when the window closes. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.</desc>
+  <desc id="d">The client-portal space with its three permanent tabs and one temporary task tab, csv-export, holding slot A, the builder, on the left and slot B, the reviewer, on the right. akrogon next opens it, merging closes it, a stopped task shows as csv-export failed, and herdr-core keeps the terminals running when the window closes. Slot C stacks below B in the first review when slots.c is configured, and slot D stacks at the bottom of the right column during harden when slots.d is configured.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -43,13 +43,14 @@
   <!-- the task tab -->
   <path class="key" d="M710 168 V144 Q710 136 718 136 H852 Q860 136 860 144 V160 H912 Q920 160 920 168 V262 Q920 270 912 270 H718 Q710 270 710 262 Z"/>
   <text class="mono" x="724" y="153">csv-export</text>
-  <text class="soft" x="726" y="186">temporary task tab</text>
-  <rect class="box" x="720" y="198" width="91" height="56" rx="8"/>
-  <text x="765.5" y="221" text-anchor="middle">slot A</text>
-  <text class="soft" x="765.5" y="240" text-anchor="middle">the builder</text>
-  <rect class="box" x="819" y="198" width="91" height="56" rx="8"/>
-  <text x="864.5" y="221" text-anchor="middle">slot B</text>
-  <text class="soft" x="864.5" y="240" text-anchor="middle">the reviewer</text>
+  <text class="soft" x="726" y="182">temporary task tab</text>
+  <rect class="box" x="720" y="192" width="91" height="68" rx="8"/>
+  <text x="765.5" y="222" text-anchor="middle">slot A</text>
+  <text class="soft" x="765.5" y="241" text-anchor="middle">the builder</text>
+  <rect class="box" x="819" y="192" width="91" height="36" rx="8"/>
+  <text x="864.5" y="215" text-anchor="middle">slot B</text>
+  <rect class="box" x="819" y="232" width="91" height="28" rx="8" stroke-dasharray="3 4"/>
+  <text class="soft" x="864.5" y="250" text-anchor="middle">opt. C, D</text>
 
   <!-- what happens to the task tab -->
   <rect class="box" x="41" y="308" width="210" height="76" rx="9"/>

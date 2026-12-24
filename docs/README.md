@@ -20,11 +20,11 @@ Read the 12 guide pages in order to learn Akrogon end to end, check [Other tools
 
 ### 3. Lifecycle
 
-9. [The lifecycle: how work runs](guide/09-lifecycle.md): start tasks with `akrogon next`, follow slot A and slot B (plus slot C in a first review when configured) through planning, building, review, and repair, and watch status.
+9. [The lifecycle: how work runs](guide/09-lifecycle.md): start tasks with `akrogon next`, follow slot A and slot B (plus slot C in a first review and slot D in whole-issue hardening when configured) through planning, building, review, repair, and hardening, and watch status.
 
 ### 4. Merging
 
-10. [Merging and announcements](guide/10-merging.md): one merge turn per repository, command-owned landing, merge exits, issue completion, and Discord updates.
+10. [Merging and announcements](guide/10-merging.md): one merge turn per repository, optional whole-issue `harden` before an issue's last leaf lands, command-owned landing, merge exits, issue completion, and Discord updates.
 
 ### 5. While you are away and when work stops
 

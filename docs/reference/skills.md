@@ -5,9 +5,9 @@ A skill is a set of instructions an agent follows for one kind of job. Each one 
 There are two kinds:
 
 - **Skills you start yourself.** You type them in an agent session, for example `/chart-issues` or `/seed-issue`.
-- **Skills the `akrogon` command starts.** When a leaf moves to a new phase, the command sends a prompt to a seat's pane. Seat A and seat B (slot A and slot B in the guide) are the execution seats. They plan, build, review and repair leaves. When a config names a `slots.c` recipe, a third execution seat, slot C (the attacker), also runs in a leaf's first review. You do not type these skills during normal work.
+- **Skills the `akrogon` command starts.** When a leaf moves to a new phase, the command sends a prompt to a seat's pane. Seat A and seat B (slot A and slot B in the guide) are the execution seats. They plan, build, review and repair leaves. When a config names a `slots.c` recipe, a third execution seat, slot C (the attacker), also runs in a leaf's first review. When a config names a `slots.d` recipe, a fourth execution seat, slot D, runs one whole-issue `harden` visit before an issue's last leaf lands. You do not type these skills during normal work.
 
-Chart consultants are different from seats A, B and C. A consultant is an hc terminal (B, C, D and so on), started by the door as its child or supplied by the operator, that chart-issues asks for an independent view while it plans a chart. Consultants help decide what to build. Execution seats do the leaf work after handoff.
+Chart consultants are different from seats A, B, C and D. A consultant is an hc terminal (B, C, D and so on), started by the door as its child or supplied by the operator, that chart-issues asks for an independent view while it plans a chart. Consultants help decide what to build. Execution seats do the leaf work after handoff.
 
 [`skills/lesson-rule.md`](../../skills/lesson-rule.md), [`skills/lifecycle-rules.md`](../../skills/lifecycle-rules.md) and [`skills/chart-check.md`](../../skills/chart-check.md) are shared rule files, not skills you run. Every skill follows `lesson-rule.md` when it writes a lesson into `learnings/`. `plan-issue`, `implement-issue`, `check-issue` and the chart door read `lifecycle-rules.md` for shared lifecycle rules. `chart-issues` and `revisit-issues` read `chart-check.md` for the shared chart check.
 
@@ -60,9 +60,16 @@ Chart consultants are different from seats A, B and C. A consultant is an hc ter
 - **Who starts it:** the command, dispatching slot C beside B in the same pass on the same head. A C that cannot finish is dropped and the leaf goes on with B's verdict.
 - **Source:** [`skills/attack-issue/SKILL.md`](../../skills/attack-issue/SKILL.md)
 
+## harden-issue
+
+- **Result:** fix commits (one per proven serious fault) and `harden-D.md` in the leaf folder, or `harden-D.md` reporting nothing found, ending with `akrogon phase <slug> merge --slot D`. Fixes only serious faults (lost work, wrong result, leaked secret, wasted money or stuck run) after making each happen first; writes smaller faults down and opens no new issue.
+- **When to use:** the last unmerged Lifecycle leaf of an issue when a `slots.d` recipe resolves and no leaf of that issue has had `harden` yet.
+- **Who starts it:** the command, from the merge turn, once per issue. Never started manually (`akrogon seat` refuses D). If D cannot finish, it is dropped and the leaf lands as reviewed.
+- **Source:** [`skills/harden-issue/SKILL.md`](../../skills/harden-issue/SKILL.md)
+
 ## merge-issue
 
-- **Result:** the reference for the command-owned merge phase: the merge turn's batch and rebase, the `akrogon land` run that verifies, gates and pushes, each `merge_exit` into `check.repair` or `failed`, and the operator's slot-less `akrogon phase <slug> merged`. Merge holds no seat, so no prompt names this skill.
+- **Result:** the reference for the command-owned merge phase: the merge turn's batch and rebase, entering `harden` once per issue before its last leaf lands when `slots.d` resolves, the `akrogon land` run that verifies, gates and pushes, each `merge_exit` into `check.repair` or `failed` (stripping slot D's commits once and retrying in `merge` on `red`, `gate` or `conflict`), and the operator's slot-less `akrogon phase <slug> merged`. Merge holds no seat, so no prompt names this skill.
 - **When to use:** to understand or intervene in a leaf's merge: a held batch, a merge exit the repair seat reported, or a `failed` merge leaf's recovery.
 - **Who starts it:** nobody. It documents what the command runs.
 - **Source:** [`skills/merge-issue/SKILL.md`](../../skills/merge-issue/SKILL.md)

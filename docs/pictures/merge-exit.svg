@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-labelledby="t d">
   <title id="t">When checks go red or a gate refuses</title>
-  <desc id="d">Four merge-exit causes (red, gate, conflict, dirty) move the leaf to check.repair. On red, the main-red cover and the repeated-red base check run first, and a covered head lands. In check.repair, slot B repairs and returns to merge, hands the fix to slot A in check.fix, returns a flaky red unchanged, or stops in failed on a main red.</desc>
+  <desc id="d">Four merge-exit causes (red, gate, conflict, dirty) move the leaf to check.repair, except that red, gate or conflict over slot D's reported commits with a clean worktree strips D's commits once and retries in merge as reviewed. On red, the main-red cover and the repeated-red base check run first, and a covered head lands. In check.repair, slot B repairs and returns to merge, hands the fix to slot A in check.fix, returns a flaky red unchanged, or stops in failed on a main red.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -21,7 +21,7 @@
   <rect x="0.75" y="0.75" width="958.5" height="518.5" rx="14" fill="#f4f1e6" stroke="#c4c0b3" stroke-width="1.5"/>
 
   <text class="h" x="32" y="48">When checks go red or a gate refuses</text>
-  <text class="soft" x="32" y="74">Any uncovered red, refused gate, conflict or dirty worktree moves the leaf to check.repair</text>
+  <text class="soft" x="32" y="74">Uncovered red, refused gate, conflict or dirty worktree move to check.repair (slot D commits strip once first on red, gate or conflict)</text>
 
   <rect class="box" x="32" y="120" width="180" height="56" rx="9"/>
   <text class="mono" x="48" y="144">merge-exit=red</text>
@@ -76,7 +76,8 @@
   <text class="soft" x="706" y="396">a main-caused red,</text>
   <text class="soft" x="706" y="414">evidence in review-B.md</text>
 
-  <text class="soft" x="32" y="470">state.merge_exit clears when the leaf leaves check.repair.</text>
+  <text class="soft" x="32" y="454">On red, gate or conflict with slot D commits and a clean worktree, D's commits strip once and merge retries (dirty never strips).</text>
+  <text class="soft" x="32" y="476">state.merge_exit clears when the leaf leaves check.repair.</text>
 
   <g transform="translate(838 498)"><title>Tamdoma</title>
   <text x="0" y="0" text-anchor="end" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: .04em; fill: #5e7355;">created by</text>

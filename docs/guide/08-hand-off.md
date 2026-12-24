@@ -17,7 +17,7 @@ A chart becomes ready for hand-off only when no open fork and no **Fog** item re
 
 Before writing task files under `issues/open/`, the charting agent refreshes destination GitHub issues (`akrogon pull`), checks for duplicate issues or folder collisions, runs `akrogon preflight` (which checks that your remote repository, its default branch, and your local tracking copy exist), and presents one **hand-off review** in your `c-` tab. (Under Semi-autopilot and Full autopilot, the charting agent prints the same review in its terminal and answers it itself.)
 
-![The hand-off review card: task tree with csv-export and scheduled-email blocked by csv-export, destination repo, settled decisions, grants, models for slot A and slot B, Build route choice, usage and live-run estimates. After you approve, consultants check the task files once and the charting agent fixes every finding the task shows right itself with no second check. On Lifecycle the checked files are copied into issues/open/ with state.yaml last; on Direct they are written there first, checked in place, and akrogon direct writes state.yaml. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/hand-off-review.svg)
+![The hand-off review card: task tree with csv-export and scheduled-email blocked by csv-export, destination repo, settled decisions, grants, models for slot A and slot B, Build route choice, usage and live-run estimates. After you approve, consultants check the task files once and the charting agent fixes every finding the task shows right itself with no second check. On Lifecycle the checked files are copied into issues/open/ with state.yaml last; on Direct they are written there first, checked in place, and akrogon direct writes state.yaml. Slot C attacks beside slot B in the first review when slots.c is configured, and slot D hardens the finished issue before its last leaf lands when slots.d is configured.](../pictures/hand-off-review.svg)
 
 Using `client-portal`'s **weekly client report export** as an example, the review shows:
 
@@ -41,7 +41,7 @@ issues/open/weekly-client-report/
 - **Scope and destination repository**: which registered repo receives the tasks (`client-portal`).
 - **Settled decisions and seed decisions**: a concise recap of the choices locked into the contracts.
 - **Confirmed grants**: any scoped live-account permissions (for example, your staging email send grant for `staging-reports@agency.example`).
-- **Effective seats**: which models will run **slot A (the builder)** and **slot B (the reviewer)**, plus **slot C (the attacker)** in the first review when a `slots.c` recipe resolves for the leaf. Only when the work is model-sensitive does the review ask whether to write a custom `slots:` block at the top of `ISSUE.md` or `EPIC.md`; otherwise it uses your repository defaults.
+- **Effective seats**: which models will run **slot A (the builder)** and **slot B (the reviewer)**, plus **slot C (the attacker)** in the first review when a `slots.c` recipe resolves and **slot D** for whole-issue hardening when a `slots.d` recipe resolves for the leaf. Only when the work is model-sensitive does the review ask whether to write a custom `slots:` block (`a`, `b`, `c`, or `d`) at the top of `ISSUE.md` or `EPIC.md`; otherwise it uses your repository defaults.
 - **Build route choice**: either the route question (`lifecycle` or `direct`, with the charting agent's recommendation) or the one-line reason [Direct](07-build-route.md) is not offered. For `weekly-client-report`, Direct is refused because it spans two tasks and needs `POSTMARK_API_KEY` plus a staging email grant.
 - **Usage summary**: turn count, operator wait time, and measured token output from `USAGE.md`; a claude seat's output includes its subagents' output, named beside it, and a codex, pi or agy seat shows its subagents as unmeasured.
 - **Live-run estimates and pre-existing proofs**: for any task needing live runs, an estimated session count and duration; plus one line per task listing every pre-existing assumption with the proof that checked it (and anything cut).
@@ -56,7 +56,7 @@ If consultants are active, once you approve the review, the charting agent write
 
 ### On the Lifecycle route
 
-**At the end of a Lifecycle chart, the charting agent hands off written task contracts under `issues/open/` for a fresh slot A (the builder) and slot B (the reviewer), with slot C beside B in the first review when configured. It does not start the work.**
+**At the end of a Lifecycle chart, the charting agent hands off written task contracts under `issues/open/` for a fresh slot A (the builder) and slot B (the reviewer), with slot C beside B in the first review when `slots.c` is configured and slot D running whole-issue `harden` before an issue's last leaf lands when `slots.d` is configured. It does not start the work.**
 
 Specifically:
 

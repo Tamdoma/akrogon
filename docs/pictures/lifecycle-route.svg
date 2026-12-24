@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-labelledby="t d">
   <title id="t">Lifecycle</title>
-  <desc id="d">On Lifecycle, the charting agent writes brief.md, design.md, readiness.yaml and state.yaml under issues/open/ and stops. You run akrogon next, a fresh slot A plans and builds and a fresh slot B reviews in their own herdr tab, and the work lands. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.</desc>
+  <desc id="d">On Lifecycle, the charting agent writes brief.md, design.md, readiness.yaml and state.yaml under issues/open/ and stops. You run akrogon next, a fresh slot A plans and builds and a fresh slot B reviews in their own herdr tab, and the work lands. Slot C attacks beside slot B in the first review when slots.c is configured, and slot D hardens the finished issue once before its last leaf lands when slots.d is configured.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -58,6 +58,8 @@
   <rect class="key" x="818" y="160" width="110" height="80" rx="9"/>
   <text x="873" y="194" text-anchor="middle">The work</text>
   <text x="873" y="214" text-anchor="middle">lands</text>
+
+  <text class="soft" x="32" y="334">Optional: slot C in first review (slots.c); slot D in harden before an issue's last leaf lands (slots.d).</text>
 
   <g transform="translate(838 338)"><title>Tamdoma</title>
   <text x="0" y="0" text-anchor="end" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: .04em; fill: #5e7355;">created by</text>

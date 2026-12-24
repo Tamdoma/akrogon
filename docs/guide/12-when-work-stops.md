@@ -16,7 +16,7 @@ A seat stops a leaf whenever it hits something only a person can supply or decid
 akrogon phase scheduled-email failed --slot A --reason "<what blocks the work>"
 ```
 
-and ends its pass without waiting in chat. (Akrogon itself can also move a leaf to `failed` if a seat ends 3 turns silently without reporting, is lost 3 times before ending a turn, has slot B reported in hc `error` twice in one review or repair phase (the first error restarts B with the same prompt), or hits a non-refusal git push error during `akrogon land`. Slot C never fails a leaf this way: at the same bounds, and on its own `failed` call, C is dropped with the reason recorded and the leaf goes on with B's verdict.)
+and ends its pass without waiting in chat. (Akrogon itself can also move a leaf to `failed` if a seat ends 3 turns silently without reporting, is lost 3 times before ending a turn, has slot B reported in hc `error` twice in one review or repair phase (the first error restarts B with the same prompt), or hits a non-refusal git push error during `akrogon land`. Slot C never fails a leaf this way: at the same bounds, and on its own `failed` call, C is dropped with the reason recorded and the leaf goes on with B's verdict. Slot D never moves a leaf to `failed` either: `harden` has no `failed` move, and on any fault or its 45-minute limit Akrogon drops D, restores the branch and worktree to entry, and returns the leaf to `merge` to land as reviewed.)
 
 When a leaf moves to `failed`, Akrogon records the `failure` field in `state.yaml`, sends an attention desktop notice, and renames the leaf's herdr tab to `scheduled-email failed`. `akrogon next` gives it no further work until you recover it.
 
@@ -48,7 +48,7 @@ From your `t-client-portal` tab:
    akrogon phase scheduled-email implement
    ```
 
-   Only the operator can recover a failed leaf; any `akrogon phase` call carrying `--slot` on a failed leaf is refused. Pick the active phase that matches the remaining work (`plan.synthesis`, `implement`, `check.review`, `check.repair`, `check.fix`, or `merge`; never `merged`).
+   Only the operator can recover a failed leaf; any `akrogon phase` call carrying `--slot` on a failed leaf is refused. Pick the active phase that matches the remaining work (`plan.synthesis`, `implement`, `check.review`, `check.repair`, `check.fix`, or `merge`; never `merged` or `harden`).
 
    **Never edit `state.yaml` by hand** to clear a failure. Akrogon writes `state.yaml` read-only so commands own those fields. Using `akrogon phase` clears `failure`, removes any pending failed notice, renames the tab back to `scheduled-email`, and **keeps `fix_rounds`**. Slot B handles every review round, with slot C beside it only in a first review visit; a recovery into `check.review` before any `check.fix` records C anew when a recipe resolves. Recovery straight into `check.review` or `merge` still runs the `Test-Change:` checks.
 
@@ -140,7 +140,7 @@ Resume a stopped leaf with:
 akrogon start scheduled-email
 ```
 
-`akrogon start` clears the stopped mark and immediately runs `akrogon next` for that leaf (exiting with an error if the leaf is not stopped).
+`akrogon start` clears the stopped mark and immediately runs `akrogon next` for that leaf (exiting with an error if the leaf is not stopped). For a leaf stopped during `harden` after slot D started, `akrogon start` drops D, restores branch and worktree to entry, and returns the leaf to `merge` to land as reviewed (see [State and phases](../reference/state-and-phases.md#slot-d-drops-time-limit-and-stopstart)).
 
 ### Stop one check run or verify pass
 

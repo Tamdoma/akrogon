@@ -2,7 +2,7 @@
 
 Akrogon reads its settings from three places. This page says what each place holds and which one wins when two of them set the same seat. The rules live in [src/config.ts](../../src/config.ts).
 
-Seats `a` and `b` are each looked up in `ISSUE.md`, then `EPIC.md`, then the repo `issues/config.yaml`, then the machine `config.yaml`. The first file that sets the seat wins. Seat `c` (the optional slot C attacker) uses the same lookup, but no file needs to set it: with no `c` anywhere, leaves run with B alone as before.
+Seats `a` and `b` are each looked up in `ISSUE.md`, then `EPIC.md`, then the repo `issues/config.yaml`, then the machine `config.yaml`. The first file that sets the seat wins. Seat `c` (the optional slot C attacker) and seat `d` (the optional slot D hardening seat) use the same lookup, but no file needs to set them: with no `c` anywhere, leaves run with B alone; with no `d` anywhere, issues land without `harden`. No nearer file can switch off a `c` or `d` set higher up; remove the line where it stands.
 
 To see the settings that apply where you stand, run:
 
@@ -10,7 +10,7 @@ To see the settings that apply where you stand, run:
 akrogon config
 ```
 
-It prints the machine settings, the repo settings and the seats after the lookup below, with `c` printed only when one resolves. Run it inside a leaf worktree to see that leaf's seats. During review, the worktree shows the C recipe recorded in `state.yaml` for that visit and omits C if the visit has none.
+It prints the machine settings, the repo settings and the seats after the lookup below, with `c` and `d` printed only when they resolve. Run it inside a leaf worktree to see that leaf's seats. During review, the worktree shows the C recipe recorded in `state.yaml` for that visit and omits C if the visit has none; during `harden`, it shows the D recipe recorded in `state.yaml` (`harden.recipe`).
 
 ## The three places
 
@@ -25,7 +25,7 @@ Akrogon looks for `config.yaml` in its home folder. The home folder is `$AKROGON
 | Key | What it does |
 | --- | --- |
 | `max_active` | How many leaves may run at once across all registered repos. When that many are running, akrogon starts no new leaf. Work already running is not stopped. Leaves waiting in the merge phase do not count. A positive whole number. Default 3. |
-| `slots` | The default seats `a` and `b`, the optional `c` attacker recipe, and the watch `consultant` recipe. `a`, `b` and `consultant` are required, and every akrogon command refuses a file missing one, naming the file and the key; Omitting `c` here leaves the machine default unset. A repo, epic or issue can still supply it. Each is a `harness`, a `model` and an `effort`. `consultant` is the recipe `akrogon seat --watch-consultant` starts; it is read from this file only, and its harness must be listed in `harnesses`. A present `c` harness must be listed here too. |
+| `slots` | The default seats `a` and `b`, the optional `c` attacker recipe, the optional `d` hardening recipe, and the watch `consultant` recipe. `a`, `b` and `consultant` are required, and every akrogon command refuses a file missing one, naming the file and the key. Omitting `c` or `d` here leaves that machine default unset; a repo, epic or issue can still supply it. Each is a `harness`, a `model` and an `effort`. `consultant` is the recipe `akrogon seat --watch-consultant` starts; it is read from this file only, and its harness must be listed in `harnesses`. A present `c` or `d` harness must be listed here too. |
 | `harnesses` | Maps a harness name to the command that starts it. `{model}` and `{effort}` in the command are filled from the seat. The command must start with the harness name. Every seat's harness must have an entry here. For a `claude` line, akrogon merges `permissions.denyInsteadOfPrompting: true` into the line's one `--settings` JSON object or adds it when the line has none. A `claude` line it cannot merge without dropping a setting (a non-object or missing value, a non-object `permissions`, more than one `--settings`, or a `--` token) is refused at launch naming the operand. Akrogon also adds `--disallowedTools=AskUserQuestion` to a `claude` line and `--session-id <uuid>` to a `pi` line. |
 | `toolkits` | Test toolkit choices per language, for example `<language>: <runner>`. Setup reads them when a repo has no tests. Default empty. |
 | `repos` | Maps a repo name to its checkout folder. A relative path is read from the akrogon home folder, and `~` means your home folder. Default empty. |
@@ -39,6 +39,8 @@ slots:
   b: { harness: codex, model: <model>, effort: <effort> }
   # Optional: add this line to run a slot C attacker beside B in first reviews.
   c: { harness: codex, model: <model>, effort: <effort> }
+  # Optional (sample): add a d line to run slot D (harden) once per issue before its last leaf lands.
+  d: { harness: <harness>, model: <model>, effort: <effort> }
   # The recipe `akrogon seat --watch-consultant` starts.
   consultant: { harness: agy, model: <model>, effort: <effort> }
 harnesses:
@@ -75,7 +77,7 @@ Each registered checkout has `issues/config.yaml`. The [init-akrogon skill](../.
 | `tools` | Command-line tools whose path and version akrogon records at the start of each merge. A missing tool stops the merge. Default empty. |
 | `grounding` | Where agents find the repo's docs. `index` is optional; when set, it names the top index file, which must exist and not be empty. `docs`, `surfaces` and `indexed_scopes` are optional lists. Write `none` to have no grounding. |
 | `broadcast` | Optional. `discord.webhook_env` lists the environment variable names that hold Discord webhook URLs for completion updates. |
-| `slots` | Optional seat overrides for this repo, `a`, `b`, `c` or any combination. A `c` here turns the attacker on for this repo's leaves unless a nearer file overrides it. |
+| `slots` | Optional seat overrides for this repo, `a`, `b`, `c`, `d` or any combination. A `c` here turns the attacker on for this repo's leaves unless a nearer file overrides it; a `d` here turns `harden` on for this repo's issues (or overrides a machine `d`), and no nearer file can unset it. |
 
 Checks run on every leaf, while merge checks run only when a leaf lands.
 
@@ -106,7 +108,7 @@ slots:
 
 ## slots front matter in ISSUE.md or EPIC.md
 
-An issue or epic can set its own seats. The block must be the very first thing in the file: line one is `---`, and a later `---` closes it. The block may hold only `slots:`, with `a`, `b`, `c` or any combination; `consultant` is refused there. A file with no block is skipped. A broken block stops akrogon with an error that names the file.
+An issue or epic can set its own seats. The block must be the very first thing in the file: line one is `---`, and a later `---` closes it. The block may hold only `slots:`, with `a`, `b`, `c`, `d` or any combination; `consultant` is refused there. A file with no block is skipped. A broken block stops akrogon with an error that names the file.
 
 ```markdown
 ---
@@ -118,7 +120,7 @@ slots:
 
 ## Which seat wins
 
-Akrogon looks up seat `a`, seat `b` and seat `c` separately. For each seat it checks these files in order and takes the first one that sets that seat (`c` simply stays unset when no file sets it):
+Akrogon looks up seat `a`, seat `b`, seat `c` and seat `d` separately. For each seat it checks these files in order and takes the first one that sets that seat (`c` and `d` stay unset when no file sets them; no nearer file can switch off a `c` or `d` set higher up, so remove the line where it stands to turn it off):
 
 1. The issue's `ISSUE.md`.
 2. The epic's `EPIC.md`, only when the issue sits inside an epic.
@@ -127,7 +129,7 @@ Akrogon looks up seat `a`, seat `b` and seat `c` separately. For each seat it ch
 
 Akrogon finds the files from the leaf's folder under `issues/open` or `issues/closed`. A leaf at `<issue>/<leaf>` uses `<issue>/ISSUE.md`. A leaf at `<epic>/<issue>/<leaf>` uses `<epic>/<issue>/ISSUE.md`, then `<epic>/EPIC.md`. Outside a leaf, only the repo and machine files count.
 
-A seat is always taken whole. If `ISSUE.md` sets seat `a`, its `harness`, `model` and `effort` all come from `ISSUE.md`. No field is mixed in from a lower file. Seat `b` (and `c`, when set) can still come from a different file.
+A seat is always taken whole. If `ISSUE.md` sets seat `a`, its `harness`, `model` and `effort` all come from `ISSUE.md`. No field is mixed in from a lower file. Seat `b` (and `c` or `d`, when set) can still come from a different file.
 
 The winning seat's harness must be listed in the machine `harnesses`. If it is not, akrogon stops with an error.
 

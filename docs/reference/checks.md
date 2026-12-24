@@ -43,7 +43,7 @@ From launch, the command's stdout and stderr also stream into two files in the s
 capture <name>: <out> <err>
 ```
 
-It claims no exit code; the `check` line still prints after the command ends. The pair stays live while the run-check wrapper or a descendant holding capture-out's stdout fd lives, told by one shared flock on the opened capture-out. When the check log publishes, the capture files fold into it and are removed. If the run is killed, the capture files stay behind with the output so far and no `check` line, `check_end` or verify receipt is produced; `akrogon log` reads them by their plain path. A pair left on disk with no live holder is abandoned: `akrogon phase` refuses a leaf's non-failed move while one sits in the leaf folder without a non-blank `cleared-<run>.md` beside it, naming each pair's out and err paths and the `cleared-<run>.md` to write; a move to `failed` and operator recovery from `failed` stay open.
+It claims no exit code; the `check` line still prints after the command ends. The pair stays live while the run-check wrapper or a descendant holding capture-out's stdout fd lives, told by one shared flock on the opened capture-out. When the check log publishes, the capture files fold into it and are removed. If the run is killed, the capture files stay behind with the output so far and no `check` line, `check_end` or verify receipt is produced; `akrogon log` reads them by their plain path. A pair left on disk with no live holder is abandoned: `akrogon phase` refuses a leaf's non-failed move while one sits in the leaf folder without a non-blank `cleared-<run>.md` beside it, naming each pair's out and err paths and the `cleared-<run>.md` to write; a move to `failed` and operator recovery from `failed` stay open (and when slot D is dropped after `harden.started`, Akrogon writes `cleared-<run>.md` for abandoned captures created during D's visit so the drop returns cleanly to `merge`).
 
 Every live capture holds the owner folder's `.lock` file, which owner completion also takes, so it waits until no capture is live before it moves the folder. A `phase <slug> merged` call made on that owner from inside one of its own run-check captures is refused instead, before any waiting.
 
@@ -77,6 +77,8 @@ These phase moves need a green receipt for the current commit:
 | Any move into `check.review`                                         | `leaf`  |
 | `check.repair` to `merge` (skipped when the leaf returns unedited after a red merge exit; a direct leaf is allowed only that unedited return) | `leaf`  |
 | `merged`, including `akrogon land` and the operator's slot-less call | `merge` |
+
+Slot D's `harden` to `merge` move requires no extra leaf `akrogon verify` receipt: the merge checks judge D's commits.
 
 The gate accepts a completed run on the same tree with every expected command green, or a qualifying [linked-base known-red receipt](#known-red). It uses the move's command list and never stitches together head entries across runs.
 

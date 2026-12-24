@@ -13,9 +13,9 @@ Once a chart has no open questions left, Akrogon supports two Build routes: **Di
 | Build route | Who builds (slot A) | Who reviews (slot B) | When it is offered | Best fit |
 |---|---|---|---|---|
 | **Direct** | The charting agent itself, in a separate worktree | The charting agent's first consultant (`B`) | **Only under No autopilot**, when all eligibility checks pass | One small, settled change (a fast feature as well as a bug fix) |
-| **Lifecycle** | A fresh **slot A (the builder)** in the task's tab | A fresh **slot B (the reviewer)** in the task's tab, with a **slot C attacker** beside B in the first review when a `slots.c` recipe is configured | Always available (the only route under Semi-autopilot and Full autopilot) | Larger features, multi-task work, work needing keys/grants/live runs, or anything charted on autopilot |
+| **Lifecycle** | A fresh **slot A (the builder)** in the task's tab | A fresh **slot B (the reviewer)** in the task's tab, with a **slot C attacker** beside B in the first review when `slots.c` is configured, plus an optional **slot D** hardening pass once per issue before its last leaf lands when `slots.d` is configured | Always available (the only route under Semi-autopilot and Full autopilot) | Larger features, multi-task work, work needing keys/grants/live runs, or anything charted on autopilot |
 
-![Direct: the charting agent builds as slot A in a worktree, consultant B reviews as slot B, and the merge queue lands the commit on the default branch. Lifecycle: contracts in issues/open/, then a fresh slot A and a fresh slot B in the task's one tab, and the same merge queue. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/routes-at-a-glance.svg)
+![Direct: the charting agent builds as slot A in a worktree, consultant B reviews as slot B, and the merge queue lands the commit on the default branch. Lifecycle: contracts in issues/open/, then a fresh slot A and a fresh slot B in the task's one tab, and the same merge queue. Slot C attacks beside slot B in the first review when slots.c is configured, and slot D hardens the finished issue once before its last leaf lands when slots.d is configured.](../pictures/routes-at-a-glance.svg)
 
 ## Direct
 
@@ -67,9 +67,9 @@ If the work outgrows Direct mid-build (a settled decision needs to change, an un
 
 ## Lifecycle
 
-On the **Lifecycle** route, the charting agent writes complete **task contracts** (`brief.md`, `design.md`, `readiness.yaml`, and `state.yaml` under `issues/open/`) so a **fresh slot A (the builder)** and a **fresh slot B (the reviewer)** can plan, build, review, and land the work in their own dedicated herdr tab. When a `slots.c` recipe resolves, a slot C attacker joins the first review beside B; direct leaves never have one.
+On the **Lifecycle** route, the charting agent writes complete **task contracts** (`brief.md`, `design.md`, `readiness.yaml`, and `state.yaml` under `issues/open/`) so a **fresh slot A (the builder)** and a **fresh slot B (the reviewer)** can plan, build, review, and land the work in their own dedicated herdr tab. When a `slots.c` recipe resolves, a slot C attacker joins the first review beside B; when a `slots.d` recipe resolves, slot D runs one automatic whole-issue `harden` pass before the last leaf of an issue lands. Direct leaves never run slot C or slot D.
 
-![On Lifecycle, the charting agent writes brief.md, design.md, readiness.yaml and state.yaml under issues/open/ and stops. You run akrogon next, a fresh slot A plans and builds and a fresh slot B reviews in their own herdr tab, and the work lands. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/lifecycle-route.svg)
+![On Lifecycle, the charting agent writes brief.md, design.md, readiness.yaml and state.yaml under issues/open/ and stops. You run akrogon next, a fresh slot A plans and builds and a fresh slot B reviews in their own herdr tab, and the work lands. Slot C attacks beside slot B in the first review when slots.c is configured, and slot D hardens the finished issue once before its last leaf lands when slots.d is configured.](../pictures/lifecycle-route.svg)
 
 **Example jobs that fit Lifecycle:**
 

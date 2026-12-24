@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" aria-labelledby="t d">
   <title id="t">Lifecycle phases at a glance</title>
-  <desc id="d">Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. Once all required reviewers finish, any fix sends it to check.repair. Only B reviewing alone can skip to check.fix when every Fix belongs to A. After check.fix, B reviews alone. Any active phase can stop in failed. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.</desc>
+  <desc id="d">Every Lifecycle leaf moves from plan.synthesis to implement to check.review to merge to merged. Once all required reviewers finish, any fix sends it to check.repair. Only B reviewing alone can skip to check.fix when every Fix belongs to A. After check.fix, B reviews alone. When slots.d is configured, the merge turn sends the last leaf of an issue from merge to harden (slot D) once per issue before landing, and harden returns to merge. Any active phase except harden can stop in failed; harden drops back to merge instead. Slot C attacks beside slot B in the first review when slots.c is configured.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -60,8 +60,19 @@
   <text class="code" x="482" y="272" text-anchor="middle">check.repair</text>
   <text class="soft" x="482" y="294" text-anchor="middle">slot B</text>
 
-  <path class="link arrow" d="M558 276 C640 276 666 240 666 171"/>
-  <text class="soft" x="680" y="232">all repaired</text>
+  <path class="link arrow" d="M558 276 C612 276 632 238 632 171"/>
+  <text class="soft" x="568" y="294">all repaired</text>
+
+  <path class="link arrow" d="M708 170 C708 206 838 206 838 241"/>
+  <text class="soft" x="844" y="200" text-anchor="middle">last leaf (slots.d)</text>
+
+  <rect class="box" x="784" y="244" width="148" height="64" rx="9" stroke-dasharray="4 4"/>
+  <text class="code" x="858" y="272" text-anchor="middle">harden</text>
+  <text class="soft" x="858" y="294" text-anchor="middle">slot D (optional)</text>
+
+  <path class="link arrow" d="M782 284 C702 284 684 244 684 171"/>
+  <text class="soft" x="858" y="328" text-anchor="middle">once per issue;</text>
+  <text class="soft" x="858" y="346" text-anchor="middle">drops to merge</text>
 
   <path class="link arrow" d="M406 276 H375"/>
   <text class="soft" x="390" y="328" text-anchor="middle">Handed to A</text>
@@ -75,8 +86,8 @@
   <path class="link arrow" d="M160 346 V377"/>
   <rect class="box" x="40" y="380" width="240" height="52" rx="9"/>
   <text class="code" x="160" y="411" text-anchor="middle">failed</text>
-  <text class="soft" x="300" y="402">any active phase can stop here when a seat</text>
-  <text class="soft" x="300" y="422">hits a blocker only a person can resolve</text>
+  <text class="soft" x="300" y="402">any active phase except harden can stop here</text>
+  <text class="soft" x="300" y="422">when a seat hits a blocker only a person can resolve</text>
 
   <g transform="translate(838 458)"><title>Tamdoma</title>
   <text x="0" y="0" text-anchor="end" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: .04em; fill: #5e7355;">created by</text>

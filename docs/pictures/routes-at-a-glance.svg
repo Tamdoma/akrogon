@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-labelledby="t d">
   <title id="t">Direct vs Lifecycle at a glance</title>
-  <desc id="d">Direct: the charting agent builds as slot A in a worktree, consultant B reviews as slot B, and the merge queue lands the commit on the default branch. Lifecycle: contracts in issues/open/, then a fresh slot A and a fresh slot B in the task's one tab, and the same merge queue. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.</desc>
+  <desc id="d">Direct: the charting agent builds as slot A in a worktree, consultant B reviews as slot B, and the merge queue lands the commit on the default branch. Lifecycle: contracts in issues/open/, then a fresh slot A and a fresh slot B in the task's one tab, and the same merge queue. Slot C attacks beside slot B in the first review when slots.c is configured, and slot D hardens the finished issue once before its last leaf lands when slots.d is configured.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -70,6 +70,8 @@
   <rect class="key" x="790" y="165" width="138" height="80" rx="9"/>
   <text x="859" y="200" text-anchor="middle">Default branch</text>
   <text class="soft" x="859" y="220" text-anchor="middle">tested commit</text>
+
+  <text class="soft" x="32" y="334">Lifecycle optional: slot C in first review (slots.c); slot D in harden before an issue's last leaf lands (slots.d).</text>
 
   <g transform="translate(838 338)"><title>Tamdoma</title>
   <text x="0" y="0" text-anchor="end" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: .04em; fill: #5e7355;">created by</text>

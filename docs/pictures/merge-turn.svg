@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-labelledby="t d">
   <title id="t">One merge turn per repository</title>
-  <desc id="d">Each repository has one merge queue. The holder, csv-export, lands onto origin/main while the leaves in places 2 and 3 wait untouched. Three rules order the queue: the active batch holder first, then the most unmerged dependents (csv-export blocks scheduled-email, so it lands first), then the earliest merge_stamp. The TURN column in akrogon status shows holder, 2 and 3.</desc>
+  <desc id="d">Each repository has one merge queue. The holder, csv-export, lands onto origin/main while the leaves in places 2 and 3 wait untouched. Three rules order the queue: the active batch holder first, then the most unmerged dependents (csv-export blocks scheduled-email, so it lands first), then the earliest merge_stamp. Returning from harden keeps its merge_stamp and does not count as a repair return. The TURN column in akrogon status shows holder, 2 and 3.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -64,6 +64,7 @@
   <text class="soft" x="540" y="346">the time the leaf entered merge</text>
   <text class="soft" x="520" y="398">A first return from repair keeps its merge_stamp.</text>
   <text class="soft" x="520" y="418">A second return mints a new one.</text>
+  <text class="soft" x="520" y="438">Returning from harden keeps it (not a repair return).</text>
 
   <g transform="translate(838 498)"><title>Tamdoma</title>
   <text x="0" y="0" text-anchor="end" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: .04em; fill: #5e7355;">created by</text>

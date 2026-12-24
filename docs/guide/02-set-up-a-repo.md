@@ -128,13 +128,20 @@ grounding:
   index: docs/reference-index.md
 ```
 
-![The issues/config.yaml card holds remote, default_branch, setup, checks, grounding.index and optional slots. Side notes: merge_checks run only at merge time and advisory never blocks. slots here override a, b and c for this repository, and consultant always comes from ~/.akrogon/config.yaml.](../pictures/repo-settings.svg)
+![The issues/config.yaml card holds remote, default_branch, setup, checks, grounding.index and optional slots. Side notes: merge_checks run only at merge time and advisory never blocks. slots here override a, b, c and d for this repository, and consultant always comes from ~/.akrogon/config.yaml.](../pictures/repo-settings.svg)
 
 - **`remote`** and **`default_branch`**: the Git remote and branch tasks branch from and land on (defaults: `origin` and `main`).
 - **`setup`**: optional command to install dependencies in each fresh task worktree (proposed automatically only when a lockfile such as `bun.lock`, `package-lock.json`, `pnpm-lock.yaml`, or `yarn.lock` is already committed in `HEAD`).
 - **`checks`**: named commands every task must pass before review and before merging. A red check blocks progress. Slower full suites go under `merge_checks` (which run only at merge time); non-blocking commands go under `advisory`. See [Checks](../reference/checks.md).
 - **`grounding.index`**: repository-relative path to the top docs index agents read first. See [Grounding](#grounding) below.
-- **`slots`** (optional): overrides `a`, `b`, `c`, or any combination for this repository only, using harnesses already declared in `~/.akrogon/config.yaml`. Leave it out to inherit your machine defaults (`consultant` is always read from `~/.akrogon/config.yaml` only). A `c` recipe turns on the slot C attacker for this repository's first reviews.
+- **`slots`** (optional): overrides `a`, `b`, `c`, `d`, or any combination for this repository only, using harnesses already declared in `~/.akrogon/config.yaml`. Leave it out to inherit your machine defaults (`consultant` is always read from `~/.akrogon/config.yaml` only). A `c` recipe turns on the slot C attacker for this repository's first reviews, and a `d` recipe turns on whole-issue `harden` (or picks another harness, model, or effort for slot D) for this repository's issues. For example (a sample recipe; choose any declared harness, model, and effort):
+
+```yaml
+slots:
+  d: { harness: codex, model: <model>, effort: <effort> }
+```
+
+`harden` stays off when no file sets `d`. If `~/.akrogon/config.yaml` already sets `d`, `issues/config.yaml` can override its recipe, not switch it off; to turn it off, remove `d:` from the file where it stands.
 
 Every key in `issues/config.yaml` is documented in [Settings](../reference/config.md#repo-issuesconfigyaml).
 

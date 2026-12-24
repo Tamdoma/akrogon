@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390" role="img" aria-labelledby="t d">
   <title id="t">Autopilot charts and hands off</title>
-  <desc id="d">An autopilot chart becomes task contracts in issues/open/ for a fresh slot A, the builder, and slot B, the reviewer. Direct is not offered under autopilot, and the charting agent never starts building. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.</desc>
+  <desc id="d">An autopilot chart becomes task contracts in issues/open/ for a fresh slot A, the builder, and slot B, the reviewer. Direct is not offered under autopilot, and the charting agent never starts building. Slot C attacks beside slot B in the first review when slots.c is configured, and slot D hardens the finished issue before its last leaf lands when slots.d is configured.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; fill: #0f0f0f; }
     .h { font-size: 20px; font-weight: 600; }
@@ -45,6 +45,7 @@
   <text class="soft" x="140" y="334" text-anchor="middle">not offered under autopilot</text>
   <text class="soft" x="300" y="298">The charting agent charts and hands off only.</text>
   <text class="soft" x="300" y="318">It never starts building the handed-off work.</text>
+  <text class="soft" x="300" y="338">Optional: slot C in first review (slots.c); slot D in harden (slots.d).</text>
 
   <g transform="translate(838 368)"><title>Tamdoma</title>
   <text x="0" y="0" text-anchor="end" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: .04em; fill: #5e7355;">created by</text>

@@ -89,9 +89,9 @@ If your message asks the charting agent to answer only the signposts while you k
 
 **Direct is offered only under No autopilot. Semi-autopilot and Full autopilot use the Lifecycle build route for every chart that hands off work; Direct is never offered under either autopilot mode.**
 
-![An autopilot chart becomes task contracts in issues/open/ for a fresh slot A, the builder, and slot B, the reviewer. Direct is not offered under autopilot, and the charting agent never starts building. Slot C attacks beside slot B in the first review when a slots.c recipe is configured.](../pictures/autopilot-hands-off.svg)
+![An autopilot chart becomes task contracts in issues/open/ for a fresh slot A, the builder, and slot B, the reviewer. Direct is not offered under autopilot, and the charting agent never starts building. Slot C attacks beside slot B in the first review when a slots.c recipe is configured, and slot D hardens the finished issue before its last leaf lands when a slots.d recipe is configured.](../pictures/autopilot-hands-off.svg)
 
-Because autopilot makes design picks while you are away, every autopilot chart that hands off work produces written task contracts under `issues/open/` for a fresh **slot A (the builder)** and **slot B (the reviewer)** (with slot C beside B in the first review when a recipe is configured) instead of letting the charting agent edit code straight away. A chart can also close without any task, for example because its note was wrong, already fixed, or a duplicate. And remember: autopilot charts and hands off only; it never starts building the handed-off work.
+Because autopilot makes design picks while you are away, every autopilot chart that hands off work produces written task contracts under `issues/open/` for a fresh **slot A (the builder)** and **slot B (the reviewer)** (with slot C beside B in the first review when `slots.c` is configured, and slot D running one whole-issue `harden` pass before an issue's last leaf lands when `slots.d` is configured) instead of letting the charting agent edit code straight away. A chart can also close without any task, for example because its note was wrong, already fixed, or a duplicate. And remember: autopilot charts and hands off only; it never starts building the handed-off work.
 
 ## What still waits for you under Semi-autopilot and Full autopilot
 
