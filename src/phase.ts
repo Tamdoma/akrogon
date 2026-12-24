@@ -642,8 +642,13 @@ export async function transition(
           : 'check.repair'
         : 'merge'
       : requested;
+  // Recovery into check.fix keeps the counter, so even round zero can have a prior fix visit.
   const settledState: State =
-    destination === 'check.review' && state.direct !== true && state.fix_rounds === 0
+    destination === 'check.review' &&
+    state.direct !== true &&
+    state.fix_rounds === 0 &&
+    state.phase !== 'check.fix' &&
+    !readLog(repo.root).some(({ record }) => record.slug === state.slug && record.to === 'check.fix')
       ? { ...recorded, c_recipe: resolveSeats(readGlobal(), repo, leaf.path).c }
       : recorded;
   await commitMove(
