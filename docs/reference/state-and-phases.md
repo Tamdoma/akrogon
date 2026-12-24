@@ -66,7 +66,7 @@ The merge turn in [src/next.ts](../../src/next.ts) enters `harden` once per issu
 
 ### Drop order and drop reasons
 
-Before writing `harden.started` (and before worktree setup), dispatch checks that the worktree exists, holds no Git lock on the worktree or branch, has branch `<slug>` checked out at `harden.entry`, and is clean. If any check fails, D drops with `reset: false` (nothing in the worktree is touched). Once `harden.started` is written, a later pass that sees `harden.started` with no `seat.D` drops D instead of starting a second session.
+Before writing `harden.started` (and before worktree setup), dispatch checks that the worktree exists, holds no Git lock on the worktree or branch, has branch `<slug>` checked out at `harden.entry`, and is clean. If any check fails, D drops with `reset: false` (nothing in the worktree is touched). Once `harden.started` is written, a later pass that sees `harden.started` with no `seat.D` drops D instead of starting a second session. The exception is the same pass: a busy seat or live run-check, or an `allocate` error other than a setup-step failure, takes the note back when no `seat.D` is recorded, so a later pass can still start D once.
 
 Every drop (`dropSeatD` in [src/phase.ts](../../src/phase.ts)) runs in this order: end D's recorded terminal and any terminal labelled `akrogon.seat=d`, stop D's scope (when `harden.started` was written), cancel the leaf's runs and stop their units and live verify passes without stopping the leaf slice (A, B and C keep running); when reset applies, write `cleared-<run>.md` for every abandoned capture created at or after `harden.started`, remove D's Git locks and setup marker, run `git rebase --quit` if a rebase is open, force-checkout branch `<slug>` at `harden.entry` and run `git clean -fd` (or `git update-ref refs/heads/<slug> <entry>` if a failed setup removed the worktree); append a `seat_drop` timing row (`slot: 'D'`) and commit `harden -> merge` with `harden.dropped` set and `harden.reported` cleared; wake the merge turn outside the lock.
 
@@ -76,7 +76,7 @@ Exact drop reasons recorded in `harden.dropped`, `log.jsonl` (`harden_drop`), an
 | --- | --- |
 | Pre-start worktree check failed (`reset: false`) | `seat D dropped before it started: no worktree is recorded`, `... Git has a lock on the worktree or branch`, `... branch <slug> is not checked out in the worktree`, `... worktree HEAD is not the entry head`, or `... worktree is not clean` |
 | Start interrupted before `seat.D` recorded | `seat D start was interrupted before its terminal was recorded` |
-| Worktree setup / `allocate` threw | `seat D worktree setup failed: <error>` |
+| Worktree setup step failed | `seat D worktree setup failed: <error>` |
 | `startSeat` threw or failed start proof | `seat D failed to start: <error>` or `Seat D of <slug> failed to start at <address>` |
 | Terminal lost, finished, or recovered as bare shell (including 45-minute scope limit or `akrogon stop`) | `seat D terminal ended after <minutes> minutes: seat D was lost before ending a turn` |
 | First `hc` error status on seat D | `seat D reported hc error in harden; its screen ends:\n<last 10 non-empty lines>` |
@@ -214,7 +214,7 @@ Once slot A is idle, `akrogon next` types `/clear` for `claude` and `agy` or `/n
 
 - `entry` is the stacked commit SHA slot D started from.
 - `recipe` is the `{ harness, model, effort }` snapshot of slot D recorded at entry; changing config mid-visit does not change this leaf.
-- `started`, optional ISO timestamp, is the one-start note written right before `startSeat` runs (cleared again if a busy seat or live run-check defers due setup before launch). Once written, a later pass that finds `started` with no `seat.D` drops D instead of starting a second session.
+- `started`, optional ISO timestamp, is the one-start note written right before `startSeat` runs (cleared again if a busy seat or live run-check defers due setup before launch, or if `allocate` throws a non-setup error before `seat.D` is recorded). Once written, a later pass that finds `started` with no `seat.D` drops D instead of starting a second session.
 - `reported`, optional commit SHA, is the head slot D reported back to `merge` when it differs from `entry`: the permission to strip D's commits on a refused landing. Restack moves it along only while the branch still ends there; every move out of `merge` clears it, as does a drop or strip.
 - `dropped`, optional string, is the drop reason text when slot D was dropped.
 - `stripped`, optional string, is the strip reason text when D's commits were taken off after a refused landing.
