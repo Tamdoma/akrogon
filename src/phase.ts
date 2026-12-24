@@ -620,12 +620,11 @@ export async function dropSeatD(
       // These locks were absent before D took ownership. Its scope and checks have stopped.
       for (const lock of await hardenLocks(worktree, state.slug)) rmSync(lock, { force: true });
       await deleteSetupMarker(worktree);
-      const checkout: Result = await run(['git', 'checkout', '-f', state.slug], worktree);
-      await command(['git', 'reset', '--hard', harden.entry], worktree);
+      const gitDir: string = await command(['git', 'rev-parse', '--absolute-git-dir'], worktree);
+      if (existsSync(resolve(gitDir, 'rebase-merge')) || existsSync(resolve(gitDir, 'rebase-apply')))
+        await command(['git', 'rebase', '--quit'], worktree);
+      await command(['git', 'checkout', '-f', '-B', state.slug, harden.entry], worktree);
       await command(['git', 'clean', '-fd'], worktree);
-      const onBranch: Result = await run(['git', 'symbolic-ref', '-q', 'HEAD'], worktree);
-      if (checkout.code !== 0 || onBranch.stdout.trim() !== `refs/heads/${state.slug}`)
-        await command(['git', 'update-ref', `refs/heads/${state.slug}`, harden.entry], repo.root);
     } else {
       await command(['git', 'update-ref', `refs/heads/${state.slug}`, harden.entry], repo.root);
     }
