@@ -306,8 +306,9 @@ export async function commitMove(
         ? recorded.phase === 'harden'
           ? (recorded.merge_stamp ?? new Date().toISOString())
           : recorded.merge_stamp !== undefined &&
-              readLog(repo.root).filter((entry) => entry.record.slug === recorded.slug && entry.record.to === 'merge')
-                .length <= 1
+              readLog(repo.root).filter(
+                ({ record }) => record.slug === recorded.slug && record.to === 'merge' && record.from !== 'harden',
+              ).length <= 1
             ? recorded.merge_stamp
             : new Date().toISOString()
         : recorded.merge_stamp,
