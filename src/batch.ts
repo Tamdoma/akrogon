@@ -135,12 +135,12 @@ export async function move(
   expected?: string,
 ): Promise<MoveResult> {
   const ref: string = `refs/heads/${slug}`;
-  const worktree: string | undefined = leaf.state.worktree;
+  const worktree: string | undefined =
+    leaf.state.worktree !== undefined && existsSync(leaf.state.worktree) ? leaf.state.worktree : undefined;
   const head: string | undefined = await branchSha(repo, slug);
   if (expected !== undefined && head !== expected && (head !== undefined || leaf.state.harden !== undefined))
     return { moved: 'dirty-ref' };
-  const checkout: boolean = worktree !== undefined && existsSync(worktree);
-  if (checkout) {
+  if (worktree !== undefined) {
     if (head === undefined || (await run(['git', 'symbolic-ref', '-q', 'HEAD'], worktree)).stdout !== ref)
       return { moved: 'dirty-ref' };
     if ((await command(['git', 'status', '--porcelain'], worktree)) !== '') return { moved: 'dirty-ref' };
@@ -153,7 +153,7 @@ export async function move(
     if ((await branchSha(repo, slug)) !== head) return { moved: 'dirty-ref' };
     throw new CommandError(argv, repo.root, result);
   }
-  if (!checkout || head === undefined) return { moved: 'ref' };
+  if (worktree === undefined || head === undefined) return { moved: 'ref' };
   if (head !== target) await command(['git', 'read-tree', '-u', '-m', head, target], worktree);
   const remaining: string = await command(['git', 'status', '--porcelain'], worktree);
   return { moved: remaining === '' ? 'worktree' : 'dirty-ref' };
