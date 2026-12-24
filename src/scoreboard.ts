@@ -137,7 +137,10 @@ export async function scoreboardCommand(cwd: string, since: string, until: strin
     lines.push(`merge verify final red: ${pct(measure.final, measure.n)}`);
     lines.push(`merge verify rescued: ${pct(measure.rescued, measure.n)}`);
   }
-  const rows: AttemptRecord[] = attempts.filter((row) => inside(Date.parse(attemptStamp(row)), window));
+  // A harden visit's attempt row is neither a failure nor part of the total.
+  const rows: AttemptRecord[] = attempts.filter(
+    (row) => row.outcome !== 'harden' && inside(Date.parse(attemptStamp(row)), window),
+  );
   if (rows.length === 0) lines.push('merge attempts red: no data');
   else {
     const red: AttemptRecord[] = rows.filter((row) => row.outcome === 'red' || row.outcome === 'ejected');

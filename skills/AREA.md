@@ -17,6 +17,7 @@
 - `skills/check-issue/SKILL.md`, `skills/check-issue/repair.md`: review, repair rules
 - `skills/attack-issue/SKILL.md`: first-review attacker (slot C)
 - `skills/merge-issue/SKILL.md`: merge turn
+- `skills/harden-issue/SKILL.md`: slot D whole-issue hardening visit (one per issue, `harden` phase)
 - `skills/seed-issue/SKILL.md`: GitHub intake
 - `skills/broadcast-issue/SKILL.md`, `skills/broadcast-issue/scripts/discord-send.ts`: completion broadcasts
 - `skills/learn-issues/SKILL.md`: lesson triage

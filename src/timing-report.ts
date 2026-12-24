@@ -193,10 +193,14 @@ function visitGaps(events: TimingEvent[], slug: string, visit: Visit, route: Lea
     !direct && events.some((event) => event.kind === 'seat_drop' && event.slot === 'C' && inVisit(event));
   const cPrompted: boolean =
     !direct && events.some((event) => event.kind === 'prompt' && event.slot === 'C' && inVisit(event));
+  const dDropped: boolean =
+    !direct && events.some((event) => event.kind === 'seat_drop' && event.slot === 'D' && inVisit(event));
   const slots: readonly Slot[] =
     !visit.seatless && (cDropped || cPrompted) && !baseSlots.includes('C') ? [...baseSlots, 'C'] : baseSlots;
   if (!direct) {
-    const present: Slot[] = slots.filter((slot) => delivered(events, slug, visit, slot) || (slot === 'C' && cDropped));
+    const present: Slot[] = slots.filter(
+      (slot) => delivered(events, slug, visit, slot) || (slot === 'C' && cDropped) || (slot === 'D' && dDropped),
+    );
     if (slots.length > 0 && present.length === 0) missing.push('prompt');
     else for (const slot of slots.filter((slot) => !present.includes(slot))) missing.push(`prompt:${slot}`);
   }

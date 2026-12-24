@@ -43,20 +43,21 @@ function ageSuffix(value: string | undefined, now: number): string {
 async function formatLeaf(leaf: Leaf, session: string, repo: Repo, now: number): Promise<string> {
   const s: State = leaf.state;
   const seats: Seats = await leafSeats(session, repo, s);
-  const field = async (slot: 'A' | 'B' | 'C'): Promise<string> => {
+  const field = async (slot: 'A' | 'B' | 'C' | 'D'): Promise<string> => {
     const address: string = s.seat[slot]?.address ?? '-';
     const status: string = statusWord(seats[slot]);
     const log: string = status === 'working' ? ` log${slot}=${await logPath(session, address)}` : '';
     return `${slot}=${address}/${status}${ageSuffix(s.busy_since[slot], now)}${log}`;
   };
-  const notified: string = (['A', 'B', 'C'] as const)
+  const notified: string = (['A', 'B', 'C', 'D'] as const)
     .filter((seat) => s.busy_notified[seat] !== undefined)
     .join(',');
   const required: readonly Slot[] = requiredSlots(s.phase, s.fix_rounds, leafRoute(s), s.c_recipe !== undefined);
   const hasC: boolean = s.c_recipe !== undefined || s.seat.C !== undefined;
+  const hasD: boolean = s.phase === 'harden' || s.seat.D !== undefined;
   const waits: Slot[] = required.filter((seat) => !s.done.includes(seat));
-  const attempts: string = `A${s.attempts.A},B${s.attempts.B}${hasC ? `,C${s.attempts.C ?? 0}` : ''}`;
-  const base: string = `slug=${s.slug} phase=${s.phase} attempts=${attempts} blocked=${s['blocked-by'].join(',')} ${await field('A')} ${await field('B')}${hasC ? ` ${await field('C')}` : ''} notified=${notified} waits=${waits.length === 0 ? '-' : waits.join(',')}`;
+  const attempts: string = `A${s.attempts.A},B${s.attempts.B}${hasC ? `,C${s.attempts.C ?? 0}` : ''}${hasD ? `,D${s.attempts.D ?? 0}` : ''}`;
+  const base: string = `slug=${s.slug} phase=${s.phase} attempts=${attempts} blocked=${s['blocked-by'].join(',')} ${await field('A')} ${await field('B')}${hasC ? ` ${await field('C')}` : ''}${hasD ? ` ${await field('D')}` : ''} notified=${notified} waits=${waits.length === 0 ? '-' : waits.join(',')}`;
   if (s.phase !== 'failed') return base;
   if (s.failure === undefined) return `${base} failed=unknown`;
   return `${base} failed=${s.failure.cause}@${s.failure.phase} delivery=${s.failure.delivery ?? '-'} reason="${s.failure.reason}"`;

@@ -52,8 +52,8 @@ import { forkTaken, lastEndMarker, provenanceLines, section, waitingCharts, type
 
 type ScannedLeaf = Leaf & {
   missing: Gap[];
-  seatSources: { a: string; b: string; c?: string };
-  resolved: { a: SlotConfig; b: SlotConfig; c?: SlotConfig };
+  seatSources: { a: string; b: string; c?: string; d?: string };
+  resolved: { a: SlotConfig; b: SlotConfig; c?: SlotConfig; d?: SlotConfig };
 };
 type Scan =
   | {
@@ -98,7 +98,12 @@ function scanRepo(name: string, registeredPath: string, global: GlobalConfig): S
         ...leaf,
         missing: leafGaps(global, leaf),
         seatSources: seat.source,
-        resolved: { a: seat.a, b: seat.b, ...(seat.c === undefined ? {} : { c: seat.c }) },
+        resolved: {
+          a: seat.a,
+          b: seat.b,
+          ...(seat.c === undefined ? {} : { c: seat.c }),
+          ...(seat.d === undefined ? {} : { d: seat.d }),
+        },
       };
     });
     const failures: LeafFailure[] = [
@@ -171,20 +176,22 @@ function note(state: State, now: number, seatSources: { a: string; b: string }):
   const busy: string[] =
     state.phase === 'failed' || state.phase === 'merged'
       ? []
-      : (['A', 'B', 'C'] as const).flatMap((seat) => {
+      : (['A', 'B', 'C', 'D'] as const).flatMap((seat) => {
           const since: string | undefined = state.busy_since[seat];
           return since === undefined ? [] : [`busy ${seat} ${clock(now - Date.parse(since))}`];
         });
-  const attemptsTotal: number = state.attempts.A + state.attempts.B + (state.attempts.C ?? 0);
+  const attemptsTotal: number = state.attempts.A + state.attempts.B + (state.attempts.C ?? 0) + (state.attempts.D ?? 0);
   const attempts: string[] =
     attemptsTotal > 0
-      ? [`A:${state.attempts.A} B:${state.attempts.B}${state.attempts.C === undefined ? '' : ` C:${state.attempts.C}`}`]
+      ? [
+          `A:${state.attempts.A} B:${state.attempts.B}${state.attempts.C === undefined ? '' : ` C:${state.attempts.C}`}${state.attempts.D === undefined ? '' : ` D:${state.attempts.D}`}`,
+        ]
       : [];
   const fixes: string[] = state.fix_rounds > 0 ? [`fix rounds ${state.fix_rounds}`] : [];
   const verdicts: string[] = Object.entries(state.verdict).map(([slot, value]) => `${slot}:${value}`);
   const verdict: string[] = verdicts.length > 0 ? [`verdict ${verdicts.join(' ')}`] : [];
   const done: string[] = state.done.length > 0 ? [`done ${state.done.join(' ')}`] : [];
-  const prompt: string[] = (['A', 'B', 'C'] as const).flatMap((seat) => {
+  const prompt: string[] = (['A', 'B', 'C', 'D'] as const).flatMap((seat) => {
     const err: DeliveryError | undefined = state.delivery_error[seat];
     return err !== undefined && state.busy_since[seat] === undefined ? [`${seat} prompt ${err.code}`] : [];
   });
@@ -568,12 +575,12 @@ type JsonLeaf = {
   blocked_by: { slug: string; label: string }[];
   broadcast_pending: boolean;
   land: { alive: boolean; unit: string } | null;
-  busy_since: { a: number | null; b: number | null; c?: number | null };
+  busy_since: { a: number | null; b: number | null; c?: number | null; d?: number | null };
   done: State['done'];
   attempts: State['attempts'];
   fix_rounds: number;
   verdict: State['verdict'];
-  delivery_errors: { a: DeliveryError | null; b: DeliveryError | null; c?: DeliveryError | null };
+  delivery_errors: { a: DeliveryError | null; b: DeliveryError | null; c?: DeliveryError | null; d?: DeliveryError | null };
   failure: State['failure'] | null;
   missing: Gap[];
   attention: string[];
@@ -585,6 +592,7 @@ type JsonLeaf = {
     a: { harness: string; command: string; source: string };
     b: { harness: string; command: string; source: string };
     c?: { harness: string; command: string; source: string };
+    d?: { harness: string; command: string; source: string };
   };
   history: string[];
 };
@@ -659,7 +667,7 @@ function leafAttention(
   if (state.phase === 'failed')
     facts.push(state.failure === undefined ? 'failed' : `failed: ${state.failure.cause}: ${state.failure.reason}`);
   for (const gap of leaf.missing) facts.push(`missing ${gap.kind} ${gap.name}`);
-  for (const seat of ['A', 'B', 'C'] as const) {
+  for (const seat of ['A', 'B', 'C', 'D'] as const) {
     const err: DeliveryError | undefined = state.delivery_error[seat];
     if (err !== undefined && state.busy_since[seat] === undefined) facts.push(`${seat} prompt ${err.code}`);
   }
@@ -692,6 +700,13 @@ async function leafJson(
     state.seat.C !== undefined ||
     state.busy_since.C !== undefined ||
     state.delivery_error.C !== undefined;
+  const dRecipe: SlotConfig | undefined = leaf.resolved.d;
+  const hasD: boolean =
+    state.phase === 'harden' ||
+    dRecipe !== undefined ||
+    state.seat.D !== undefined ||
+    state.busy_since.D !== undefined ||
+    state.delivery_error.D !== undefined;
   return {
     slug: state.slug,
     group: leafGroup(scan.repo, leaf),
@@ -710,6 +725,7 @@ async function leafJson(
       a: state.busy_since.A === undefined ? null : Date.parse(state.busy_since.A),
       b: state.busy_since.B === undefined ? null : Date.parse(state.busy_since.B),
       ...(hasC ? { c: state.busy_since.C === undefined ? null : Date.parse(state.busy_since.C) } : {}),
+      ...(hasD ? { d: state.busy_since.D === undefined ? null : Date.parse(state.busy_since.D) } : {}),
     },
     done: state.done,
     attempts: state.attempts,
@@ -719,6 +735,7 @@ async function leafJson(
       a: state.delivery_error.A ?? null,
       b: state.delivery_error.B ?? null,
       ...(hasC ? { c: state.delivery_error.C ?? null } : {}),
+      ...(hasD ? { d: state.delivery_error.D ?? null } : {}),
     },
     failure: state.failure ?? null,
     missing: leaf.missing,
@@ -732,6 +749,11 @@ async function leafJson(
         ? {}
         : {
             c: seatJson(global, cRecipe, leaf.seatSources.c as string),
+          }),
+      ...(dRecipe === undefined
+        ? {}
+        : {
+            d: seatJson(global, dRecipe, leaf.seatSources.d as string),
           }),
     },
     history: scan.log
@@ -855,9 +877,15 @@ export async function statusCommand(
       console.log('Seats:');
       console.log(Bun.YAML.stringify({ a: ref('A'), b: ref('B') }, null, 2).trimEnd());
     } else {
-      const resolved: { a: SlotConfig; b: SlotConfig; c?: SlotConfig; source: { a: string; b: string; c?: string } } =
-        seats(global, repo, leaf);
+      const resolved: {
+        a: SlotConfig;
+        b: SlotConfig;
+        c?: SlotConfig;
+        d?: SlotConfig;
+        source: { a: string; b: string; c?: string; d?: string };
+      } = seats(global, repo, leaf);
       const cRecipe: SlotConfig | undefined = resolved.c;
+      const dRecipe: SlotConfig | undefined = resolved.d;
       console.log('Seats for the next agent start:');
       console.log(
         Bun.YAML.stringify(
@@ -865,6 +893,7 @@ export async function statusCommand(
             a: { ...resolved.a, source: resolved.source.a },
             b: { ...resolved.b, source: resolved.source.b },
             ...(cRecipe === undefined ? {} : { c: { ...cRecipe, source: resolved.source.c } }),
+            ...(dRecipe === undefined ? {} : { d: { ...dRecipe, source: resolved.source.d } }),
           },
           null,
           2,

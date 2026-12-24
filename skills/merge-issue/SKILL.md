@@ -5,7 +5,7 @@ description: The command-owned merge turn and land run — the batch record, the
 
 # Merge issue
 
-Merge holds no seat. Its route carries no skill and no slots, and its legal moves are `merged`, `check.repair` and `failed`. This file documents the turn the command runs, the batch record in the leaf's `state.yaml`, every exit and what the operator can do. The repair seat that receives an exited leaf reads the check-issue skill's `check.repair` section.
+Merge holds no seat. Its route carries no skill and no slots, and its legal moves are `merged`, `check.repair` and `failed`, plus `harden` entered only by the merge turn itself. This file documents the turn the command runs, the batch record in the leaf's `state.yaml`, every exit and what the operator can do. The repair seat that receives an exited leaf reads the check-issue skill's `check.repair` section.
 
 ## The merge turn
 
@@ -15,7 +15,7 @@ A merge pass (`akrogon next`, an unpause, a wake) works in this order:
 
 1. Reconcile every recorded batch: a live `akrogon-land-<id>` unit keeps its batch, even one left `applied: false` mid-restack; a dead unit with an applied, pushed `candidate` reconciles the leaf to `merged`; one whose push never landed writes the attempt row `red` and clears the batch.
 2. A holder whose applied batch lost its land run relaunches `akrogon land <slug> --attempt <id>` under the same attempt.
-3. Otherwise the command records a new batch — `attempt`, `started`, `pressure_start`, `built_on` (the fetched `<remote>/<default_branch>`), `holder` (the branch's merge-base and head before the rebase) and `tools`, with `applied: false` — rebases the holder's branch onto the base in disposable state, removes resurrected retired lesson lines as a fixup commit on the top, moves the holder's live branch to the top, stamps the batch `applied` with the rebased `top`, and launches the land run.
+3. Otherwise the command records a new batch — `attempt`, `started`, `pressure_start`, `built_on` (the fetched `<remote>/<default_branch>`), `holder` (the branch's merge-base and head before the rebase) and `tools`, with `applied: false` — rebases the holder's branch onto the base in disposable state, removes resurrected retired lesson lines as a fixup commit on the top, moves the holder's live branch to the top, stamps the batch `applied` with the rebased `top`, and launches the land run. When the holder is the last leaf of its own issue to land — every sibling merged, no leaf of the issue holding a harden record, a lifecycle leaf, and a `slots.d` recipe resolving — the turn instead ends the attempt with outcome `harden`, clears the batch, enters the leaf into `harden` at the stacked top as its entry head, and writes `harden-ranges.md` in the leaf folder; slot D then works in the holder's worktree and reports back to `merge` or is dropped to `merge`, and no leaf of the issue ever enters `harden` again.
 
 A failed rebase or a dirty holder worktree never reaches land: the turn exits the leaf to `check.repair`.
 
@@ -43,6 +43,8 @@ An exit writes `state.merge_exit` and clears `batch`, then moves the leaf to `ch
 | `gate`     | A land gate refused.                                                      |
 | `conflict` | The rebase or restack failed.                                             |
 | `dirty`    | The holder worktree held uncommitted work at apply or restack.            |
+
+When a `red`, `gate` or `conflict` exit would send a leaf that carries slot D's reported commits to `check.repair` with a clean worktree and the branch ending exactly at the reported head, the command takes D's commits off once instead: branch and worktree back to the harden entry, the permission cleared and the strip reason recorded, the batch cleared, the leaf stays in `merge` and is tried once more. The red attempt row stands. A second refusal exits as above. `dirty` exits and push outcomes never strip, and every move out of `merge` clears the permission, so a later repair commit is never taken off.
 
 Push outcomes are not exits: a first non-fast-forward refusal restacks onto the new remote tip inside the same run and pushes again; a second clears the batch, writes the attempt row `red`, prints `held <slug> attempt=<id>` and keeps the leaf in merge at its queue place for the next pass to rebuild; a push error that is not a refusal moves the leaf to `failed` with git's stderr in `failure.reason`.
 
