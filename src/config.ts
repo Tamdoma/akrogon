@@ -248,6 +248,7 @@ export function seats(
 } {
   const leafPath: string | undefined = typeof leaf === 'string' ? leaf : leaf?.path;
   const review: Leaf | undefined = typeof leaf === 'object' && leaf.state.phase === 'check.review' ? leaf : undefined;
+  const harden: Leaf | undefined = typeof leaf === 'object' && leaf.state.phase === 'harden' ? leaf : undefined;
   const index: { a?: IndexedSeat; b?: IndexedSeat; c?: IndexedSeat; d?: IndexedSeat } = indexSlots(leafPath, repo);
   const fallback = (key: 'a' | 'b' | 'c' | 'd'): string =>
     repo.config.slots?.[key] === undefined
@@ -255,14 +256,17 @@ export function seats(
       : resolve(repo.root, 'issues/config.yaml');
   const c: SlotConfig | undefined =
     review === undefined ? (index.c?.seat ?? repo.config.slots?.c ?? global.slots.c) : review.state.c_recipe;
-  const d: SlotConfig | undefined = index.d?.seat ?? repo.config.slots?.d ?? global.slots.d;
+  const d: SlotConfig | undefined =
+    harden === undefined ? (index.d?.seat ?? repo.config.slots?.d ?? global.slots.d) : harden.state.harden?.recipe;
   const source: { a: string; b: string; c?: string; d?: string } = {
     a: index.a?.file ?? fallback('a'),
     b: index.b?.file ?? fallback('b'),
     ...(c === undefined
       ? {}
       : { c: review === undefined ? (index.c?.file ?? fallback('c')) : resolve(review.path, 'state.yaml') }),
-    ...(d === undefined ? {} : { d: index.d?.file ?? fallback('d') }),
+    ...(d === undefined
+      ? {}
+      : { d: harden === undefined ? (index.d?.file ?? fallback('d')) : resolve(harden.path, 'state.yaml') }),
   };
   const resolved: { a: SlotConfig; b: SlotConfig } = {
     a: index.a?.seat ?? repo.config.slots?.a ?? global.slots.a,
