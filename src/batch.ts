@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { dirname, resolve, sep } from 'node:path';
 import { deleteSetupMarker, worktreeStore, type Repo } from './config';
 import { checkLocation } from './guard';
-import { withLock, worktreeLock, type Leaf } from './state';
+import { withLock, worktreeLock, type Harden, type Leaf } from './state';
 import { command, run, CommandError, type Result } from './shell';
 import { removeRetiredLessons } from './lessons';
 import { createSparseWorktree } from './next';
@@ -161,4 +161,9 @@ export async function move(
 
 export async function applyTop(repo: Repo, leaf: Leaf, top: string, head: string): Promise<boolean> {
   return (await move(repo, leaf.state.slug, top, leaf, head)).moved !== 'dirty-ref';
+}
+
+// Only a rebase of the exact reported tip carries D's strip permission forward.
+export function restackedHarden(harden: Harden | undefined, head: string, top: string | undefined): Harden | undefined {
+  return top !== undefined && harden?.reported === head ? { ...harden, reported: top } : harden;
 }

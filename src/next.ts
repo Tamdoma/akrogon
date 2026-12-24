@@ -86,6 +86,7 @@ import {
   isAncestor,
   memberBase,
   removeEmptyUntrackedDirs,
+  restackedHarden,
 } from './batch';
 import {
   clearBlockedNotices,
@@ -1949,7 +1950,12 @@ async function mergeTurn(
         return 'harden';
       }
       const applied: Batch = { ...fresh.state.batch, applied: true, top: staged.top };
-      saveState(fresh.path, { ...readState(fresh.path), batch: applied });
+      const now: State = readState(fresh.path);
+      saveState(fresh.path, {
+        ...now,
+        harden: restackedHarden(now.harden, current.holder.head, staged.top),
+        batch: applied,
+      });
       await launchLand(repo, holder.state.slug, applied.attempt);
       return 'launched';
     },

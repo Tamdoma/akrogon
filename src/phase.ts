@@ -74,7 +74,7 @@ import { closeSources } from './pull';
 import { namedTestFile, testFile } from './test-files';
 import { trackingRef } from './preflight';
 import { retiredLessonsPresent } from './lessons';
-import { applyTop, buildStack, hardenLocks, isAncestor } from './batch';
+import { applyTop, buildStack, hardenLocks, isAncestor, restackedHarden } from './batch';
 import { requireGreenReceipt } from './verify';
 import { enclosingCapture } from './pack';
 import { flockHold } from './flock';
@@ -1220,11 +1220,7 @@ export async function restack(repo: Repo, slug: string, record: Batch): Promise<
     const now: State = readState(current.path);
     saveState(current.path, {
       ...now,
-      // The command's own restack rebased holderHead onto the new top: the strip permission
-      // moves along only while the branch ended exactly at the reported head.
-      ...(applied !== undefined && now.harden?.reported === holderHead
-        ? { harden: { ...now.harden, reported: applied } }
-        : {}),
+      harden: restackedHarden(now.harden, holderHead, applied),
       batch: {
         ...batch,
         ...(applied === undefined ? {} : { built_on: builtOn, holder: { base: batch.holder.base, head: holderHead } }),
