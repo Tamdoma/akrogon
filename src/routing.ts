@@ -11,7 +11,7 @@ export const phaseSchema = z.enum([
   'failed',
 ]);
 
-export const slotSchema = z.enum(['A', 'B']);
+export const slotSchema = z.enum(['A', 'B', 'C']);
 
 export const verdictSchema = z.enum(['ready', 'nits', 'fix']);
 
@@ -64,8 +64,14 @@ export function leafRoute(state: State): LeafRoute {
   return state.direct === true ? 'direct' : 'lifecycle';
 }
 
-export function requiredSlots(phase: Phase, rounds: number, route: LeafRoute): readonly Slot[] {
+export function requiredSlots(
+  phase: Phase,
+  rounds: number,
+  route: LeafRoute,
+  recordedC: boolean = false,
+): readonly Slot[] {
   if (route === 'direct') return directSlots[phase] ?? routing[phase].slots;
+  if (phase === 'check.review' && recordedC) return ['B', 'C'];
   return routing[phase].slots;
 }
 

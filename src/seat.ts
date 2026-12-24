@@ -302,9 +302,16 @@ export async function startSeat(
   const state: State = leaf.state;
   const worktree: string = z.string().parse(state.worktree);
   const tab: string = z.string().parse(state.tab);
-  const seat: 'a' | 'b' = slot === 'A' ? 'a' : 'b';
+  const seat: 'a' | 'b' | 'c' = slot === 'A' ? 'a' : slot === 'B' ? 'b' : 'c';
   const name: string = seatName(repo.name, repoPrefix(global, repo.name), state.slug, seat);
-  const harness: Harness = harnessArgv(global, seats(global, repo, leaf.path)[seat]);
+  // A recorded C recipe drives every start and restart of the visit (plan D2); without one,
+  // C resolves from config as a manual start does.
+  const cConfig: SlotConfig | undefined =
+    seat === 'c' ? state.c_recipe ?? seats(global, repo, leaf.path).c : undefined;
+  if (seat === 'c' && cConfig === undefined)
+    throw new Error(`No slot C recipe resolves for ${state.slug}: the leaf did not record one and no config names one`);
+  const config: SlotConfig = seat === 'c' ? (cConfig as SlotConfig) : seats(global, repo, leaf.path)[seat];
+  const harness: Harness = harnessArgv(global, config);
   const slice: string = leafSlice(repo, state.slug, homePath());
   const unit: string = `${slice.replace(/\.slice$/, '')}-${name}-${randomBytes(4).toString('hex')}.scope`;
   const scopeCgroup: string = `${sliceCgroup(slice)}/${unit}`;
@@ -326,7 +333,8 @@ export async function startSeat(
   // self-reference, so the wrapper script shadows bash for agy's shell children.
   const agyPath: string = harness.kind === 'agy' ? ` PATH=${quote(entryDir)}:$PATH` : '';
   const seatWrap: string[] = ['sh', '-c', `export AKROGON_SEAT_PID=$$${agyPath}; exec "$0" "$@"`];
-  const a: Seen | undefined = slot === 'B' ? (await leafSeats(space.session, repo, readState(leaf.path))).A : undefined;
+  const a: Seen | undefined =
+    slot !== 'A' ? (await leafSeats(space.session, repo, readState(leaf.path))).A : undefined;
   // The seat's own labels: hc sets them at creation and herdr-app never changes them.
   const own: Record<string, string> = { 'akrogon.repo': repo.name, 'akrogon.leaf': state.slug, 'akrogon.seat': seat };
   const stream: Stream = await subscribe(space.session, labelArgs(own));

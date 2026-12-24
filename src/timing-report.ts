@@ -179,9 +179,26 @@ function visitGaps(events: TimingEvent[], slug: string, visit: Visit, route: Lea
   if (visit.end === null || visit.failed) return [];
   const missing: string[] = [];
   const direct: boolean = route === 'direct';
-  const slots: readonly Slot[] = visit.seatless ? [] : historicalSlots(visit.phase, visit.rounds, route);
+  const baseSlots: readonly Slot[] = visit.seatless ? [] : historicalSlots(visit.phase, visit.rounds, route);
+  // Plan D1: C joins a visit's required set only when its own rows show it was required;
+  // a seat_drop row in the visit window satisfies C's prompt gap.
+  const inVisit = (event: TimingEvent): boolean =>
+    'slug' in event &&
+    event.slug === slug &&
+    'phase' in event &&
+    event.phase === visit.phase &&
+    ms(event.ts) >= visit.start &&
+    (visit.end === null || ms(event.ts) <= visit.end);
+  const cDropped: boolean =
+    !direct && events.some((event) => event.kind === 'seat_drop' && event.slot === 'C' && inVisit(event));
+  const cPrompted: boolean =
+    !direct && events.some((event) => event.kind === 'prompt' && event.slot === 'C' && inVisit(event));
+  const slots: readonly Slot[] =
+    !visit.seatless && (cDropped || cPrompted) && !baseSlots.includes('C') ? [...baseSlots, 'C'] : baseSlots;
   if (!direct) {
-    const present: Slot[] = slots.filter((slot) => delivered(events, slug, visit, slot));
+    const present: Slot[] = slots.filter(
+      (slot) => delivered(events, slug, visit, slot) || (slot === 'C' && cDropped),
+    );
     if (slots.length > 0 && present.length === 0) missing.push('prompt');
     else for (const slot of slots.filter((slot) => !present.includes(slot))) missing.push(`prompt:${slot}`);
   }

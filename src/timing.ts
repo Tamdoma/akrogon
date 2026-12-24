@@ -58,6 +58,15 @@ export const timingEventSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...slugged, kind: z.literal('seat_done'), ...seat }),
   z.strictObject({
     ...slugged,
+    kind: z.literal('seat_drop'),
+    slot: slotSchema,
+    phase: historicalPhaseSchema,
+    visit: visit.optional(),
+    address: z.string().optional(),
+    reason: z.string(),
+  }),
+  z.strictObject({
+    ...slugged,
     kind: z.literal('seat_lost'),
     slot: slotSchema,
     phase: historicalPhaseSchema,

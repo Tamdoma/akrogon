@@ -76,7 +76,15 @@ import { piSuccessor, transcriptFor, transcriptRecords, type TranscriptRecord } 
 import { checkBase, localBase, trackingRef } from './preflight';
 import { checkLocation, ownModulesRefusal } from './guard';
 import { attemptId, applyTop, branchSha, buildStack, isAncestor, memberBase, removeEmptyUntrackedDirs } from './batch';
-import { clearBlockedNotices, clearBusyNotices, commandMerged, commitMove, completeOwner, repoNotices } from './phase';
+import {
+  clearBlockedNotices,
+  clearBusyNotices,
+  commandMerged,
+  commitMove,
+  completeOwner,
+  dropSeatC,
+  repoNotices,
+} from './phase';
 import { noticeId, noticeState, removeNotice, writeNotice } from './notice';
 import { landAlive, launchLand } from './land';
 import { appendAttempt, readPressure, resolveTools, type PressureSnapshot } from './attempts';
@@ -745,7 +753,7 @@ type Allocation = { state: State; place: Place; seats: Seats };
 // A recorded seat live with status working, blocked or null holds a due setup; the detail names the
 // seat's slot, address and status (no status when null) for the refusal akrogon seat throws.
 function busySeat(found: Seats): string | null {
-  for (const slot of ['A', 'B'] as const) {
+  for (const slot of ['A', 'B', 'C'] as const) {
     const t: Seen | undefined = found[slot];
     if (!liveSeat(t)) continue;
     const status: string | null = t.status?.state ?? null;
@@ -777,7 +785,7 @@ async function allocate(
   if (place === null) throw new Error(`Session refused for repo ${repo.name}`);
   repoPrefix(global, repo.name);
   const found: Seats = await leafSeats(place.session, repo, leaf.state);
-  const live: boolean = liveSeat(found.A) || liveSeat(found.B);
+  const live: boolean = liveSeat(found.A) || liveSeat(found.B) || liveSeat(found.C);
   const busy: string | null = busyDetail(repo, leaf.state.slug, found);
   const due: boolean = await setupDue(repo, resolve(worktreeStore(repo), leaf.state.slug));
   // A due setup held by a busy seat or live run-check returns before any allocation work: the leaf
@@ -810,7 +818,7 @@ function mergeExitContext(state: State): string {
 }
 
 function promptFor(state: State, slot: Slot, path: string): string {
-  const skill: string | null = routing[state.phase].skill;
+  const skill: string | null = slot === 'C' ? 'attack-issue' : routing[state.phase].skill;
   if (skill === null) throw new Error(`Leaf ${state.slug} is ${state.phase}: no phase task`);
   return `${skill} ${state.slug} slot=${slot} phase=${state.phase} leaf=${path}${mergeExitContext(state)}`;
 }
@@ -887,14 +895,26 @@ async function dispatchSlot(
     }
   };
   const seat: Seen | undefined = known === undefined ? undefined : await lookup(known.address);
+  // Slot C drops instead of failing the leaf at every bound B fails at (plan D3, D4). A failed
+  // start counts as a loss; the third loss drops. True when the drop settled this dispatch.
+  const dropC = async (reason: string, address?: string): Promise<boolean> =>
+    dropSeatC(repo, { path: leaf.path, state: readState(leaf.path) }, reason, address);
+  const failStart = async (started: Started): Promise<boolean> => {
+    if (slot === 'C') {
+      const now: State = readState(leaf.path);
+      const lost: number = (now.lost.C ?? 0) + 1;
+      saveState(leaf.path, { ...now, lost: { ...now.lost, C: lost } });
+      if (lost >= 3) return dropC(`seat C failed to start ${lost} times`, started.seat.address);
+    }
+    throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
+  };
   // Ends the recorded seat's terminal and starts a fresh one with the phase prompt.
   const restart = async (address: string): Promise<void> => {
     await end(place.session, address);
     await clearBlockedNotices(repo, leaf.path, readState(leaf.path), slot);
     await prepare();
     const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
-    if (started.outcome === 'failed')
-      throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
+    if (started.outcome === 'failed' && (await failStart(started))) return;
     await timing(started.outcome === 'confirmed' ? 'delivered' : 'failed', started.seat.address);
   };
   // Sends the phase prompt to A or B at `address`. `reset` marks the implement prompt that follows a reset:
@@ -986,8 +1006,7 @@ async function dispatchSlot(
     await clearBlockedNotices(repo, leaf.path, readState(leaf.path), slot);
     await prepare();
     const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
-    if (started.outcome === 'failed')
-      throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
+    if (started.outcome === 'failed' && (await failStart(started))) return;
     await finish(started.seat.address, retired, false, started.outcome === 'confirmed' ? 'delivered' : 'failed');
   };
   if (mark?.stage === 'fallback') return reopen(mark);
@@ -1007,18 +1026,20 @@ async function dispatchSlot(
       const count: State = readState(leaf.path);
       const counted: State = {
         ...count,
-        attempts: { ...count.attempts, [slot]: count.attempts[slot] + 1 },
+        attempts: { ...count.attempts, [slot]: (count.attempts[slot] ?? 0) + 1 },
         prompted: { ...count.prompted, [slot]: undefined },
         lost: { ...count.lost, [slot]: 0 },
       };
       saveState(leaf.path, counted);
-      if (counted.attempts[slot] >= 3) {
-        await commitMove(repo, { path: leaf.path, state: counted }, counted, 'failed', slot, {
-          cause: 'attempts',
-          phase: counted.phase,
-          slot,
-          reason: `seat ${slot} ended ${counted.attempts[slot]} turns without reporting`,
-        });
+      if ((counted.attempts[slot] ?? 0) >= 3) {
+        if (slot === 'C') await dropC(`seat C ended ${counted.attempts.C} turns without reporting`, seat.address);
+        else
+          await commitMove(repo, { path: leaf.path, state: counted }, counted, 'failed', slot, {
+            cause: 'attempts',
+            phase: counted.phase,
+            slot,
+            reason: `seat ${slot} ended ${counted.attempts[slot]} turns without reporting`,
+          });
         return;
       }
       await restart(seat.address);
@@ -1046,52 +1067,57 @@ async function dispatchSlot(
       );
       if (seat !== undefined) await end(place.session, seat.address);
       const now: State = readState(leaf.path);
-      const charged: State = { ...now, lost: { ...now.lost, [slot]: now.lost[slot] + 1 } };
+      const charged: State = { ...now, lost: { ...now.lost, [slot]: (now.lost[slot] ?? 0) + 1 } };
       saveState(leaf.path, charged);
-      if (charged.lost[slot] >= 3) {
-        await commitMove(repo, { path: leaf.path, state: charged }, charged, 'failed', slot, {
-          cause: 'attempts',
-          phase: charged.phase,
-          slot,
-          reason: `seat ${slot} was lost 3 times before ending a turn`,
-        });
+      if ((charged.lost[slot] ?? 0) >= 3) {
+        if (slot === 'C') await dropC(`seat C was lost 3 times before ending a turn`, ref.address);
+        else
+          await commitMove(repo, { path: leaf.path, state: charged }, charged, 'failed', slot, {
+            cause: 'attempts',
+            phase: charged.phase,
+            slot,
+            reason: `seat ${slot} was lost 3 times before ending a turn`,
+          });
         return;
       }
     } else if (seat !== undefined) await end(place.session, seat.address);
     await clearBlockedNotices(repo, leaf.path, readState(leaf.path), slot);
     await prepare();
     const started: Started = await startSeat(global, repo, { path: leaf.path, state: recorded }, slot, prompt, place);
-    if (started.outcome === 'failed')
-      throw new Error(`Seat ${slot} of ${recorded.slug} failed to start at ${started.seat.address}`);
+    if (started.outcome === 'failed' && (await failStart(started))) return;
     await timing(started.outcome === 'confirmed' ? 'delivered' : 'failed', started.seat.address);
     return;
   }
   // A reviewer hc reports in `error` (a provider block refusing every turn) is replaced once per
-  // phase visit, charging neither a loss nor an attempt; a second error stops the leaf. B works only
-  // in check.review and check.repair, so the slot alone scopes it to those phases.
-  if (slot === 'B' && seat.status?.state === 'error') {
+  // phase visit, charging neither a loss nor an attempt; a second error stops the leaf, or drops
+  // C. B works only in check.review and check.repair, and C only in its first check.review, so
+  // the slot alone scopes it to those phases.
+  if ((slot === 'B' || slot === 'C') && seat.status?.state === 'error') {
     if (liveRuns().some((record) => record.repo === repo.name && record.leaf === leaf.state.slug)) return;
     const now: State = readState(leaf.path);
-    if (now.errored.B >= 1) {
-      await commitMove(repo, { path: leaf.path, state: now }, now, 'failed', slot, {
-        cause: 'attempts',
-        phase: now.phase,
-        slot,
-        // hc keeps no kind or msg for `error`, so the harness's own error text is read off its screen.
-        reason: `seat B reported hc error twice in ${now.phase}; its screen ends:\n${(
-          await screen(place.session, seat.address)
-        )
-          .split('\n')
-          .filter((line: string) => line.trim() !== '')
-          .slice(-10)
-          .join('\n')}`,
-      });
+    if ((now.errored[slot] ?? 0) >= 1) {
+      // hc keeps no kind or msg for `error`, so the harness's own error text is read off its screen.
+      const reason: string = `seat ${slot} reported hc error twice in ${now.phase}; its screen ends:\n${(
+        await screen(place.session, seat.address)
+      )
+        .split('\n')
+        .filter((line: string) => line.trim() !== '')
+        .slice(-10)
+        .join('\n')}`;
+      if (slot === 'C') await dropC(reason, seat.address);
+      else
+        await commitMove(repo, { path: leaf.path, state: now }, now, 'failed', slot, {
+          cause: 'attempts',
+          phase: now.phase,
+          slot,
+          reason,
+        });
       return;
     }
     saveState(leaf.path, {
       ...now,
-      errored: { ...now.errored, B: now.errored.B + 1 },
-      prompted: { ...now.prompted, B: undefined },
+      errored: { ...now.errored, [slot]: (now.errored[slot] ?? 0) + 1 },
+      prompted: { ...now.prompted, [slot]: undefined },
     });
     await restart(seat.address);
     return;
@@ -1155,8 +1181,15 @@ async function dispatchSlot(
       : undefined;
   const recordedPrompt: Prompted | string | undefined = state.prompted[slot];
   // A recorded failed delivery waits while the seat's turn stands still; once it moved, the send is
-  // resettled as delivered at the turn it went in at.
-  if (error !== undefined && error.turn >= seat.turn) return;
+  // resettled as delivered at the turn it went in at. For C the wait is a drop instead (plan D4).
+  if (error !== undefined && error.turn >= seat.turn) {
+    if (slot === 'C')
+      await dropC(
+        `seat C prompt failed ${error.code} at turn ${error.turn} and its turn did not move`,
+        seat.address,
+      );
+    return;
+  }
   const prompted: Prompted | undefined =
     error !== undefined
       ? { turn: error.turn, address: seat.address }
@@ -1177,18 +1210,20 @@ async function dispatchSlot(
   const countedState: State = readState(leaf.path);
   const counted: State = {
     ...countedState,
-    attempts: { ...countedState.attempts, [slot]: countedState.attempts[slot] + 1 },
+    attempts: { ...countedState.attempts, [slot]: (countedState.attempts[slot] ?? 0) + 1 },
     prompted: { ...countedState.prompted, [slot]: undefined },
     lost: { ...countedState.lost, [slot]: 0 },
   };
   saveState(leaf.path, counted);
-  if (counted.attempts[slot] < 3) return deliver(seat.address);
-  await commitMove(repo, { path: leaf.path, state: counted }, counted, 'failed', slot, {
-    cause: 'attempts',
-    phase: counted.phase,
-    slot,
-    reason: `seat ${slot} ended ${counted.attempts[slot]} turns without reporting`,
-  });
+  if ((counted.attempts[slot] ?? 0) < 3) return deliver(seat.address);
+  if (slot === 'C') await dropC(`seat C ended ${counted.attempts.C} turns without reporting`, seat.address);
+  else
+    await commitMove(repo, { path: leaf.path, state: counted }, counted, 'failed', slot, {
+      cause: 'attempts',
+      phase: counted.phase,
+      slot,
+      reason: `seat ${slot} ended ${counted.attempts[slot]} turns without reporting`,
+    });
 }
 
 async function dispatchLeaf(
@@ -1243,14 +1278,14 @@ async function dispatchLeaf(
     if (
       state.phase !== 'merged' &&
       state.phase !== 'failed' &&
-      (state.seat.A !== undefined || state.seat.B !== undefined)
+      (state.seat.A !== undefined || state.seat.B !== undefined || state.seat.C !== undefined)
     ) {
       if (state.direct === true) state = await observeDirectSeats(leaf.path, state);
       else {
         const place: Place | null = await ownPlace();
         if (place === null) return 'skipped';
         const found: Seats = await leafSeats(place.session, repo, state);
-        for (const seat of ['A', 'B'] as const) {
+        for (const seat of ['A', 'B', 'C'] as const) {
           const t: Seen | undefined = found[seat];
           if (liveSeat(t)) state = (await observeBusy(repo, leaf.path, state, seat, t, Date.now())).state;
         }
@@ -1332,18 +1367,37 @@ async function dispatchLeaf(
     // Setup is due and a busy seat or live run-check holds the leaf: the leaf simply waits for the
     // next pass — no capacity row, no error, no skipped record.
     if ('busy' in allocated) return end('none');
-    for (const slot of requiredSlots(allocated.state.phase, allocated.state.fix_rounds, leafRoute(allocated.state))) {
-      const delivery: string = `${repo.name}/${slug}/${allocated.state.phase}/${slot}`;
-      if (invocation.dispatched.has(delivery)) continue;
-      invocation.dispatched.add(delivery);
-      await dispatchSlot(
-        global,
-        repo,
-        { path: leaf.path, state: allocated.state },
-        slot,
-        promptFor(allocated.state, slot, leaf.path),
-        allocated,
-      );
+    // A C drop inside dispatchSlot can settle the visit into its next phase (plan D3):
+    // dispatch that phase's seats in this same pass, as the follow-up wake after a report.
+    let roundState: State = allocated.state;
+    for (;;) {
+      for (const slot of requiredSlots(
+        roundState.phase,
+        roundState.fix_rounds,
+        leafRoute(roundState),
+        roundState.c_recipe !== undefined,
+      )) {
+        const delivery: string = `${repo.name}/${slug}/${roundState.phase}/${slot}`;
+        if (invocation.dispatched.has(delivery)) continue;
+        invocation.dispatched.add(delivery);
+        await dispatchSlot(
+          global,
+          repo,
+          { path: leaf.path, state: roundState },
+          slot,
+          promptFor(roundState, slot, leaf.path),
+          allocated,
+        );
+      }
+      const fresh: State = readState(leaf.path);
+      if (
+        fresh.phase === roundState.phase ||
+        fresh.phase === 'merge' ||
+        fresh.phase === 'merged' ||
+        fresh.phase === 'failed'
+      )
+        break;
+      roundState = fresh;
     }
     return end('none');
   } catch (error) {
@@ -1845,6 +1899,18 @@ export async function seatCommand(slug: string, slot: Slot, task: string | undef
     const leaf: Leaf = findLeaf(repo, slug);
     if (leaf.state.direct === true)
       throw new Error(`${slug} is a direct leaf: its seats are the recorded terminals, never managed`);
+    // Manual C starts only while the visit still owes C's report (plan D10); the consultant
+    // `--slot c` form is a separate verb and is untouched.
+    if (slot === 'C') {
+      const required: readonly Slot[] = requiredSlots(
+        leaf.state.phase,
+        leaf.state.fix_rounds,
+        leafRoute(leaf.state),
+        leaf.state.c_recipe !== undefined,
+      );
+      if (!required.includes('C') || leaf.state.done.includes('C'))
+        throw new Error(`Refusing akrogon seat ${slug} C: slot C is not owed a report on this leaf now`);
+    }
     const allocated: Allocation | null | { busy: string } = await allocate(global, repo, leaf, invocation);
     if (allocated === null)
       throw new Error(
@@ -1854,6 +1920,12 @@ export async function seatCommand(slug: string, slot: Slot, task: string | undef
       throw new Error(
         `Refusing akrogon seat ${slug} ${slot}: setup is due in the worktree and ${allocated.busy} holds the leaf`,
       );
+    // A manual C start replaces its recorded terminal, as a dispatch restart does; starting
+    // beside it would only refuse on the taken seat name.
+    if (slot === 'C' && allocated.seats.C !== undefined) {
+      await end(allocated.place.session, allocated.seats.C.address);
+      await clearBlockedNotices(repo, leaf.path, readState(leaf.path), 'C');
+    }
     const started: Started = await startSeat(
       global,
       repo,

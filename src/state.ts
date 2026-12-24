@@ -6,7 +6,20 @@ import { within, withoutKey, type Repo } from './config';
 import { command, writeYaml } from './shell';
 import { issueFolders } from './park';
 
-const counts = z.object({ A: z.number().int().nonnegative().default(0), B: z.number().int().nonnegative().default(0) });
+const counts = z.object({
+  A: z.number().int().nonnegative().default(0),
+  B: z.number().int().nonnegative().default(0),
+  C: z.number().int().nonnegative().optional(),
+});
+
+// Slot C's recipe as recorded when a first check.review visit starts (plan D2); absent outside that visit.
+const cRecipeSchema = z.strictObject({
+  harness: z.string().trim().min(1).regex(/^[^'"]*$/),
+  model: z.string().trim().min(1).regex(/^[^'"]*$/),
+  effort: z.string().trim().min(1).regex(/^[^'"]*$/),
+});
+
+export type CRecipe = z.infer<typeof cRecipeSchema>;
 const text = z.string().min(1);
 
 export const failureSchema = z.strictObject({
@@ -141,24 +154,55 @@ export const stateSchema = z
     repo: z.string(),
     'blocked-by': z.array(z.string()),
     sources: z.array(z.string().regex(sourcePattern)).optional(),
-    busy_since: z.object({ A: z.string().optional(), B: z.string().optional() }).default({}),
-    busy_notified: z.object({ A: z.string().optional(), B: z.string().optional() }).default({}),
-    blocked_notified: z.object({ A: z.string().optional(), B: z.string().optional() }).default({}),
+    busy_since: z
+      .object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() })
+      .default({}),
+    busy_notified: z
+      .object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() })
+      .default({}),
+    blocked_notified: z
+      .object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() })
+      .default({}),
     attempts: counts.prefault({}),
     lost: counts.prefault({}),
     errored: counts.prefault({}),
     done: z.array(slotSchema).default([]),
     fix_rounds: z.number().int().nonnegative().default(0),
-    verdict: z.object({ A: verdictSchema.optional(), B: verdictSchema.optional() }).default({}),
+    verdict: z
+      .object({ A: verdictSchema.optional(), B: verdictSchema.optional(), C: verdictSchema.optional() })
+      .default({}),
     tab: z.string().min(1).optional(),
     worktree: z.string().min(1).optional(),
     env_names: z.array(z.string()).default([]),
     env_generation: z.number().int().nonnegative().default(0),
-    pane: z.object({ A: z.string().min(1).optional(), B: z.string().min(1).optional() }).default({}),
-    seat: z.object({ A: seatRefSchema.optional(), B: seatRefSchema.optional() }).default({}),
-    prompted: z.object({ A: promptedEntrySchema.optional(), B: promptedEntrySchema.optional() }).default({}),
-    prompted_at: z.object({ A: z.string().optional(), B: z.string().optional() }).default({}),
-    delivery_error: z.object({ A: deliveryErrorSchema.optional(), B: deliveryErrorSchema.optional() }).default({}),
+    pane: z
+      .object({
+        A: z.string().min(1).optional(),
+        B: z.string().min(1).optional(),
+        C: z.string().min(1).optional(),
+      })
+      .default({}),
+    seat: z
+      .object({ A: seatRefSchema.optional(), B: seatRefSchema.optional(), C: seatRefSchema.optional() })
+      .default({}),
+    prompted: z
+      .object({
+        A: promptedEntrySchema.optional(),
+        B: promptedEntrySchema.optional(),
+        C: promptedEntrySchema.optional(),
+      })
+      .default({}),
+    prompted_at: z
+      .object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() })
+      .default({}),
+    delivery_error: z
+      .object({
+        A: deliveryErrorSchema.optional(),
+        B: deliveryErrorSchema.optional(),
+        C: deliveryErrorSchema.optional(),
+      })
+      .default({}),
+    c_recipe: cRecipeSchema.optional(),
     failure: failureSchema.optional(),
     merge_stamp: z.string().optional(),
     merge_exit: mergeExitSchema.optional(),

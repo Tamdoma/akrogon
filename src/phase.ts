@@ -10,7 +10,17 @@ import {
 } from 'node:fs';
 import { basename, dirname, relative, resolve } from 'node:path';
 import { z } from 'zod';
-import { readGlobal, requireRepo, target, globalHome, type GlobalConfig, type Repo, within } from './config';
+import {
+  readGlobal,
+  requireRepo,
+  seats as resolveSeats,
+  target,
+  globalHome,
+  type GlobalConfig,
+  type Repo,
+  type SlotConfig,
+  within,
+} from './config';
 import {
   allLeaves,
   readState,
@@ -65,7 +75,9 @@ export async function repoNotices(repo: Repo): Promise<string> {
 
 export async function clearBusyNotices(repo: Repo, path: string, state: State): Promise<State> {
   if (Object.keys(state.busy_notified).length === 0) return state;
-  const seats: Slot[] = (['A', 'B'] as const).filter((seat: Slot): boolean => state.busy_notified[seat] === 'pending');
+  const seats: Slot[] = (['A', 'B', 'C'] as const).filter(
+    (seat: Slot): boolean => state.busy_notified[seat] === 'pending',
+  );
   if (seats.length > 0) {
     const folder: string = await repoNotices(repo);
     for (const seat of seats) removeNotice(folder, noticeId(repo.name, 'busy', state.slug, seat));
@@ -78,7 +90,7 @@ export async function clearBusyNotices(repo: Repo, path: string, state: State): 
 export async function clearBlockedNotices(repo: Repo, path: string, state: State, seat?: Slot): Promise<State> {
   const seats: Slot[] =
     seat === undefined
-      ? (['A', 'B'] as const).filter((slot: Slot): boolean => state.blocked_notified[slot] !== undefined)
+      ? (['A', 'B', 'C'] as const).filter((slot: Slot): boolean => state.blocked_notified[slot] !== undefined)
       : state.blocked_notified[seat] === undefined
         ? []
         : [seat];
@@ -189,7 +201,9 @@ function refuseEnclosingCompletion(
       failure: {
         cause: 'blocked',
         phase: recorded.phase,
-        slot: slot ?? requiredSlots(recorded.phase, recorded.fix_rounds, leafRoute(recorded))[0],
+        slot:
+          slot ??
+          requiredSlots(recorded.phase, recorded.fix_rounds, leafRoute(recorded), recorded.c_recipe !== undefined)[0],
         reason,
       },
     });
@@ -243,6 +257,7 @@ export async function commitMove(
     attempts: { A: 0, B: 0 },
     lost: { A: 0, B: 0 },
     errored: { A: 0, B: 0 },
+    c_recipe: to === 'check.review' ? cleared.c_recipe : undefined,
     failure: to === 'failed' ? failure : undefined,
     busy_since: to === 'failed' || to === 'merged' ? {} : recorded.busy_since,
     batch: to === 'check.repair' ? undefined : resumedBatch,
@@ -469,6 +484,48 @@ export async function moveGuards(repo: Repo, leaf: Leaf, state: State, requested
     await requireFrozenCitations(repo, state.worktree, state.frozen, state.frozen_cited, from);
 }
 
+// Dropping slot C (plan D3, D4): one seat_drop timing row, C recorded done with no verdict, and
+// when B is done too the same guarded settling move a report would make. False when C is not
+// currently required, so callers keep their ordinary invalid-slot refusal.
+export async function dropSeatC(
+  repo: Repo,
+  leaf: Leaf,
+  reason: string,
+  address?: string,
+  onCommitted?: () => void,
+  from?: string,
+): Promise<boolean> {
+  const state: State = readState(leaf.path);
+  const required: readonly Slot[] = requiredSlots(
+    state.phase,
+    state.fix_rounds,
+    leafRoute(state),
+    state.c_recipe !== undefined,
+  );
+  if (state.phase !== 'check.review' || !required.includes('C') || state.done.includes('C')) return false;
+  const settled: boolean = required.every((slot: Slot): boolean => slot === 'C' || state.done.includes(slot));
+  const destination: Phase = Object.values(state.verdict).includes('fix') ? 'check.repair' : 'merge';
+  if (settled) await moveGuards(repo, leaf, state, destination, from);
+  const known: string | undefined = address ?? state.seat.C?.address;
+  appendTiming(repo, {
+    kind: 'seat_drop',
+    slug: state.slug,
+    slot: 'C',
+    phase: state.phase,
+    visit: currentVisit(readLog(repo.root), state.slug, state.phase),
+    ...(known === undefined ? {} : { address: known }),
+    reason,
+  });
+  const recorded: State = { ...state, done: [...state.done, 'C'] };
+  if (!settled) {
+    saveState(leaf.path, recorded);
+    console.log('recorded');
+    return true;
+  }
+  await commitMove(repo, leaf, recorded, destination, 'C', undefined, onCommitted);
+  return true;
+}
+
 export async function transition(
   repo: Repo,
   leaf: Leaf,
@@ -493,13 +550,22 @@ export async function transition(
     );
   if (requested === 'failed' && reason === undefined) throw new Error('Failed requires --reason');
   if (requested !== 'failed' && reason !== undefined) throw new Error('--reason is only valid for failed');
-  const required: readonly Slot[] = requiredSlots(state.phase, state.fix_rounds, leafRoute(state));
+  const required: readonly Slot[] = requiredSlots(
+    state.phase,
+    state.fix_rounds,
+    leafRoute(state),
+    state.c_recipe !== undefined,
+  );
   const slot: Slot | undefined = explicitSlot ?? (required.length === 1 ? required[0] : undefined);
   if (state.phase !== 'failed' && required.length === 0 && explicitSlot !== undefined)
     throw new Error(`A seat cannot make ${state.phase} calls: ${requested} --slot ${explicitSlot}`);
   if (state.phase !== 'failed' && required.length > 0 && (slot === undefined || !required.includes(slot)))
     throw new Error('A required --slot is missing or invalid');
   if (slot !== undefined && state.done.includes(slot)) throw new Error(`Slot already recorded: ${slot}`);
+  if (requested === 'failed' && slot === 'C') {
+    await dropSeatC(repo, leaf, reason as string, undefined, onCommitted, from);
+    return;
+  }
   if (requested === 'failed') {
     await commitMove(
       repo,
@@ -540,7 +606,7 @@ export async function transition(
   if ((state.phase === 'check.review') !== (verdict !== undefined))
     throw new Error('Review requires --verdict; other phases forbid it');
   if (state.phase === 'check.review' && requested === 'check.fix') {
-    const soleReviewerB: boolean = requiredSlots(state.phase, state.fix_rounds, leafRoute(state)).length === 1;
+    const soleReviewerB: boolean = required.length === 1;
     if (verdict !== 'fix' || !soleReviewerB || state.direct === true)
       throw new Error(
         'A check.fix request from check.review needs a fix verdict, B as the sole required reviewer and a non-direct leaf',
@@ -568,12 +634,16 @@ export async function transition(
           : 'check.repair'
         : 'merge'
       : requested;
+  const settledState: State =
+    destination === 'check.review' && state.direct !== true && state.fix_rounds === 0
+      ? { ...recorded, c_recipe: resolveSeats(readGlobal(), repo, leaf.path).c }
+      : recorded;
   await commitMove(
     repo,
     leaf,
     state.phase === 'plan.synthesis' && requested === 'implement'
       ? {
-          ...recorded,
+          ...settledState,
           frozen: state.worktree === undefined ? {} : await frozenRecord(repo, state.worktree),
           frozen_cited: state.worktree === undefined ? [] : await frozenCitedRecord(repo, state.worktree),
           reset:
@@ -581,7 +651,7 @@ export async function transition(
               ? { address: state.seat.A.address, stage: 'due', retired: null }
               : undefined,
         }
-      : recorded,
+      : settledState,
     destination,
     slot ?? null,
     undefined,
