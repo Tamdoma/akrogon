@@ -46,6 +46,8 @@ const msSchema = z
   .transform(Number)
   .optional();
 const START_PROOF_MS: number = msSchema.parse(process.env.AKROGON_START_PROOF_MS) ?? 60_000;
+// Slot D's scope limit: systemd ends the scope at 45 minutes and the pass drops the visit.
+const HARDEN_LIMIT_MS: number = msSchema.parse(process.env.AKROGON_HARDEN_LIMIT_MS) ?? 45 * 60_000;
 const PANE_WAIT_MS: number = msSchema.parse(process.env.AKROGON_PANE_WAIT_MS) ?? 15_000;
 
 // Claude Code child-session markers: a seat started from inside a Claude session must not inherit them.
@@ -286,7 +288,7 @@ async function place(session: string, address: string, tab: string, state: State
   const shownSeats = (refs: (SeatRef | undefined)[]): string[] =>
     refs.flatMap((ref) => (ref !== undefined && inTab(shown, tab, ref.address) ? [ref.address] : []));
   const [left]: string[] = shownSeats([state.seat.A]);
-  const stacked: string[] = shownSeats([state.seat.B, state.seat.C]);
+  const stacked: string[] = shownSeats([state.seat.B, state.seat.C, state.seat.D]);
   if (left === undefined || stacked.length < 2) return;
   try {
     await stackPanes(session, left, stacked);
@@ -316,10 +318,14 @@ export async function startSeat(
   const state: State = leaf.state;
   const worktree: string = z.string().parse(state.worktree);
   const tab: string = z.string().parse(state.tab);
-  const seat: 'a' | 'b' | 'c' = slot === 'A' ? 'a' : slot === 'B' ? 'b' : 'c';
+  const seat: 'a' | 'b' | 'c' | 'd' = slot === 'A' ? 'a' : slot === 'B' ? 'b' : slot === 'C' ? 'c' : 'd';
   const name: string = seatName(repo.name, repoPrefix(global, repo.name), state.slug, seat);
-  const config: SlotConfig | undefined = seats(global, repo, leaf)[seat];
-  if (config === undefined) throw new Error(`No slot C recipe recorded for ${state.slug}`);
+  const config: SlotConfig | undefined =
+    slot === 'D' && state.harden !== undefined ? state.harden.recipe : seats(global, repo, leaf)[seat];
+  if (config === undefined)
+    throw new Error(
+      slot === 'C' ? `No slot C recipe recorded for ${state.slug}` : `No slot ${slot} recipe recorded for ${state.slug}`,
+    );
   const harness: Harness = harnessArgv(global, config);
   const slice: string = leafSlice(repo, state.slug, homePath());
   const unit: string = `${slice.replace(/\.slice$/, '')}-${name}-${randomBytes(4).toString('hex')}.scope`;
@@ -374,6 +380,7 @@ export async function startSeat(
         // Delegate the scope so its tools/, akrogon/ and helpers/ sub-cgroups can exist.
         '-p',
         'Delegate=yes',
+        ...(slot === 'D' ? ['-p', `RuntimeMaxSec=${HARDEN_LIMIT_MS}ms`] : []),
         '--',
         'env',
         ...UNSET,

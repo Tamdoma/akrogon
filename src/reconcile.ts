@@ -459,31 +459,36 @@ export function processesInside(paths: string[]): Set<string> {
   return new Set(paths.filter((path) => pidsInside(targets, path).length > 0));
 }
 
-export type Seats = { A: Seen | undefined; B: Seen | undefined; C: Seen | undefined };
+export type Seats = { A: Seen | undefined; B: Seen | undefined; C: Seen | undefined; D: Seen | undefined };
 
 // A terminal is the leaf's seat only when its labels name the repo, leaf and seat and its address is
 // the one state recorded (plan D4); finished seats are listed too.
 export async function leafSeats(session: string, repo: Repo, state: State): Promise<Seats> {
-  if (state.seat.A === undefined && state.seat.B === undefined && state.seat.C === undefined)
-    return { A: undefined, B: undefined, C: undefined };
+  if (
+    state.seat.A === undefined &&
+    state.seat.B === undefined &&
+    state.seat.C === undefined &&
+    state.seat.D === undefined
+  )
+    return { A: undefined, B: undefined, C: undefined, D: undefined };
   const listed: Seen[] = await terminals(
     session,
     { akrogon: '1', 'akrogon.repo': repo.name, 'akrogon.leaf': state.slug },
     true,
   );
-  const owned = (slot: 'A' | 'B' | 'C'): Seen | undefined => {
+  const owned = (slot: 'A' | 'B' | 'C' | 'D'): Seen | undefined => {
     const ref: SeatRef | undefined = state.seat[slot];
     return ref === undefined || ref.session !== session
       ? undefined
       : listed.find((t: Seen) => t.address === ref.address && t.labels['akrogon.seat'] === slot.toLowerCase());
   };
-  return { A: owned('A'), B: owned('B'), C: owned('C') };
+  return { A: owned('A'), B: owned('B'), C: owned('C'), D: owned('D') };
 }
 
 // Teardown (plan D19): each recorded seat terminal is killed and removed.
 export async function endSeats(session: string, repo: Repo, state: State): Promise<void> {
   const found: Seats = await leafSeats(session, repo, state);
-  for (const t of [found.A, found.B, found.C]) if (t !== undefined) await end(session, t.address);
+  for (const t of [found.A, found.B, found.C, found.D]) if (t !== undefined) await end(session, t.address);
 }
 
 // A finished leaf's close: its seats end, then its tab closes when a window shows it.
@@ -501,8 +506,10 @@ export async function closeMergedTab(repo: Repo, leaf: Leaf, live: Seen[] | null
   if (!resolved.ok) return false;
   const seats: Seats = await leafSeats(resolved.session, repo, leaf.state);
   const open: boolean = tabLive(live, tab);
-  if (!open && seats.A === undefined && seats.B === undefined && seats.C === undefined) return false;
-  for (const t of [seats.A, seats.B, seats.C]) if (t !== undefined) await end(resolved.session, t.address);
+  if (!open && seats.A === undefined && seats.B === undefined && seats.C === undefined && seats.D === undefined)
+    return false;
+  for (const t of [seats.A, seats.B, seats.C, seats.D])
+    if (t !== undefined) await end(resolved.session, t.address);
   if (open && (await windowOpen(resolved.session))) await closeTab(resolved.session, tab);
   return true;
 }
@@ -813,7 +820,12 @@ export async function reconcile(
 
   // A merged leaf whose tab no live terminal holds may still have finished seat terminals: remove them.
   async function endFinishedSeats(path: string, leaf: Leaf): Promise<boolean> {
-    if (leaf.state.seat.A === undefined && leaf.state.seat.B === undefined && leaf.state.seat.C === undefined)
+    if (
+      leaf.state.seat.A === undefined &&
+      leaf.state.seat.B === undefined &&
+      leaf.state.seat.C === undefined &&
+      leaf.state.seat.D === undefined
+    )
       return true;
     const resolved: SpaceResolution = await repoSpace(repo);
     if (!resolved.ok) {

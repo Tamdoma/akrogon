@@ -64,6 +64,12 @@ function writeStopped(keys: Set<string>): void {
 export async function stopLeafWork(repo: Repo, slug: string): Promise<void> {
   // A refused leaf-slice stop is never excused.
   await stopRunUnits({ unit: leafSlice(repo, slug, homePath()), gone: (): boolean => false });
+  await stopLeafRuns(repo, slug);
+}
+
+// The part of stopLeafWork after the slice stop: cancel the leaf's runs and stop their units and
+// live verify passes. A harden drop runs this without ever stopping the leaf slice A, B and C live in.
+export async function stopLeafRuns(repo: Repo, slug: string): Promise<void> {
   const live: RunRecord[] = await cancelLeafRuns(repo.name, slug);
   // A pass holds the line through its own process, so that is what its stop must end.
   const passes: RunUnit[] = listPassRecords()

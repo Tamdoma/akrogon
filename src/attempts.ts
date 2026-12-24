@@ -5,7 +5,7 @@ import { type Repo } from './config';
 import { command, CommandError, run } from './shell';
 import { toolSchema, type Batch, type Tool } from './state';
 
-export const attemptOutcomeSchema = z.enum(['merged', 'red', 'held', 'reuse', 'ejected']);
+export const attemptOutcomeSchema = z.enum(['merged', 'red', 'held', 'reuse', 'ejected', 'harden']);
 export type Outcome = z.infer<typeof attemptOutcomeSchema>;
 
 export const attemptCauseSchema = z.enum([

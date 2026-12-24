@@ -7,11 +7,12 @@ export const phaseSchema = z.enum([
   'check.repair',
   'check.fix',
   'merge',
+  'harden',
   'merged',
   'failed',
 ]);
 
-export const slotSchema = z.enum(['A', 'B', 'C']);
+export const slotSchema = z.enum(['A', 'B', 'C', 'D']);
 
 export const verdictSchema = z.enum(['ready', 'nits', 'fix']);
 
@@ -38,7 +39,8 @@ export const routing: Record<Phase, Route> = {
   'check.review': { skill: 'check-issue', slots: ['B'], next: ['merge', 'check.repair', 'check.fix', 'failed'] },
   'check.repair': { skill: 'check-issue', slots: ['B'], next: ['merge', 'check.fix', 'failed'] },
   'check.fix': { skill: 'implement-issue', slots: ['A'], next: ['check.review', 'failed'] },
-  merge: { skill: null, slots: [], next: ['merged', 'check.repair', 'failed'] },
+  merge: { skill: null, slots: [], next: ['merged', 'check.repair', 'failed', 'harden'] },
+  harden: { skill: 'harden-issue', slots: ['D'], next: ['merge'] },
   merged: { skill: null, slots: [], next: [] },
   failed: {
     skill: null,

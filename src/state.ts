@@ -10,6 +10,7 @@ const counts = z.object({
   A: z.number().int().nonnegative().default(0),
   B: z.number().int().nonnegative().default(0),
   C: z.number().int().nonnegative().optional(),
+  D: z.number().int().nonnegative().optional(),
 });
 
 // Slot C's recipe as recorded when a first check.review visit starts (plan D2); absent outside that visit.
@@ -32,6 +33,20 @@ const cRecipeSchema = z.strictObject({
 });
 
 export type CRecipe = z.infer<typeof cRecipeSchema>;
+
+// The one harden visit: the entry head D started from, the recipe snapshot at entry, when the
+// start note was written, D's reported head (the permission to take its commits off), and the
+// drop and strip reasons. The record stays through merged as the once-per-issue memory.
+export const hardenSchema = z.strictObject({
+  entry: z.string().min(1),
+  recipe: cRecipeSchema,
+  started: z.iso.datetime().optional(),
+  reported: z.string().min(1).optional(),
+  dropped: z.string().min(1).optional(),
+  stripped: z.string().min(1).optional(),
+});
+
+export type Harden = z.infer<typeof hardenSchema>;
 const text = z.string().min(1);
 
 export const failureSchema = z.strictObject({
@@ -166,12 +181,29 @@ export const stateSchema = z
     repo: z.string(),
     'blocked-by': z.array(z.string()),
     sources: z.array(z.string().regex(sourcePattern)).optional(),
-    busy_since: z.object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() }).default({}),
+    busy_since: z
+      .object({
+        A: z.string().optional(),
+        B: z.string().optional(),
+        C: z.string().optional(),
+        D: z.string().optional(),
+      })
+      .default({}),
     busy_notified: z
-      .object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() })
+      .object({
+        A: z.string().optional(),
+        B: z.string().optional(),
+        C: z.string().optional(),
+        D: z.string().optional(),
+      })
       .default({}),
     blocked_notified: z
-      .object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() })
+      .object({
+        A: z.string().optional(),
+        B: z.string().optional(),
+        C: z.string().optional(),
+        D: z.string().optional(),
+      })
       .default({}),
     attempts: counts.prefault({}),
     lost: counts.prefault({}),
@@ -179,7 +211,12 @@ export const stateSchema = z
     done: z.array(slotSchema).default([]),
     fix_rounds: z.number().int().nonnegative().default(0),
     verdict: z
-      .object({ A: verdictSchema.optional(), B: verdictSchema.optional(), C: verdictSchema.optional() })
+      .object({
+        A: verdictSchema.optional(),
+        B: verdictSchema.optional(),
+        C: verdictSchema.optional(),
+        D: verdictSchema.optional(),
+      })
       .default({}),
     tab: z.string().min(1).optional(),
     worktree: z.string().min(1).optional(),
@@ -190,27 +227,43 @@ export const stateSchema = z
         A: z.string().min(1).optional(),
         B: z.string().min(1).optional(),
         C: z.string().min(1).optional(),
+        D: z.string().min(1).optional(),
       })
       .default({}),
     seat: z
-      .object({ A: seatRefSchema.optional(), B: seatRefSchema.optional(), C: seatRefSchema.optional() })
+      .object({
+        A: seatRefSchema.optional(),
+        B: seatRefSchema.optional(),
+        C: seatRefSchema.optional(),
+        D: seatRefSchema.optional(),
+      })
       .default({}),
     prompted: z
       .object({
         A: promptedEntrySchema.optional(),
         B: promptedEntrySchema.optional(),
         C: promptedEntrySchema.optional(),
+        D: promptedEntrySchema.optional(),
       })
       .default({}),
-    prompted_at: z.object({ A: z.string().optional(), B: z.string().optional(), C: z.string().optional() }).default({}),
+    prompted_at: z
+      .object({
+        A: z.string().optional(),
+        B: z.string().optional(),
+        C: z.string().optional(),
+        D: z.string().optional(),
+      })
+      .default({}),
     delivery_error: z
       .object({
         A: deliveryErrorSchema.optional(),
         B: deliveryErrorSchema.optional(),
         C: deliveryErrorSchema.optional(),
+        D: deliveryErrorSchema.optional(),
       })
       .default({}),
     c_recipe: cRecipeSchema.optional(),
+    harden: hardenSchema.optional(),
     failure: failureSchema.optional(),
     merge_stamp: z.string().optional(),
     merge_exit: mergeExitSchema.optional(),

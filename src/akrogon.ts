@@ -220,9 +220,9 @@ switch (verb) {
       break;
     }
     if (positionals.length > 0) {
-      const [slug, slot]: [string, 'A' | 'B' | 'C'] = z.tuple([z.string(), slotSchema]).parse(positionals);
+      const [slug, slot]: [string, 'A' | 'B' | 'C' | 'D'] = z.tuple([z.string(), slotSchema]).parse(positionals);
       if (values.slot !== undefined || values.harness !== undefined || values.model !== undefined)
-        throw new Error('Use <slug> <A|B|C> or --slot with --harness, --model and --effort, not both');
+        throw new Error('Use <slug> <A|B|C|D> or --slot with --harness, --model and --effort, not both');
       await (await import('./next')).seatCommand(slug, slot, task);
       break;
     }

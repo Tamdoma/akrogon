@@ -22,6 +22,7 @@ const indexSchema = z.strictObject({
     a: slotConfigSchema.optional(),
     b: slotConfigSchema.optional(),
     c: slotConfigSchema.optional(),
+    d: slotConfigSchema.optional(),
   }),
 });
 
@@ -32,6 +33,7 @@ export const globalSchema = z
       a: slotConfigSchema,
       b: slotConfigSchema,
       c: slotConfigSchema.optional(),
+      d: slotConfigSchema.optional(),
       consultant: slotConfigSchema,
     }),
     harnesses: z.record(text, text),
@@ -112,6 +114,7 @@ export const repoSchema = z
         a: slotConfigSchema.optional(),
         b: slotConfigSchema.optional(),
         c: slotConfigSchema.optional(),
+        d: slotConfigSchema.optional(),
       })
       .optional(),
   })
@@ -187,7 +190,7 @@ export class SeatIndexError extends Error {
   }
 }
 
-function indexSeats(file: string): { a?: SlotConfig; b?: SlotConfig; c?: SlotConfig } {
+function indexSeats(file: string): { a?: SlotConfig; b?: SlotConfig; c?: SlotConfig; d?: SlotConfig } {
   const lines: string[] = readFileSync(file, 'utf8').split('\n');
   if (lines[0] !== '---') return {};
   const end: number = lines.indexOf('---', 1);
@@ -207,8 +210,11 @@ function indexSeats(file: string): { a?: SlotConfig; b?: SlotConfig; c?: SlotCon
 
 type IndexedSeat = { seat: SlotConfig; file: string };
 
-function indexSlots(leafPath: string | undefined, repo: Repo): { a?: IndexedSeat; b?: IndexedSeat; c?: IndexedSeat } {
-  const found: { a?: IndexedSeat; b?: IndexedSeat; c?: IndexedSeat } = {};
+function indexSlots(
+  leafPath: string | undefined,
+  repo: Repo,
+): { a?: IndexedSeat; b?: IndexedSeat; c?: IndexedSeat; d?: IndexedSeat } {
+  const found: { a?: IndexedSeat; b?: IndexedSeat; c?: IndexedSeat; d?: IndexedSeat } = {};
   if (leafPath === undefined) return found;
   const files: string[] = ['open', 'closed'].flatMap((area) => {
     const areaRoot: string = resolve(repo.root, 'issues', area);
@@ -221,8 +227,8 @@ function indexSlots(leafPath: string | undefined, repo: Repo): { a?: IndexedSeat
   });
   for (const file of files) {
     if (!existsSync(file)) continue;
-    const slots: { a?: SlotConfig; b?: SlotConfig; c?: SlotConfig } = indexSeats(file);
-    for (const key of ['a', 'b', 'c'] as const) {
+    const slots: { a?: SlotConfig; b?: SlotConfig; c?: SlotConfig; d?: SlotConfig } = indexSeats(file);
+    for (const key of ['a', 'b', 'c', 'd'] as const) {
       if (found[key] === undefined && slots[key] !== undefined) found[key] = { seat: slots[key], file };
     }
   }
@@ -233,22 +239,30 @@ export function seats(
   global: GlobalConfig,
   repo: Repo,
   leaf?: Leaf | string,
-): { a: SlotConfig; b: SlotConfig; c?: SlotConfig; source: { a: string; b: string; c?: string } } {
+): {
+  a: SlotConfig;
+  b: SlotConfig;
+  c?: SlotConfig;
+  d?: SlotConfig;
+  source: { a: string; b: string; c?: string; d?: string };
+} {
   const leafPath: string | undefined = typeof leaf === 'string' ? leaf : leaf?.path;
   const review: Leaf | undefined = typeof leaf === 'object' && leaf.state.phase === 'check.review' ? leaf : undefined;
-  const index: { a?: IndexedSeat; b?: IndexedSeat; c?: IndexedSeat } = indexSlots(leafPath, repo);
-  const fallback = (key: 'a' | 'b' | 'c'): string =>
+  const index: { a?: IndexedSeat; b?: IndexedSeat; c?: IndexedSeat; d?: IndexedSeat } = indexSlots(leafPath, repo);
+  const fallback = (key: 'a' | 'b' | 'c' | 'd'): string =>
     repo.config.slots?.[key] === undefined
       ? resolve(globalHome(), 'config.yaml')
       : resolve(repo.root, 'issues/config.yaml');
   const c: SlotConfig | undefined =
     review === undefined ? (index.c?.seat ?? repo.config.slots?.c ?? global.slots.c) : review.state.c_recipe;
-  const source: { a: string; b: string; c?: string } = {
+  const d: SlotConfig | undefined = index.d?.seat ?? repo.config.slots?.d ?? global.slots.d;
+  const source: { a: string; b: string; c?: string; d?: string } = {
     a: index.a?.file ?? fallback('a'),
     b: index.b?.file ?? fallback('b'),
     ...(c === undefined
       ? {}
       : { c: review === undefined ? (index.c?.file ?? fallback('c')) : resolve(review.path, 'state.yaml') }),
+    ...(d === undefined ? {} : { d: index.d?.file ?? fallback('d') }),
   };
   const resolved: { a: SlotConfig; b: SlotConfig } = {
     a: index.a?.seat ?? repo.config.slots?.a ?? global.slots.a,
@@ -267,7 +281,12 @@ export function seats(
       throw new SeatIndexError(source.c as string, `Missing harness template "${c.harness}" for seat c`);
     throw new Error(`Missing harness template "${c.harness}" for seat c in repo ${repo.name}`);
   }
-  return { ...resolved, ...(c === undefined ? {} : { c }), source };
+  if (d !== undefined && !Object.hasOwn(global.harnesses, d.harness)) {
+    if (index.d !== undefined)
+      throw new SeatIndexError(source.d as string, `Missing harness template "${d.harness}" for seat d`);
+    throw new Error(`Missing harness template "${d.harness}" for seat d in repo ${repo.name}`);
+  }
+  return { ...resolved, ...(c === undefined ? {} : { c }), ...(d === undefined ? {} : { d }), source };
 }
 
 export const toolRoot: string = resolve(import.meta.dir, '..');
@@ -556,7 +575,8 @@ export async function effectiveConfig(cwd: string): Promise<string> {
     a: SlotConfig;
     b: SlotConfig;
     c?: SlotConfig;
-    source: { a: string; b: string; c?: string };
+    d?: SlotConfig;
+    source: { a: string; b: string; c?: string; d?: string };
   } | null = repo === null ? null : seats(global, repo, leaf);
   return Bun.YAML.stringify(
     {
@@ -573,6 +593,7 @@ export async function effectiveConfig(cwd: string): Promise<string> {
               a: resolved.a,
               b: resolved.b,
               ...(resolved.c === undefined ? {} : { c: resolved.c }),
+              ...(resolved.d === undefined ? {} : { d: resolved.d }),
             },
       repo: repo === null ? 'none' : repo.name,
       ...(repo !== null ? { worktree_store: worktreeStore(repo) } : {}),

@@ -577,7 +577,7 @@ type JsonLeaf = {
   failure: State['failure'] | null;
   missing: Gap[];
   attention: string[];
-  waits_on: ('A' | 'B' | 'C')[];
+  waits_on: ('A' | 'B' | 'C' | 'D')[];
   worktree: string;
   plan: string;
   red: boolean;

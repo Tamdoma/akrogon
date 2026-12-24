@@ -784,7 +784,7 @@ function sha256(text: string): string {
 }
 
 // hc names are 1-32 characters; a long slug keeps its head and gains a hash of repo/slug.
-export function seatName(repo: string, prefix: string, slug: string, seat: 'a' | 'b' | 'c'): string {
+export function seatName(repo: string, prefix: string, slug: string, seat: 'a' | 'b' | 'c' | 'd'): string {
   const full: string = `${prefix}-${slug}-${seat}`;
   if (full.length <= 32) return full;
   return `${prefix}-${slug.slice(0, 22).replace(/-$/, '')}-${sha256(`${repo}/${slug}`).slice(0, 4)}-${seat}`;
