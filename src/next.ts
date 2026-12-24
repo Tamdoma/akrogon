@@ -438,6 +438,9 @@ export async function branchReservation(
   return undefined;
 }
 
+// The setup step failed in a harden visit, unlike an error that says nothing about the worktree.
+class WorktreeSetupError extends Error {}
+
 // The due test of the setup step, shared between allocate's pre-computation and the gate in
 // ensureWorktree: the repo configures a setup and the marker at the worktree's git path is missing
 // or holds another string. A worktree that does not exist yet has no marker, so setup is due.
@@ -614,7 +617,7 @@ async function ensureWorktree(
         const removalLock: string = await worktreeLock(repo.root);
         await withLock(removalLock, () => command(['git', 'worktree', 'remove', '--force', path], repo.root));
       }
-      throw error;
+      throw leaf.state.phase === 'harden' ? new WorktreeSetupError((error as Error).message) : error;
     }
   }
   const state: State = {
@@ -1502,11 +1505,20 @@ async function dispatchLeaf(
         state = readState(leaf.path);
       }
     }
+    // Nothing was started: takes the start note back, so a later pass can still start D.
+    const releaseStart = (): void => {
+      const now: State = readState(leaf.path);
+      if (now.harden?.started !== undefined && now.phase === 'harden' && now.seat.D === undefined)
+        saveState(leaf.path, { ...now, harden: { ...now.harden, started: undefined } });
+    };
     let allocated: Allocation | null | { busy: string };
     try {
       allocated = await allocate(global, repo, { path: leaf.path, state }, invocation);
     } catch (error) {
-      if (state.phase !== 'harden' || !(error instanceof Error)) throw error;
+      if (state.phase !== 'harden' || !(error instanceof WorktreeSetupError)) {
+        releaseStart();
+        throw error;
+      }
       await dropSeatD(
         repo,
         { path: leaf.path, state: readState(leaf.path) },
@@ -1521,11 +1533,7 @@ async function dispatchLeaf(
     // Setup is due and a busy seat or live run-check holds the leaf: the leaf simply waits for the
     // next pass — no capacity row, no error, no skipped record.
     if ('busy' in allocated) {
-      if (state.phase === 'harden') {
-        const now: State = readState(leaf.path);
-        if (now.seat.D === undefined && now.harden?.started !== undefined)
-          saveState(leaf.path, { ...now, harden: { ...now.harden, started: undefined } });
-      }
+      releaseStart();
       return end('none');
     }
     // A C drop inside dispatchSlot can settle the visit into its next phase (plan D3):
