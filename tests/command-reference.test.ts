@@ -12,7 +12,7 @@ const contracts: Record<string, string> = {
   init: '[--from <proposal.yaml>] [--toolkit <lang>=<runner>]',
   config: '',
   preflight: '',
-  phase: '<slug> <phase> --slot <A|B> [--verdict <verdict>] [--reason <text>] [--check] [--attempt <id>]',
+  phase: '<slug> <phase> --slot <A|B|C> [--verdict <verdict>] [--reason <text>] [--check] [--attempt <id>]',
   land: '<slug> --attempt <id>',
   direct: '<slug> --reviewer <address> [--source <owner/repo#n>]',
   'direct-drop': '<slug> --chart <chart>',
@@ -42,7 +42,7 @@ const contracts: Record<string, string> = {
   rollback: '',
   notice: '--title <text> --body <text> [--attention]',
   listen: '',
-  seat: '<slug> <A|B> [--task <text>] | --slot <letter> --harness <name> --model <model> --effort <effort> [--task <text>] | --watch-consultant [--task <text>]',
+  seat: '<slug> <A|B|C> [--task <text>] | --slot <letter> --harness <name> --model <model> --effort <effort> [--task <text>] | --watch-consultant [--task <text>]',
 };
 
 function commandRows(markdown: string): CommandRow[] {
