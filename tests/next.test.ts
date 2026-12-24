@@ -2409,7 +2409,7 @@ test('next prefers ISSUE.md seats over EPIC.md and applies a standalone issue bl
 const malformedIndex: [string, string][] = [
   ['unparseable front matter', '---\nslots: [\n---\n# Issue\n'],
   ['a key other than slots', '---\nseats: {}\n---\n# Issue\n'],
-  ['a seat other than a or b', '---\nslots:\n  c:\n    harness: fake\n    model: m\n    effort: e\n---\n# Issue\n'],
+  ['consultant in the index', '---\nslots:\n  consultant:\n    harness: fake\n    model: m\n    effort: e\n---\n# Issue\n'],
   ['a missing seat field', '---\nslots:\n  a:\n    harness: fake\n    model: m\n---\n# Issue\n'],
   ['a blank seat value', "---\nslots:\n  a:\n    harness: fake\n    model: ' '\n    effort: e\n---\n# Issue\n"],
   ['a quoted seat value', "---\nslots:\n  a:\n    harness: fake\n    model: m'x\n    effort: e\n---\n# Issue\n"],
