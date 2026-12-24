@@ -33,6 +33,14 @@ async function waitsOn(f: Fixture, slug: string): Promise<string[]> {
 
 const prompts: Record<Implement, readonly string[]> = { inline: ['b'], subagents: ['b'] };
 
+function setAttacker(f: Fixture): void {
+  yaml(resolve(f.root, 'issues/config.yaml'), {
+    checks: { test: 'bun test' },
+    grounding: 'none',
+    slots: { c: { harness: 'fake', model: 'attacker-c', effort: 'low' } },
+  });
+}
+
 for (const implement of ['inline', 'subagents'] as const)
   test(`round-0 check.review in an implement=${implement} repo prompts seats ${prompts[implement].join(' and ')}`, async () => {
     const f: HcFixture = await hcFixture();
@@ -92,5 +100,47 @@ test("a subagents repo's round-0 check.review waits on B alone and moves on B's 
     expect(readState(both).phase).toBe('merge');
   } finally {
     f.clean();
+  }
+});
+
+test('first check.review with a slot C recipe prompts B and C in one pass, and a reported B is not prompted again', async () => {
+  const f: HcFixture = await hcFixture();
+  try {
+    setAttacker(f);
+    const slug: string = 'ac-pair';
+    const path: string = leaf(f, slug, 'implement');
+    expect((await cli(f, ['phase', slug, 'check.review', '--slot', 'A'], f.root, f.env)).code).toBe(0);
+    expect(readState(path).phase).toBe('check.review');
+    expect((await cli(f, ['next', slug], f.root, f.env)).code).toBe(0);
+    const sent: { seat: string; address: string; text: string }[] = await delivered(f, slug);
+    const bTasks: string[] = sent.filter((entry) => entry.seat === 'b').map((entry) => entry.text);
+    const cTasks: string[] = sent.filter((entry) => entry.seat === 'c').map((entry) => entry.text);
+    expect(new Set(sent.map((entry) => entry.seat))).toEqual(new Set(['b', 'c']));
+    expect(bTasks.length).toBeGreaterThan(0);
+    expect(cTasks.length).toBeGreaterThan(0);
+    for (const text of bTasks) expect(text).toBe(`check-issue ${slug} slot=B phase=check.review leaf=${path}`);
+    for (const text of cTasks) expect(text).toBe(`attack-issue ${slug} slot=C phase=check.review leaf=${path}`);
+    const terminals = await f.core.terminals({ 'akrogon.leaf': slug }, true);
+    const cTerminal = terminals.find((terminal) => terminal.labels['akrogon.seat'] === 'c');
+    expect(cTerminal?.name).toEndWith('-c');
+    expect(Object.keys(readState(path).seat).sort()).toEqual(['B', 'C']);
+    // B reports ready: recorded only, C still owes. A further pass prompts C's side, never B again.
+    const bBefore: number = bTasks.length;
+    expect((await cli(f, ['phase', slug, 'merge', '--slot', 'B', '--verdict', 'ready'], f.root, f.env)).stdout).toBe(
+      'recorded',
+    );
+    expect(readState(path).phase).toBe('check.review');
+    expect((await cli(f, ['next', slug], f.root, f.env)).code).toBe(0);
+    const after: { seat: string; text: string }[] = await delivered(f, slug);
+    expect(after.filter((entry) => entry.seat === 'b')).toHaveLength(bBefore);
+    // The seat verb starts C while the leaf waits for C, and refuses it where no C is owed.
+    const started: Result = await cli(f, ['seat', slug, 'C'], f.root, f.env);
+    expect(started.code).toBe(0);
+    const solo: string = leaf(f, 'ac-solo', 'check.review', { fix_rounds: 1 });
+    expect(solo).toBeDefined();
+    expect((await cli(f, ['seat', 'ac-solo', 'C'], f.root, f.env)).code).not.toBe(0);
+    expect(await f.core.terminals({ 'akrogon.leaf': 'ac-solo', 'akrogon.seat': 'c' }, true)).toEqual([]);
+  } finally {
+    await f.clean();
   }
 });

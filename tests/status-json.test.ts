@@ -19,23 +19,24 @@ const leafSchema = z.strictObject({
   blocked_by: z.array(z.strictObject({ slug: z.string(), label: z.string() })),
   broadcast_pending: z.boolean(),
   land: z.strictObject({ alive: z.boolean(), unit: z.string() }).nullable(),
-  busy_since: z.strictObject({ a: z.number().nullable(), b: z.number().nullable() }),
+  busy_since: z.strictObject({ a: z.number().nullable(), b: z.number().nullable(), c: z.number().nullable().optional() }),
   done: z.array(z.string()),
-  attempts: z.strictObject({ A: z.number(), B: z.number() }),
+  attempts: z.strictObject({ A: z.number(), B: z.number(), C: z.number().optional() }),
   fix_rounds: z.number(),
   verdict: z.record(z.string(), z.string()),
   delivery_errors: z.strictObject({
     a: z.record(z.string(), z.unknown()).nullable(),
     b: z.record(z.string(), z.unknown()).nullable(),
+    c: z.record(z.string(), z.unknown()).nullable().optional(),
   }),
   failure: z.record(z.string(), z.unknown()).nullable(),
   missing: z.array(gapSchema),
   attention: z.array(z.string()),
-  waits_on: z.array(z.enum(['A', 'B'])),
+  waits_on: z.array(z.enum(['A', 'B', 'C'])),
   worktree: z.string(),
   plan: z.string(),
   red: z.boolean(),
-  seats: z.strictObject({ a: seatSchema, b: seatSchema }),
+  seats: z.strictObject({ a: seatSchema, b: seatSchema, c: seatSchema.optional() }),
   history: z.array(z.string()),
 });
 const repoSchema = z.strictObject({
@@ -430,6 +431,28 @@ test('waits_on names the unfinished idle required seats of the phase', async () 
         (slug) => leafOf(env, f.repo, slug).waits_on,
       ),
     ).toEqual([['B'], ['B'], ['B'], ['B'], ['A'], [], []]);
+  } finally {
+    f.clean();
+  }
+});
+
+test('status shows slot C beside A and B while a first review waits for it', async () => {
+  const f: Fixture = await fixture();
+  try {
+    yaml(resolve(f.root, 'issues/config.yaml'), {
+      grounding: 'none',
+      checks: { test: 'bun test' },
+      slots: { c: { harness: 'fake', model: 'attacker-c', effort: 'low' } },
+    });
+    const path: string = leaf(f, 'ac-status', 'implement');
+    expect((await cli(f, ['phase', 'ac-status', 'check.review', '--slot', 'A'])).code).toBe(0);
+    let env: Envelope = envelope(await cli(f, ['status', '--json']));
+    expect(leafOf(env, f.repo, 'ac-status').waits_on).toEqual(['B', 'C']);
+    expect(leafOf(env, f.repo, 'ac-status').seats.c?.harness).toBe('fake');
+    expect((await cli(f, ['phase', 'ac-status', 'merge', '--slot', 'B', '--verdict', 'ready'])).stdout).toBe('recorded');
+    expect(readState(path).done).toEqual(['B']);
+    env = envelope(await cli(f, ['status', '--json']));
+    expect(leafOf(env, f.repo, 'ac-status').waits_on).toEqual(['C']);
   } finally {
     f.clean();
   }

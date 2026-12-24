@@ -153,7 +153,7 @@ test('config rejects invalid slots shapes and accepts empty slots', async () => 
   try {
     yaml(resolve(f.root, 'issues/config.yaml'), {
       grounding: 'none',
-      slots: { c: { harness: 'fake', model: 'm', effort: 'e' } },
+      slots: { consultant: { harness: 'fake', model: 'm', effort: 'e' } },
     });
     expect((await cli(f, ['config'])).code).not.toBe(0);
     yaml(resolve(f.root, 'issues/config.yaml'), {
@@ -231,6 +231,56 @@ test('config prints merged slots from root, linked worktree, and global outside'
       slots: { a: { model: 'strong-a' }, b: { model: 'strong-b' } },
     });
   } finally {
+    f.clean();
+  }
+});
+
+test('config resolves an optional slots.c from repo, global and front matter, and refuses its bad harness', async () => {
+  const f: Fixture = await fixture();
+  const previous: string | undefined = process.env.AKROGON_HOME;
+  process.env.AKROGON_HOME = f.home;
+  try {
+    // No c anywhere: config still loads and prints no c, so leaves without the recipe run as today.
+    const none = await cli(f, ['config']);
+    expect(none.code).toBe(0);
+    expect((Bun.YAML.parse(none.stdout) as { slots: Record<string, unknown> }).slots).not.toHaveProperty('c');
+    // Repo config layer.
+    yaml(resolve(f.root, 'issues/config.yaml'), {
+      grounding: 'none',
+      slots: { c: { harness: 'fake', model: 'repo-c', effort: 'low' } },
+    });
+    const atRepo = await cli(f, ['config']);
+    expect(atRepo.code).toBe(0);
+    expect(Bun.YAML.parse(atRepo.stdout)).toMatchObject({ slots: { c: { model: 'repo-c' } } });
+    // A c recipe naming a harness no template defines is refused.
+    yaml(resolve(f.root, 'issues/config.yaml'), {
+      grounding: 'none',
+      slots: { c: { harness: 'absent', model: 'repo-c', effort: 'low' } },
+    });
+    const bad = await cli(f, ['config']);
+    expect(bad.code).not.toBe(0);
+    expect(bad.stderr).toContain('absent');
+    // Global layer, when the repo names none.
+    yaml(resolve(f.root, 'issues/config.yaml'), { grounding: 'none' });
+    const home: string = resolve(f.home, 'config.yaml');
+    const global = z.object({ slots: z.record(z.string(), z.unknown()) }).passthrough().parse(Bun.YAML.parse(readFileSync(home, 'utf8')));
+    yaml(home, { ...global, slots: { ...global.slots, c: { harness: 'fake', model: 'global-c', effort: 'low' } } });
+    const atGlobal = await cli(f, ['config']);
+    expect(atGlobal.code).toBe(0);
+    expect(Bun.YAML.parse(atGlobal.stdout)).toMatchObject({ slots: { c: { model: 'global-c' } } });
+    // Front matter layer wins nearest, through the same seats() resolution dispatch uses.
+    const owner: string = resolve(f.root, 'issues/open/owner-c');
+    const leafPath: string = resolve(owner, 'leaf-c');
+    mkdirSync(leafPath, { recursive: true });
+    writeFileSync(
+      resolve(owner, 'ISSUE.md'),
+      '---\nslots:\n  c:\n    harness: fake\n    model: owner-c\n    effort: low\n---\n# Done\n',
+    );
+    const resolved: unknown = seats(readGlobal(), readRepo(f.repo, f.root), leafPath);
+    expect((resolved as { c?: { model: string } }).c?.model).toBe('owner-c');
+  } finally {
+    if (previous === undefined) delete process.env.AKROGON_HOME;
+    else process.env.AKROGON_HOME = previous;
     f.clean();
   }
 });
@@ -826,7 +876,6 @@ test('seats throws SeatIndexError naming the file and seat for malformed indexes
     failure('---\nfoo: 1\n---\n# t\n', [file, 'foo']);
     failure('---\n---\n# t\n', [file]);
     failure('---\nslots: 5\n---\n# t\n', [file, 'slots']);
-    failure('---\nslots:\n  c:\n    harness: fake\n    model: a\n    effort: low\n---\n# t\n', [file, 'c']);
     failure('---\nslots:\n  a:\n    harness: fake\n    model: a\n---\n# t\n', [file, 'slots.a']);
     failure('---\nslots:\n  a:\n    harness: fake\n    model: "   "\n    effort: low\n---\n# t\n', [file, 'slots.a']);
     failure('---\nslots:\n  a:\n    harness: fake\n    model: "x\'y"\n    effort: low\n---\n# t\n', [file, 'slots.a']);

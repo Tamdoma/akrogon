@@ -6,7 +6,7 @@ import { test, expect } from 'bun:test';
 import { chmodSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { cli, leaf } from './helpers';
+import { cli, leaf, yaml } from './helpers';
 import { hcFixture, noticeFiles, stopCoresAfterFile, type HcFixture, type Terminal } from './hc-fixture';
 import { readState, type State } from '../src/state';
 
@@ -112,6 +112,63 @@ test('the error restart is counted per phase visit: an error in check.repair aft
     const repairSecond: string = z.string().parse(repaired.seat.B?.address);
     expect(repairSecond).not.toBe(reviewSecond);
     expect(f.core.tasks(repairSecond)).toEqual([prompt(slug, 'check.repair', path)]);
+  } finally {
+    release();
+    await f.clean();
+  }
+});
+
+function errorC(f: HcFixture): () => void {
+  const hold: string = resolve(f.core.standin, 'hold');
+  writeFileSync(hold, '');
+  writeFileSync(
+    resolve(f.core.standin, 'hook'),
+    `#!/bin/sh
+case "$2" in *slot=C*) ;; *) exit 0 ;; esac
+printf '%s\\n\\033]7501;state=error\\007' '${BLOCK}'
+while [ -e '${hold}' ]; do sleep 0.05; done
+`,
+  );
+  chmodSync(resolve(f.core.standin, 'hook'), 0o755);
+  return (): void => rmSync(hold, { force: true });
+}
+
+function seatCAddress(path: string): string {
+  return z.string().parse((readState(path).seat as { C?: { address: string } }).C?.address);
+}
+
+test('an errored C is restarted once, then dropped on the second error without failing the leaf', async () => {
+  const f: HcFixture = await hcFixture();
+  const release: () => void = errorC(f);
+  try {
+    yaml(resolve(f.root, 'issues/config.yaml'), {
+      grounding: 'none',
+      checks: { test: 'bun test' },
+      slots: { c: { harness: 'fake', model: 'attacker-c', effort: 'low' } },
+    });
+    const slug: string = 'be-c-drop';
+    const path: string = leaf(f, slug, 'implement');
+    // The move wakes its own leaf, so C's first errored turn is already standing.
+    expect((await cli(f, ['phase', slug, 'check.review', '--slot', 'A'], f.root, f.env)).code).toBe(0);
+    const first: string = seatCAddress(path);
+    await f.core.waitFor(first, (t: Terminal) => t.status?.state === 'error');
+    expect((await cli(f, ['next', slug], f.root, f.env)).code).toBe(0);
+    const restarted: State = readState(path);
+    expect(restarted.phase).toBe('check.review');
+    expect(restarted.done as string[]).not.toContain('C');
+    const second: string = seatCAddress(path);
+    expect(second).not.toBe(first);
+    expect(f.core.tasks(second)).toEqual([`attack-issue ${slug} slot=C phase=check.review leaf=${path}`]);
+    await f.core.waitFor(second, (t: Terminal) => t.status?.state === 'error');
+    expect((await cli(f, ['next', slug], f.root, f.env)).code).toBe(0);
+    const dropped: State = readState(path);
+    expect(dropped.phase).toBe('check.review');
+    expect(dropped.done as string[]).toContain('C');
+    expect(dropped.verdict).not.toHaveProperty('C');
+    expect(dropped.failure).toBeUndefined();
+    expect((await cli(f, ['phase', slug, 'merge', '--slot', 'B', '--verdict', 'ready'], f.root, f.env)).stdout).toBe(
+      'moved merge',
+    );
   } finally {
     release();
     await f.clean();

@@ -352,6 +352,31 @@ test('observe skips inventory and seat reads while paused, then restores the row
   }
 });
 
+test('observe prints a recorded C seat beside A and B', async () => {
+  const f: Fixture = await fixture();
+  const core: HcCore = await hcCore(f);
+  try {
+    const ref = (address: string) => ({ session: core.session, address });
+    const labels = (slug: string, letter: string): Record<string, string> => ({
+      akrogon: '1',
+      'akrogon.repo': f.repo,
+      'akrogon.leaf': slug,
+      'akrogon.seat': letter,
+    });
+    const b: string = await seat(core, labels('ob-cpair', 'b'), working);
+    const c: string = await seat(core, labels('ob-cpair', 'c'), working);
+    leaf(f, 'ob-cpair', 'check.review', { seat: { B: ref(b), C: ref(c) } });
+    const seen: SpawnResult = await observe(f, core);
+    expect(seen.code).toBe(0);
+    const line: string = lines(seen.stdout).find((entry) => entry.includes('slug=ob-cpair')) ?? '';
+    expect(line).toContain(`B=${b}/working`);
+    expect(line).toContain(`C=${c}/working`);
+  } finally {
+    await core.stop();
+    f.clean();
+  }
+});
+
 for (const invalid of ['{not yaml', 'non-true value']) {
   test(`observe refuses malformed pause state: ${invalid}`, async () => {
     const f: Fixture = await fixture();
