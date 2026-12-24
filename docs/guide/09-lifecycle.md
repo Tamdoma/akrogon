@@ -111,7 +111,7 @@ Individual leaves are reviewed one by one, so faults that span multiple leaves c
 
 `harden` runs only when a config file sets `slots.d`. It is **off when no file sets `d`**. Akrogon looks up `d` in the same nearest-wins order as `a`, `b`, and `c` (every harness named must exist under `harnesses:` in `~/.akrogon/config.yaml`, and changing the config mid-visit does not change a running D's recorded recipe):
 
-1. **One issue** (`issues/open/<issue>/ISSUE.md` or `issues/open/<epic>/<issue>/ISSUE.md`): add a front matter block at line 1 of `ISSUE.md` (sample recipe; pick any declared harness, model, and effort):
+1. **One issue** (`issues/open/<issue>/ISSUE.md` or `issues/open/<epic>/<issue>/ISSUE.md`). If the file already starts with a front matter block, add or replace just the `d:` line under `slots:` there. Akrogon reads only the first block. Otherwise, start the file with a block like this sample, using a declared harness and a model and effort it supports.
 
 ```markdown
 ---
@@ -120,7 +120,7 @@ slots:
 ---
 ```
 
-2. **One epic** (`issues/open/<epic>/EPIC.md`): add the same `slots:` front matter block at line 1 of `EPIC.md` to set slot D for every issue in that epic (an `ISSUE.md` inside the epic overrides it).
+2. **One epic** (`issues/open/<epic>/EPIC.md`). Add or replace `d:` in the existing front matter as above, or create the sample block at line 1 if there is none. Each issue inherits this recipe unless its own `ISSUE.md` sets `d`.
 3. **One repository** (`issues/config.yaml`): add `d:` under `slots:` in `issues/config.yaml` (sample recipe):
 
 ```yaml
