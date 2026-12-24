@@ -48,7 +48,7 @@ Chart consultants are different from seats A, B, C and D. A consultant is an hc 
 
 ## check-issue
 
-- **Result:** a review file per reviewer with Fix and Nit findings, the terms used to search the docs and a verdict. In Lifecycle `check.repair`, B repairs most Fixes itself, checking each Fix of the slot C attacker's `review-C.md` on the code first.
+- **Result:** a review file per reviewer with Fix and Nit findings, the terms used to search the docs and a verdict. In Lifecycle `check.repair`, B repairs most Fixes itself, checking each finding of the slot C attacker's `review-C.md`, Fix or Nit, on the code first.
 - **When to use:** any leaf in `check.review`, or a Lifecycle leaf in `check.repair`.
 - **Who starts it:** for Lifecycle leaves, the command dispatches B for initial review (without reading or waiting for `review-C.md`; a configured slot C attacks the same head beside it), and B for `check.repair` and later reviews. For Direct leaves, the chart door sends every review to B and handles `check.repair` as A.
 - **Source:** [`skills/check-issue/SKILL.md`](../../skills/check-issue/SKILL.md)
