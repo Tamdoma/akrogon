@@ -127,40 +127,51 @@ export async function buildStack(
 
 export type MoveResult = { moved: 'worktree' | 'ref' | 'dirty-ref' };
 
-export async function move(
-  repo: Repo,
-  slug: string,
-  target: string,
-  leaf: Leaf,
-  expected?: string,
-): Promise<MoveResult> {
-  const ref: string = `refs/heads/${slug}`;
-  const worktree: string | undefined =
-    leaf.state.worktree !== undefined && existsSync(leaf.state.worktree) ? leaf.state.worktree : undefined;
-  const head: string | undefined = await branchSha(repo, slug);
-  if (expected !== undefined && head !== expected && (head !== undefined || leaf.state.harden !== undefined))
-    return { moved: 'dirty-ref' };
-  if (worktree !== undefined) {
-    if (head === undefined || (await run(['git', 'symbolic-ref', '-q', 'HEAD'], worktree)).stdout !== ref)
+export async function move(repo: Repo, slug: string, target: string, leaf: Leaf): Promise<MoveResult> {
+  if (leaf.state.worktree !== undefined && existsSync(leaf.state.worktree)) {
+    const status: string = await command(['git', '-C', leaf.state.worktree, 'status', '--porcelain'], repo.root);
+    if (status !== '') {
+      await command(['git', 'update-ref', 'refs/heads/' + slug, target], repo.root);
       return { moved: 'dirty-ref' };
-    if ((await command(['git', 'status', '--porcelain'], worktree)) !== '') return { moved: 'dirty-ref' };
-    await deleteSetupMarker(worktree);
+    }
+    // The checkout state changes under the reset: the recorded setup no longer matches it.
+    await deleteSetupMarker(leaf.state.worktree);
+    await command(['git', '-C', leaf.state.worktree, 'reset', '--keep', target], repo.root);
+    const remaining: string = await command(['git', '-C', leaf.state.worktree, 'status', '--porcelain'], repo.root);
+    return { moved: remaining === '' ? 'worktree' : 'dirty-ref' };
   }
-  // Git compares the old tip while holding the ref lock. Never reset a commit made during the build.
-  const argv: string[] = ['git', 'update-ref', ref, target, head ?? ''];
-  const result: Result = await run(argv, repo.root);
-  if (result.code !== 0) {
-    if ((await branchSha(repo, slug)) !== head) return { moved: 'dirty-ref' };
-    throw new CommandError(argv, repo.root, result);
-  }
-  if (worktree === undefined || head === undefined) return { moved: 'ref' };
-  if (head !== target) await command(['git', 'read-tree', '-u', '-m', head, target], worktree);
-  const remaining: string = await command(['git', 'status', '--porcelain'], worktree);
-  return { moved: remaining === '' ? 'worktree' : 'dirty-ref' };
+  await command(['git', 'update-ref', 'refs/heads/' + slug, target], repo.root);
+  return { moved: 'ref' };
 }
 
+// Moves the holder branch to the built top; a dirty worktree puts the branch back at head.
 export async function applyTop(repo: Repo, leaf: Leaf, top: string, head: string): Promise<boolean> {
-  return (await move(repo, leaf.state.slug, top, leaf, head)).moved !== 'dirty-ref';
+  if (leaf.state.harden !== undefined) return moveHardened(repo, leaf.state, head, top);
+  if ((await move(repo, leaf.state.slug, top, leaf)).moved !== 'dirty-ref') return true;
+  await move(repo, leaf.state.slug, head, leaf);
+  return false;
+}
+
+// During a harden retry another seat may have committed since the stack was built.
+// Compare the expected tip under Git's ref lock and never reset a newer commit.
+async function moveHardened(repo: Repo, state: Leaf['state'], head: string, top: string): Promise<boolean> {
+  const ref: string = `refs/heads/${state.slug}`;
+  const worktree: string | undefined =
+    state.worktree !== undefined && existsSync(state.worktree) ? state.worktree : undefined;
+  if (worktree !== undefined) {
+    if ((await run(['git', 'symbolic-ref', '-q', 'HEAD'], worktree)).stdout !== ref) return false;
+    if ((await command(['git', '-C', worktree, 'status', '--porcelain'], repo.root)) !== '') return false;
+    await deleteSetupMarker(worktree);
+  }
+  const argv: string[] = ['git', 'update-ref', ref, top, head];
+  const result: Result = await run(argv, repo.root);
+  if (result.code !== 0) {
+    if ((await branchSha(repo, state.slug)) !== head) return false;
+    throw new CommandError(argv, repo.root, result);
+  }
+  if (worktree === undefined) return true;
+  if (head !== top) await command(['git', 'read-tree', '-u', '-m', head, top], worktree);
+  return (await command(['git', '-C', worktree, 'status', '--porcelain'], repo.root)) === '';
 }
 
 // Only a rebase of the exact reported tip carries D's strip permission forward.
