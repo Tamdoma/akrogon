@@ -2,7 +2,7 @@
 
 Akrogon reads its settings from three places. This page says what each place holds and which one wins when two of them set the same seat. The rules live in [src/config.ts](../../src/config.ts).
 
-Seats `a` and `b` are each looked up in `ISSUE.md`, then `EPIC.md`, then the repo `issues/config.yaml`, then the machine `config.yaml`. The first file that sets the seat wins. Seat `c` (the optional slot C attacker) and seat `d` (the optional slot D hardening seat) use the same lookup, but no file needs to set them: with no `c` anywhere, leaves run with B alone; with no `d` anywhere, issues land without `harden`. No nearer file can switch off a `c` or `d` set higher up; remove the line where it stands.
+Seats `a` and `b` are each looked up in `ISSUE.md`, then `EPIC.md`, then the repo `issues/config.yaml`, then the machine `config.yaml`. The first file that sets the seat wins. Seat `c` (the optional slot C attacker) and seat `d` (the optional slot D hardening seat) use the same lookup, but no file needs to set them: with no `c` anywhere, leaves run with B alone; with no `d` anywhere, issues land without `harden`. No nearer file can switch off a `c` or `d` set higher up. See [Which seat wins](#which-seat-wins).
 
 To see the settings that apply where you stand, run:
 
@@ -120,7 +120,7 @@ slots:
 
 ## Which seat wins
 
-Akrogon looks up seat `a`, seat `b`, seat `c` and seat `d` separately. For each seat it checks these files in order and takes the first one that sets that seat (`c` and `d` stay unset when no file sets them; no nearer file can switch off a `c` or `d` set higher up, so remove the line where it stands to turn it off):
+Akrogon looks up `a`, `b`, `c` and `d` separately. For each seat, the first file in this list that sets it wins.
 
 1. The issue's `ISSUE.md`.
 2. The epic's `EPIC.md`, only when the issue sits inside an epic.
@@ -128,6 +128,8 @@ Akrogon looks up seat `a`, seat `b`, seat `c` and seat `d` separately. For each 
 4. The machine `config.yaml`.
 
 Akrogon finds the files from the leaf's folder under `issues/open` or `issues/closed`. A leaf at `<issue>/<leaf>` uses `<issue>/ISSUE.md`. A leaf at `<epic>/<issue>/<leaf>` uses `<epic>/<issue>/ISSUE.md`, then `<epic>/EPIC.md`. Outside a leaf, only the repo and machine files count.
+
+To turn off `c` or `d`, remove its recipe from every applicable file that sets it. Removing only the nearest override restores any inherited recipe. If the last override goes, remove the empty `slots:` section in the repo config or the entire front matter block in the issue or epic. You can also keep an empty mapping as `slots: {}`.
 
 A seat is always taken whole. If `ISSUE.md` sets seat `a`, its `harness`, `model` and `effort` all come from `ISSUE.md`. No field is mixed in from a lower file. Seat `b` (and `c` or `d`, when set) can still come from a different file.
 

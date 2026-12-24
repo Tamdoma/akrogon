@@ -141,7 +141,7 @@ slots:
   d: { harness: codex, model: <model>, effort: <effort> }
 ```
 
-`harden` stays off when no file sets `d`. If `~/.akrogon/config.yaml` already sets `d`, `issues/config.yaml` can override its recipe, not switch it off; to turn it off, remove `d:` from the file where it stands.
+To remove the repository override, delete its `d:` line. If that leaves `slots:` empty, remove the key too. The repository then inherits any machine recipe. See [how to turn off hardening](09-lifecycle.md#turning-harden-on-changing-its-recipe-and-turning-it-off).
 
 Every key in `issues/config.yaml` is documented in [Settings](../reference/config.md#repo-issuesconfigyaml).
 

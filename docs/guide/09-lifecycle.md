@@ -137,7 +137,9 @@ slots:
 
 Each file takes a complete `{ harness, model, effort }` recipe, so putting `d:` in `issues/config.yaml`, `EPIC.md`, or `ISSUE.md` uses a different harness, model, or effort for that repository, epic, or issue.
 
-**Turning `harden` off**: remove the `d:` line from the file where it stands. No nearer file can switch `d` off once a higher file sets it (for example, `issues/config.yaml`, `EPIC.md`, or `ISSUE.md` can change the recipe set in `~/.akrogon/config.yaml`, not disable it).
+**Turning `harden` off** requires removing `d:` wherever it is set for the issue. Removing an override restores any inherited recipe. No nearer file can disable one set higher up.
+
+Keep the other seats. If `d:` was the only entry under `slots:`, remove the entire `slots:` section from `issues/config.yaml` or the whole front matter block (including both `---` lines) from `ISSUE.md` or `EPIC.md`. A bare `slots:` is invalid.
 
 ## Slot A (the builder)
 
