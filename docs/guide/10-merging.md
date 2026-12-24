@@ -75,7 +75,7 @@ When a `red`, `gate`, or `conflict` exit (either at the merge turn or during `ak
 
 - Akrogon keeps the red attempt row, resets the branch and worktree back to `harden.entry`, clears `harden.reported` and `batch`, records why in `harden.stripped`, and retries the leaf **once** in `merge` as it was reviewed, with no further command.
 - If that retry is refused too, the leaf moves to `check.repair` as usual.
-- A commit made by anyone other than slot D after `harden.entry` is never stripped (any move out of `merge` clears `harden.reported`, and restack updates it only while the branch still ends there).
+- Leave the worktree to slot D during `harden`. The reset removes every commit between `harden.entry` and the reported head, including any you made during the visit. A commit added after D reports changes the branch tip and prevents the reset.
 - A **`dirty`** exit (uncommitted files) and push errors never strip D's commits: they keep today's exit, and after a `dirty` exit slot B can check `harden-D.md` for D's commits.
 
 Otherwise, the next pass prompts **slot B** with `merge-exit=<reason>` and the recorded fields:
