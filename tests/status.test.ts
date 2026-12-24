@@ -322,7 +322,7 @@ test('incomplete repositories report exact paths before readable trees and exit 
     }
     writeFileSync(state, original);
     const history: string = resolve(f.root, 'issues/log.jsonl');
-    for (const malformed of ['{', '{}', event(f, 'bad-leaf', 'implement', 1).replace('"slot":"B"', '"slot":"D"')]) {
+    for (const malformed of ['{', '{}', event(f, 'bad-leaf', 'implement', 1).replace('"slot":"B"', '"slot":"E"')]) {
       writeFileSync(history, malformed);
       await verify(history);
     }
