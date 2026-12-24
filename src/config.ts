@@ -510,8 +510,8 @@ export function target(repo: Repo): string {
   return `${repo.config.remote}/${repo.config.default_branch}`;
 }
 
-export async function base(repo: Repo, cwd: string): Promise<string> {
-  return command(['git', 'merge-base', 'HEAD', trackingRef(repo)], cwd);
+export async function base(repo: Repo, cwd: string, rev: string = 'HEAD'): Promise<string> {
+  return command(['git', 'merge-base', rev, trackingRef(repo)], cwd);
 }
 
 export const INSTALL_LOCK_FILE: string = 'akrogon-install.lock';

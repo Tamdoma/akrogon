@@ -2,6 +2,7 @@ import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { base, type Repo } from './config';
+import { trackingRef } from './preflight';
 import { command } from './shell';
 import { transcriptFor } from './transcript';
 import { type State } from './state';
@@ -52,8 +53,10 @@ export function mergedSlugs(root: string): Set<string> {
 
 export async function logMove(repo: Repo, before: State, after: State, slot: Slot | null): Promise<void> {
   const cwd: string = after.worktree ?? repo.root;
-  const head: string = await command(['git', 'rev-parse', 'HEAD'], cwd);
-  const diff: string = await command(['git', 'diff', '--shortstat', await base(repo, cwd)], cwd);
+  const noCheckout: boolean = after.worktree === undefined && after.harden !== undefined;
+  const head: string = await command(['git', 'rev-parse', noCheckout ? `refs/heads/${after.slug}` : 'HEAD'], cwd);
+  const range: string = noCheckout ? `${trackingRef(repo)}...${head}` : await base(repo, cwd);
+  const diff: string = await command(['git', 'diff', '--shortstat', range], cwd);
   const seat: { session: string; address: string } | undefined = slot === null ? undefined : before.seat[slot];
   // The session field is diagnostic only: an hc failure must not fail a move that already committed.
   const session: string | null =

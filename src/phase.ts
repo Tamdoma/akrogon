@@ -606,6 +606,8 @@ export async function dropSeatD(
     await stopRunUnits(sliceUnit(slice, hardenUnit(slice)));
   }
   await stopLeafRuns(repo, state.slug);
+  const worktree: string | undefined =
+    state.worktree !== undefined && existsSync(state.worktree) ? state.worktree : undefined;
   if (reset) {
     const since: number = harden.started === undefined ? 0 : Date.parse(harden.started);
     for (const pair of abandonedCaptures(leaf.path)) {
@@ -615,8 +617,7 @@ export async function dropSeatD(
         `Seat D was dropped (${reason}). Its abandoned capture pair was read, its runs were cancelled and stopped, and the worktree was restored to the entry head.\n`,
       );
     }
-    if (state.worktree !== undefined && existsSync(state.worktree)) {
-      const worktree: string = state.worktree;
+    if (worktree !== undefined) {
       // These locks were absent before D took ownership. Its scope and checks have stopped.
       for (const lock of await hardenLocks(worktree, state.slug)) rmSync(lock, { force: true });
       await deleteSetupMarker(worktree);
@@ -638,7 +639,13 @@ export async function dropSeatD(
     ...(known === undefined ? {} : { address: known }),
     reason,
   });
-  await commitMove(repo, leaf, { ...state, harden: { ...harden, dropped: reason, reported: undefined } }, 'merge', 'D');
+  await commitMove(
+    repo,
+    leaf,
+    { ...state, worktree, harden: { ...harden, dropped: reason, reported: undefined } },
+    'merge',
+    'D',
+  );
   return true;
 }
 

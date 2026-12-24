@@ -551,7 +551,7 @@ async function verifyCaller(
   cwd: string,
   attempt: string | undefined,
   holder: string | undefined,
-): Promise<{ caller: LeafTarget; cwd: string }> {
+): Promise<{ caller: LeafTarget; cwd: string; branch?: string }> {
   if (attempt === undefined) return { caller: await leafTarget(repo, cwd, undefined, holder), cwd };
   const leaf: Leaf | undefined = allLeaves(repo).find(
     (item) => item.state.batch?.attempt === attempt && item.state.phase === 'merge',
@@ -560,6 +560,9 @@ async function verifyCaller(
   return {
     caller: { ...leafFields(leaf.state), target: resolve(leaf.path, 'implementation') },
     cwd: leaf.state.worktree ?? cwd,
+    ...(leaf.state.worktree === undefined && leaf.state.harden !== undefined
+      ? { branch: `refs/heads/${leaf.state.slug}` }
+      : {}),
   };
 }
 
@@ -1288,9 +1291,9 @@ export async function verify(
   // complete this call without a slice decision.
   refuseRunSliceOverride();
   const repo: Repo = await requireRepo(readGlobal(), cwd);
-  const { caller, cwd: at }: { caller: LeafTarget; cwd: string } = await verifyCaller(repo, cwd, attempt, holder);
+  const { caller, cwd: at, branch } = await verifyCaller(repo, cwd, attempt, holder);
   const scope: VerifyScope = caller.phase === undefined || caller.phase === 'merge' ? 'merge' : 'leaf';
-  const sha: string = await command(['git', 'rev-parse', '--verify', `${rev ?? 'HEAD'}^{commit}`], at);
+  const sha: string = await command(['git', 'rev-parse', '--verify', `${rev ?? branch ?? 'HEAD'}^{commit}`], at);
   const tree: string = await treeOf(repo, sha);
   const live: { dir: string; record: PassRecord } | undefined = await withLock(await recordLock(repo), async () =>
     livePass(repo, {
@@ -1312,7 +1315,7 @@ export async function verify(
     process.stdout.write(`reuse receipt ${reused.run} tree=${tree}\n`);
     return { id: reused.run, code: 0, sha };
   }
-  const akrogonBase: string = await base(repo, at);
+  const akrogonBase: string = await base(repo, at, branch);
   if (!knownRed) return { ...(joined ?? (await passOnce(repo, caller, sha, scope, akrogonBase, land))), sha };
   const recorded: VerifyRun | undefined =
     joined === undefined ? redRun(repo, tree, verifyCommands(repo.config, scope)) : undefined;
