@@ -1663,11 +1663,17 @@ async function sweep(
   const open: Leaf[] = discover(repo, invocation).leaves;
   const counts: Map<string, number> = dependentCounts(open);
   const closedRoot: string = resolve(repo.root, 'issues/closed');
+  let closed: string[] | undefined;
   // The selection names the leaves; their phase is read here, under the lock.
   const seen: Set<string> = new Set();
   const pending: Leaf[] = leaves
     .filter((leaf) => !within(leaf.path, closedRoot))
-    .map((leaf) => open.find((item) => item.state.slug === leaf.state.slug) ?? leaf)
+    .map(
+      (leaf) =>
+        open.find((item) => item.state.slug === leaf.state.slug) ??
+        closedLeaf(repo, leaf.state.slug, (closed ??= leafFolders(closedRoot))) ??
+        leaf,
+    )
     .filter((leaf) => {
       if (seen.has(leaf.state.slug)) return false;
       seen.add(leaf.state.slug);
