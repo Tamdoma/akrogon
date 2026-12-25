@@ -12,3 +12,5 @@ Learning: define behavioral criteria around refusal, relevant reason and unchang
 2026-12-12: rewritten against /home/ivan/.akrogon/releases/7959d93afcc4827774a0f64c76de12c897bef8d0/skills/check-issue/SKILL.md § check.review at release 7959d93afcc4827774a0f64c76de12c897bef8d0, approved by Ivan Juras: the installed step covers the lesson only in part; the line's step citations were stale
 
 2026-12-17: rewritten against /home/ivan/.akrogon/releases/e4a87d1efc3fc89763cbde21d5485540f4d1f4c8/skills/check-issue/SKILL.md § check.review at release e4a87d1efc3fc89763cbde21d5485540f4d1f4c8, approved by Ivan Juras: the wording-test rule moved from :59 to :57; the criterion side is still not stated by the step
+
+2026-12-24, setup-failure-drop, review B N1. At 6a2a3b575e1631b45a853a43747cfe040c697f93, tests/harden-setup-drop.test.ts:155 requires the phrase `Refusing .env write` in stderr. The case passed in verification and all five repeats. Criterion 2 needs the error to identify the refused write. A wording change could break the test with the same refusal and preserved work. Check the reported paths and the effect on D without fixing the wording of the message.

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: systemd-run --scope with a run time limit
+    command: systemd-run --user --scope -q -p RuntimeMaxSec=3 sleep 30
+    identity: the operator's systemd user manager
+    target: a throwaway scope
+    version: systemd 263
+    date: '2026-12-24'
+    result: the scope was ended after 3 s, exit 143
+    cleanup: none needed, the scope is gone
+    limits: does not show the same limit on a seat started through hc, nor that hc reports it as lost
+    record: issues/chart/epic-review/forks/epic-review.md

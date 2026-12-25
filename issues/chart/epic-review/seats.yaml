@@ -38,5 +38,22 @@ seats:
       model: claude-fable-5-2
       effort: high
     session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon-issues-chart-epic-review/1693bf02-e321-4af1-bbad-57ae3de4698b.jsonl
+  - seat: B
+    address: t106f
+    name: ak-slot-b-t65r
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-24T15-19-11-180Z_7200c326-dc2c-4ece-a714-e37ace3804d2.jsonl
+  - seat: C
+    address: t106g
+    name: ak-slot-c-t65r
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: high
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/e84f2e3b-01f4-4ba1-b2b4-124b6c2ed701.jsonl
 spans:
   - from: 2026-12-24T08:49:56Z
+    to: 2026-12-24T15:36:07Z

@@ -1,0 +1,65 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: one failed hc read, and one refused `.env` step, during a pass while slot D works
+    command: SCENARIO=work-read FAIL_AT=2 (and SCENARIO=work-env) bun test --timeout=90000 tests/zz-harden.test.ts, on the base and on the trial
+    identity: local user
+    target: temporary repos built by tests/helpers.ts and tests/hc-fixture.ts, real hc core, stand-in agents
+    version: akrogon cf1a567c, and the same plus the trial change
+    date: '2026-12-24'
+    result: base exits 0 with terminal, commit and untracked file gone and the reason naming setup. Trial exits 1 with the error printed, all kept, next pass exits 0, one prompt
+    cleanup: the fixture removes its temporary repo
+    limits: the fixture wrote the harden state itself in these cases. Which passing errors hc raises in normal use was not observed
+    record: issues/chart/harden-setup-drop/forks/setup-failure.md
+  - operation: the same failed read on the pass that starts slot D
+    command: SCENARIO=start-read FAIL_AT=2 bun test --timeout=90000 tests/zz-harden.test.ts, on the base and on the trial
+    identity: local user
+    target: same fixture
+    version: akrogon cf1a567c, and the same plus the trial change
+    date: '2026-12-24'
+    result: base drops D before it starts. Trial exits 1 and the next pass starts D with one prompt
+    cleanup: the fixture removes its temporary repo
+    limits: same fixture limits
+    record: issues/chart/harden-setup-drop/forks/setup-failure.md
+  - operation: a setup command that writes a file and exits 42, on the starting pass and with an idle slot D that has committed
+    command: SCENARIO=start-setup (and SCENARIO=idle-setup) bun test --timeout=90000 tests/zz-harden.test.ts, on the base and on the trial
+    identity: local user
+    target: same fixture
+    version: akrogon cf1a567c, and the same plus the trial change
+    date: '2026-12-24'
+    result: base and trial alike drop D once with the setup reason, branch at the entry head, the file gone, leaf in merge
+    cleanup: the fixture removes its temporary repo
+    limits: same fixture limits
+    record: issues/chart/harden-setup-drop/forks/setup-failure.md
+  - operation: a leaf that enters `harden` through the merge turn, with a failed read, a refused `.env` step and a failed setup on the start in the same command
+    command: SCENARIO=entry-read FAIL_AT=3 (and SCENARIO=entry-env, SCENARIO=entry-setup) bun test --timeout=50000 tests/zz-harden.test.ts, on the base and on the trial
+    identity: local user
+    target: same fixture, slot D set in the machine config
+    version: akrogon cf1a567c, and the same plus the trial change
+    date: '2026-12-24'
+    result: base drops D in all three. Trial prints the first two errors with exit 0 and the next pass starts D with one prompt, and drops D once for the failed setup
+    cleanup: the fixture removes its temporary repo
+    limits: none beyond the fixture's stand-in agents
+    record: issues/chart/harden-setup-drop/forks/setup-failure.md
+  - operation: "`akrogon seat aa A` on a planning leaf whose setup fails"
+    command: SCENARIO=seat-setup bun test --timeout=50000 tests/zz-harden.test.ts, on the base and on the trial
+    identity: local user
+    target: same fixture
+    version: akrogon cf1a567c, and the same plus the trial change
+    date: '2026-12-24'
+    result: exit 1 with one and the same error record on both
+    cleanup: the fixture removes its temporary repo
+    limits: one phase
+    record: issues/chart/harden-setup-drop/forks/setup-failure.md
+  - operation: the related existing suites on the trial
+    command: bun test --timeout=120000 on tests/setup-dispatch, setup-busy, first-allocation, merge-red-exit, reconcile, batch-dispatch and review-seats
+    identity: local user
+    target: scratch copy of the repo
+    version: akrogon cf1a567c plus the trial change
+    date: '2026-12-24'
+    result: 144 pass, 0 fail, no test edited. merge-red-exit ran in its version before 16167945, which holds three more harden cases
+    cleanup: scratch copy only
+    limits: existing cases only
+    record: issues/chart/harden-setup-drop/forks/setup-failure.md

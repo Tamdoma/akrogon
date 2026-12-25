@@ -1,0 +1,43 @@
+slug: harden-phase
+phase: merged
+created: 2026-12-24
+repo: akrogon
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ake8fad6fe9c2713b6a19fbe185479a8
+worktree: /home/ivan/.akrogon/worktrees/akrogon/harden-phase
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t107t
+  B:
+    session: infra
+    address: t1089
+  C:
+    session: infra
+    address: t108b
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-12-24T16:35:29.365Z
+frozen:
+  tests/merge-red-exit.test.ts: bc356ff3e4ad40069ad04c926da871384b5a1784
+frozen_cited: []

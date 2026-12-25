@@ -1,0 +1,66 @@
+slug: judge-by-substance
+phase: merged
+created: 2026-12-24
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#230"
+  - "Tamdoma/akrogon#231"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akcc0e0a9072d85818b2023d002cd174
+worktree: /home/ivan/.akrogon/worktrees/akrogon/judge-by-substance
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t1099
+  B:
+    session: infra
+    address: t109c
+  C:
+    session: infra
+    address: t109d
+  D:
+    session: infra
+    address: t109f
+prompted:
+  B:
+    turn: 1
+    address: t109c
+prompted_at: {}
+delivery_error: {}
+harden:
+  entry: feeb8a0193c4007638aeaf165010109103c4a8e8
+  recipe:
+    harness: claude
+    model: claude-sonnet-5-6
+    effort: high
+  started: 2026-12-24T18:00:17.588Z
+merge_stamp: 2026-12-24T18:00:13.138Z
+broadcast:
+  kind: issue
+  name: repair-by-substance
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/repair-by-substance
+  pushed: 6d0afb2667dcca30d3c2403a38cc2fff6da13c8d
+  sources:
+    - "Tamdoma/akrogon#230"
+    - "Tamdoma/akrogon#231"
+frozen:
+  tests/merge-red-exit.test.ts: 270675c1912ed57d5f7a2a7b508cf3109169c8c6
+frozen_cited: []

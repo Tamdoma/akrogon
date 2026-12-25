@@ -1,0 +1,27 @@
+opened: 2026-12-24T17:15:52Z
+seats:
+  - seat: A
+    address: t108j
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/d3ab08b0-70a6-4e06-a04e-87cbcd91f258.jsonl
+  - seat: B
+    address: t108t
+    name: ak-slot-b-t108j
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-24T17-10-20-347Z_3eddf314-7fe5-48a5-9866-e71e1455ef54.jsonl
+  - seat: B
+    address: t1091
+    name: ak-slot-b-t108j
+    recipe:
+      harness: pi
+      model: openai/gpt-6.3-astra
+      effort: high
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-12-24T17-21-37-510Z_16e1e1d2-32e2-49e7-b51a-91c2dbeb4272.jsonl
+spans:
+  - from: 2026-12-24T17:15:52Z
+    to: 2026-12-24T17:28:17Z

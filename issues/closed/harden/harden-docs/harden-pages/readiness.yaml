@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: pi with the docs recipe
+    command: pi -p --model google-ai-ultra/gemini-4-neon --thinking high
+    identity: the operator's pi login for google-ai-ultra
+    target: one small file in a scratch folder
+    version: pi 1.11.0
+    date: '2026-12-24'
+    result: exit 0, the file was written, the answer was done
+    cleanup: none needed
+    limits: does not show the interactive start through hc, nor that the model can open an image
+    record: issues/chart/epic-review/forks/epic-review.md

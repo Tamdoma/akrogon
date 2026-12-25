@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the three removed harden steps, restored with the corrected strip step
+    command: bun test --timeout=60000 ./tests/merge-red-exit.test.ts -t harden
+    identity: local user
+    target: scratch clone of the repo with issues/chart/repair-by-substance/direct/trial-tests.diff
+    version: akrogon cf1a567c
+    date: '2026-12-24'
+    result: 3 pass, 0 fail
+    cleanup: the fixtures remove their temporary repos
+    limits: one host, stand-in agents, the land run is started by the test
+    record: issues/chart/repair-by-substance/forks/what-decides.md
+  - operation: five breaks of the real code, one at a time (no harden entry, no wake after a strip, a retry saved but not launched, any commit past the entry head counted as slot D's, no reset at a drop)
+    command: bun test --timeout=60000 ./tests/merge-red-exit.test.ts, once with -t harden and once for the other tests of the file
+    identity: local user
+    target: scratch clones with one change each from issues/chart/repair-by-substance/direct/breaks.diff
+    version: akrogon cf1a567c
+    date: '2026-12-24'
+    result: each break turns its harden step red, and the other 27 tests of the file stay green. The strip step as it was before 16167945 passes with the wake removed
+    cleanup: scratch clones only
+    limits: the kept tests were run under the breaks for this one file. For the rest of the suite the ground is a search that finds no test naming harden or setting slots.d
+    record: issues/chart/repair-by-substance/forks/what-decides.md
+  - operation: the changed instruction and guide texts against the existing text checks
+    command: bun test ./tests/docs-links.test.ts ./tests/hold-retired.test.ts ./tests/review-seats.test.ts
+    identity: local user
+    target: scratch clone with issues/chart/repair-by-substance/direct/trial-text.diff
+    version: akrogon 0b6a3e0f
+    date: '2026-12-24'
+    result: 31 pass, 0 fail
+    cleanup: scratch clone only
+    limits: no model session was run on the new texts
+    record: issues/chart/repair-by-substance/forks/what-decides.md

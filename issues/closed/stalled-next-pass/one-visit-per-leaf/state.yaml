@@ -1,0 +1,63 @@
+slug: one-visit-per-leaf
+phase: merged
+created: 2026-12-24
+repo: akrogon
+blocked-by: []
+sources:
+  - "Tamdoma/akrogon#228"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akd1e00745727da5bcae38383423fdf9
+worktree: /home/ivan/.akrogon/worktrees/akrogon/one-visit-per-leaf
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t108r
+  B:
+    session: infra
+    address: t108z
+  C:
+    session: infra
+    address: t1090
+  D:
+    session: infra
+    address: t1094
+prompted:
+  B:
+    turn: 2
+    address: t108z
+prompted_at: {}
+delivery_error: {}
+harden:
+  entry: fe0c3e461151abfc3559fb8689f2dc9a3d729f67
+  recipe:
+    harness: claude
+    model: claude-sonnet-5-6
+    effort: high
+  started: 2026-12-24T17:26:17.885Z
+merge_stamp: 2026-12-24T17:25:44.713Z
+broadcast:
+  kind: issue
+  name: stalled-next-pass
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/stalled-next-pass
+  pushed: fe0c3e461151abfc3559fb8689f2dc9a3d729f67
+  sources:
+    - "Tamdoma/akrogon#228"
+frozen: {}
+frozen_cited: []

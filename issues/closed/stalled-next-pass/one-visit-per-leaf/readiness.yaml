@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: one `akrogon next --wake` in a temporary repo with layered merged leaves, timed on the base
+    command: akrogon run-check --holder <chart>/direct --name merged-paths -- timeout 100 bun test --timeout=60000 <scratch>/paths.test.ts
+    identity: local user
+    target: temporary repos built by tests/helpers.ts
+    version: akrogon cf1a567c
+    date: '2026-12-24'
+    result: exit 0. 5, 13, 17 and 21 open leaves take 85, 294, 1181 and 5273 ms
+    cleanup: the test removes its temporary repo
+    limits: shows the growth on the real command. It does not count dispatches
+    record: issues/chart/stalled-next-pass/forks/one-visit.md
+  - operation: the existing dispatch suites on a trial of this change in a scratch copy
+    command: bun test --timeout=60000 with tests/next.test.ts, and with tests/pause-next, batch-dispatch, setup-dispatch, dependents-first and state-inventory
+    identity: local user
+    target: scratch copy of the repo
+    version: akrogon cf1a567c plus the trial change
+    date: '2026-12-24'
+    result: all pass, no test edited
+    cleanup: scratch copy only
+    limits: existing cases only. The waiter order of criterion 4 and the late merge of criterion 6 were not observed
+    record: issues/chart/stalled-next-pass/forks/one-visit.md
+  - operation: count of `dispatchLeaf` calls per slug and of `issues/closed` listings, on the base and on the trial
+    command: akrogon run-check --holder <chart>/direct --name dispatch-count-before (and -after) -- timeout 100 bash -c "cd <scratch copy with counters> && bun test --timeout=60000 ./tests/zz-count.test.ts"
+    identity: local user
+    target: temporary repos built by tests/helpers.ts
+    version: akrogon cf1a567c, and the same plus the trial change
+    date: '2026-12-24'
+    result: 5, 13 and 21 leaves make 14, 366 and 6118 dispatches on the base and 5, 13 and 21 on the trial, every leaf reached. One check with two unreadable-or-closed, one broken and two missing slugs makes 10 listings on the base and 1 on the trial, same labels
+    cleanup: the tests remove their temporary repos
+    limits: the prerequisites written as merged read as unreadable in this fixture, so the merged label was not observed in the mixed check
+    record: issues/chart/stalled-next-pass/forks/one-visit.md

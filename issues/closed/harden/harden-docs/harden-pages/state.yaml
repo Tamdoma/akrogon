@@ -1,0 +1,62 @@
+slug: harden-pages
+phase: merged
+created: 2026-12-24
+repo: akrogon
+blocked-by:
+  - harden-phase
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+errored:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akaebccd5a2e350c12b93abb160e582a
+worktree: /home/ivan/.akrogon/worktrees/akrogon/harden-pages
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t108h
+  B:
+    session: infra
+    address: t108v
+  C:
+    session: infra
+    address: t108w
+  D:
+    session: infra
+    address: t1092
+prompted:
+  B:
+    turn: 2
+    address: t108v
+prompted_at: {}
+delivery_error: {}
+harden:
+  entry: 0b6a3e0fda73f25b0dc74ed1d410e165a8ec418d
+  recipe:
+    harness: claude
+    model: claude-sonnet-5-6
+    effort: high
+  started: 2026-12-24T17:21:50.624Z
+merge_stamp: 2026-12-24T17:21:01.365Z
+broadcast:
+  kind: epic
+  name: harden
+  destination: /home/ivan/Work/infra/akrogon/issues/closed/harden
+  pushed: 0b6a3e0fda73f25b0dc74ed1d410e165a8ec418d
+  sources: []
+frozen: {}
+frozen_cited: []
